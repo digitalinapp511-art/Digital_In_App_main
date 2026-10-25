@@ -16,7 +16,6 @@ const app = express();
 const transporter = require('./config/nodemailerConfig')
 const cors = require('cors')
 
-
 app.use(express.json())
 app.use(cors());
 

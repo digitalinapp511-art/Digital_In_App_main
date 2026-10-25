@@ -5,7 +5,6 @@ const fs = require("fs");
 const path = require("path");
 const transporter = require('../config/nodemailerConfig')
 
-
 router.post('/send-mail', async (req, res) => {
     try {
 
