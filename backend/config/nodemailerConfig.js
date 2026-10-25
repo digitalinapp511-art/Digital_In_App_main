@@ -6,7 +6,7 @@ dotenv.config();
 const transporter = nodemailer.createTransport({
     service: "gmail",
     auth: {
-        user: process.env.EMAILId,
+        user: process.env.EMAILID,
         pass: process.env.EMAILPASS,
     },
 });
