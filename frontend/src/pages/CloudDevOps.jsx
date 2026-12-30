@@ -1,51 +1,32 @@
-import { ArrowRight, Cloud } from "lucide-react";
-
-const features = [
-  "Cloud deployment",
-  "CI/CD pipeline",
-  "Server setup",
-  "Backup system",
-  "Monitoring",
-  "Performance optimization",
-];
+import { Cloud } from "lucide-react";
+import ServicePageLayout from "../components/ServicePageLayout";
 
 function CloudDevOps() {
   return (
-    <section className="bg-slate-50">
-      <div className="bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 py-24 text-white">
-        <div className="mx-auto max-w-7xl px-4">
-          <p className="mb-5 inline-flex rounded-full bg-white/10 px-5 py-2 text-sm font-bold uppercase">
-            Cloud & DevOps
-          </p>
-          <h1 className="max-w-4xl text-4xl font-black md:text-6xl">
-            Deploy, manage and scale your applications securely.
-          </h1>
-          <p className="mt-6 max-w-3xl text-lg leading-8 text-slate-300">
-            We handle hosting, deployment, CI/CD, server setup, monitoring,
-            backups and performance optimization for production apps.
-          </p>
-
-          <a
-            href="/contact"
-            className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 font-bold text-slate-950"
-          >
-            Setup Cloud <ArrowRight size={18} />
-          </a>
-        </div>
-      </div>
-
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-20 md:grid-cols-3">
-        {features.map((item) => (
-          <div key={item} className="rounded-[28px] border bg-white p-7 shadow-sm">
-            <Cloud className="mb-5 text-indigo-600" size={34} />
-            <h3 className="text-xl font-black text-slate-950">{item}</h3>
-            <p className="mt-4 text-slate-500">
-              Reliable infrastructure setup for fast and secure applications.
-            </p>
-          </div>
-        ))}
-      </div>
-    </section>
+    <ServicePageLayout
+      eyebrow="Cloud & DevOps"
+      title="Reliable deployment, CI/CD"
+      highlight="& cloud infrastructure."
+      subtitle="Keep your web apps, APIs, and SaaS platforms fast, secure, and always available with automated pipelines, monitoring, and backup workflows."
+      ctaLabel="Setup Cloud"
+      icon={Cloud}
+      modules={[
+        { title: "Production Cloud Deployment", desc: "Containerized and managed deployments across modern cloud hosts with SSL and custom domains." },
+        { title: "CI/CD Pipelines", desc: "Automated build, test, preview, and zero-downtime deployment pipelines via GitHub Actions." },
+        { title: "Server & Reverse Proxy Setup", desc: "Hardened Linux servers, Nginx routing, process managers, and environment secret hygiene." },
+        { title: "Backups & Recovery", desc: "Scheduled database backups, snapshot policies, and tested restore procedures." },
+        { title: "Monitoring & Alerting", desc: "Uptime checks, error tracking, resource metrics, and rapid incident response." },
+        { title: "Performance Optimization", desc: "Caching layers, CDN acceleration, database indexing, and bundle size tuning." },
+      ]}
+      deliverables={[
+        "Staging & production separation",
+        "Automated SSL & DNS setup",
+        "Secrets & access hardening",
+        "Backup & recovery playbook",
+        "Health checks & log access",
+        "Ongoing DevOps support",
+      ]}
+    />
   );
 }
 

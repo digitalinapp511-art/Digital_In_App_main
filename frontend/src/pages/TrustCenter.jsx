@@ -1,145 +1,143 @@
 import { Link } from "react-router-dom";
-import { ShieldCheck, Lock, FileText, Headphones, Mail } from "lucide-react";
+import { ShieldCheck, Lock, FileText, Headphones, Mail, ArrowRight, Building2, Clock, MapPin } from "lucide-react";
+
+const cards = [
+  {
+    icon: ShieldCheck,
+    title: "Security",
+    text: "Baseline security practices across access control, encryption, code reviews, and backups.",
+    button: "View security overview",
+    link: "/security",
+  },
+  {
+    icon: Lock,
+    title: "Privacy",
+    text: "How we collect, process, and protect data on our website and client engagements.",
+    button: "Read privacy policy",
+    link: "/privacy",
+  },
+  {
+    icon: FileText,
+    title: "Terms",
+    text: "Website terms of use and standard engagement guidelines.",
+    button: "Review terms",
+    link: "/terms",
+  },
+  {
+    icon: Headphones,
+    title: "Support",
+    text: "How to reach our engineering team, SLA hours, and response expectations.",
+    button: "Support information",
+    link: "/support",
+  },
+];
+
+const credentials = [
+  { icon: MapPin, label: "Location", value: "Dehradun, Uttarakhand (IN)" },
+  { icon: Building2, label: "Registration", value: "MSME Registered Company" },
+  { icon: ShieldCheck, label: "GSTIN", value: "05AAZFD3563E1Z8" },
+  { icon: FileText, label: "PAN", value: "AAZFD3563E" },
+  { icon: Clock, label: "Support Hours", value: "9:00 AM – 9:00 PM IST" },
+  { icon: Lock, label: "Cookies", value: "Essential cookies only" },
+];
 
 function TrustCenter() {
-  const cards = [
-    {
-      icon: <ShieldCheck size={22} />,
-      title: "Security",
-      text: "Our baseline security practices for access control, data handling, and operations.",
-      button: "View security overview",
-      link: "/security",
-    },
-    {
-      icon: <Lock size={22} />,
-      title: "Privacy",
-      text: "How we collect and use data on the website and in client engagements.",
-      button: "Read privacy policy",
-      link: "/privacy",
-    },
-    {
-      icon: <FileText size={22} />,
-      title: "Terms",
-      text: "Website terms of use and general guidelines for working with us.",
-      button: "Review terms",
-      link: "/terms",
-    },
-    {
-      icon: <Headphones size={22} />,
-      title: "Support",
-      text: "How to reach us, response expectations, and support options.",
-      button: "Support information",
-       link: "/support",
-    },
-  ];
-
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      <section className="border-b border-slate-200 bg-white py-5">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Link to="/" className="font-medium text-purple-600">
-              Home
-            </Link>
-            <span>/</span>
-            <span>Trust Center</span>
-          </div>
+    <main className="bg-[#FAFAFA] text-slate-900">
+      <section className="relative overflow-hidden bg-[#09090B] py-20 text-white">
+        <div className="pointer-events-none absolute inset-0 bg-tech-grid-dark opacity-70" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.18em] text-indigo-400">
+            Compliance &amp; Transparency
+          </p>
+          <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+            Trust Center
+          </h1>
+          <p className="mt-4 max-w-2xl text-[16px] leading-7 text-slate-400">
+            Practical details on how Digital In App handles security, privacy,
+            support, and corporate compliance.
+          </p>
         </div>
       </section>
 
-      <section className="py-14">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="mb-10 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-purple-600">
-              Trust at Digital in App
-            </p>
-
-            <h1 className="mt-3 text-4xl font-bold text-slate-950 md:text-5xl">
-              Trust Center
-            </h1>
-
-            <p className="mx-auto mt-4 max-w-3xl text-sm leading-7 text-slate-600 md:text-base">
-              Clear, practical information about how we handle security,
-              privacy, support, and terms. Use these pages as a quick reference
-              before you start a project.
-            </p>
-          </div>
-
-          <div className="mx-auto mb-8 grid max-w-5xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-             "📍Dehradun, Uttrakhand (IN)",
-           "🏢 MSME registered ",
-             " ⬢ GSTIN 05AAZFD3563E1Z8 ",
-             " 🪪 PAN AAZFD3563E ",
-           " ⏰ Support hours: 9:00 AM - 9:00 PM IST ",
-            "🔒 Privacy-friendly measurement; essential cookies only ",
-            ].map((item, index) => (
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {credentials.map((c) => {
+            const Icon = c.icon;
+            return (
               <div
-                key={index}
-                className="rounded-2xl border border-slate-200 bg-white px-4 py-4 text-sm font-medium text-slate-700"
+                key={c.label}
+                className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4"
               >
-                {item}
-              </div>
-            ))}
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {cards.map((item, index) => (
-              <div
-                key={index}
-                className="rounded-[24px] border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:shadow-lg"
-              >
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-100 text-purple-600">
-                  {item.icon}
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-indigo-600">
+                  <Icon size={17} />
+                </span>
+                <div>
+                  <p className="font-mono-tech text-[10px] uppercase tracking-wider text-slate-400">
+                    {c.label}
+                  </p>
+                  <p className="text-sm font-semibold text-slate-900">{c.value}</p>
                 </div>
-
-                <h3 className="text-xl font-semibold text-slate-950">
-                  {item.title}
-                </h3>
-
-                <p className="mt-4 text-sm leading-7 text-slate-600">
-                  {item.text}
-                </p>
-
-                <Link
-  to={item.link}
-  className="mt-6 inline-flex text-sm font-semibold text-purple-600"
->
-  {item.button}
-</Link>
               </div>
-            ))}
-          </div>
+            );
+          })}
+        </div>
 
-          <div className="mt-10 rounded-[28px] border border-slate-200 bg-white p-7 text-center">
-            <h2 className="text-2xl font-bold text-slate-950">
+        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          {cards.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-slate-300 hover:shadow-md"
+              >
+                <div>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-950 text-white">
+                    <Icon size={18} />
+                  </span>
+                  <h2 className="mt-5 font-display text-lg font-bold text-slate-950">
+                    {item.title}
+                  </h2>
+                  <p className="mt-2.5 text-sm leading-6 text-slate-600">
+                    {item.text}
+                  </p>
+                </div>
+                <Link
+                  to={item.link}
+                  className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                >
+                  {item.button}
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-12 flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#09090B] p-8 text-white md:flex-row md:items-center">
+          <div>
+            <h2 className="font-display text-2xl font-bold">
               Need a security or compliance answer?
             </h2>
-
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-600 md:text-base">
-              Contact us with your requirements and we will share details that
-              apply to your project.
+            <p className="mt-1.5 text-sm text-slate-400">
+              Reach out with your requirements and we will share project-specific details.
             </p>
-
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Link
-                to="/contact"
-                className="rounded-full bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-purple-700"
-              >
-                Talk to the team
-              </Link>
-
-              <a
-                href="mailto:info@digitalinapp.in"
-                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
-              >
-                <Mail size={16} />
-                Email us
-              </a>
-            </div>
           </div>
-
-          
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to="/contact"
+              className="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-indigo-100"
+            >
+              Talk to Team
+            </Link>
+            <a
+              href="mailto:digitalinapp511@gmail.com"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              <Mail size={15} />
+              Email Us
+            </a>
+          </div>
         </div>
       </section>
     </main>

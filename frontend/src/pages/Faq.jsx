@@ -1,59 +1,63 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import SectionTitle from "../components/SectionTitle";
 import { faqs } from "../data/siteData";
 
 function Faq() {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <section id="faq" className="bg-white py-20 md:py-24">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <SectionTitle
-          badge="FAQ"
-          title="Frequently asked questions"
-          text="Here are some quick answers that help visitors understand your service, process and support."
-        />
+    <main className="bg-[#FAFAFA] text-slate-900">
+      <section className="relative overflow-hidden bg-[#09090B] py-20 text-white">
+        <div className="pointer-events-none absolute inset-0 bg-tech-grid-dark opacity-70" />
+        <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <p className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.18em] text-indigo-400">
+            FAQ
+          </p>
+          <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+            Frequently asked questions
+          </h1>
+          <p className="mt-4 text-[16px] leading-7 text-slate-400">
+            Quick answers about our engineering services, timelines, pricing,
+            and post-launch support.
+          </p>
+        </div>
+      </section>
 
-        <div className="space-y-5">
+      <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="space-y-3">
           {faqs.map((item, index) => {
             const isOpen = openIndex === index;
-
             return (
               <div
                 key={item.q}
-                className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm transition-all duration-300"
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
               >
                 <button
+                  type="button"
                   onClick={() => setOpenIndex(isOpen ? -1 : index)}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left md:px-8"
+                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
                 >
-                  <span className="text-lg font-bold text-slate-900 md:text-xl">
+                  <span className="font-display text-base font-bold text-slate-950 md:text-lg">
                     {item.q}
                   </span>
-
-                  <span
-                    className={`flex h-10 w-10 items-center justify-center rounded-full bg-purple-50 text-indigo-600 transition ${
-                      isOpen ? "rotate-180" : ""
+                  <ChevronDown
+                    size={18}
+                    className={`shrink-0 text-slate-500 transition-transform ${
+                      isOpen ? "rotate-180 text-indigo-600" : ""
                     }`}
-                  >
-                    <ChevronDown size={20} />
-                  </span>
+                  />
                 </button>
-
                 {isOpen && (
-                  <div className="px-6 pb-6 md:px-8">
-                    <p className="text-base leading-8 text-slate-500">
-                      {item.a}
-                    </p>
+                  <div className="border-t border-slate-100 px-6 pb-5 pt-4">
+                    <p className="text-sm leading-7 text-slate-600">{item.a}</p>
                   </div>
                 )}
               </div>
             );
           })}
         </div>
-      </div>
-    </section>
+      </section>
+    </main>
   );
 }
 

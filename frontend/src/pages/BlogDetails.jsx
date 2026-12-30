@@ -7,7 +7,7 @@ const BlogDetails = () => {
 
   const [blog, setBlog] = useState(null);
   const [blogs, setBlogs] = useState([]);
-  const [isLatestBlog, setIsLatestBlog] = useState('');
+  const [isLatestBlog, setIsLatestBlog] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [blogsLoading, setBlogsLoading] = useState(true);
@@ -17,6 +17,12 @@ const BlogDetails = () => {
   // GET SINGLE BLOG
   // =====================================================
   const getBlog = async () => {
+    if (!API) {
+      setBlog(null);
+      setError("This article is currently unavailable.");
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError("");
@@ -49,6 +55,11 @@ const BlogDetails = () => {
   // GET LATEST BLOGS FROM BACKEND
   // =====================================================
   const getLatestBlog = async () => {
+    if (!API) {
+      setIsLatestBlog([]);
+      setBlogsLoading(false);
+      return;
+    }
     try {
       setBlogsLoading(true);
 
@@ -80,6 +91,10 @@ const BlogDetails = () => {
   // Used for Related Articles
   // =====================================================
   const getBlogs = async () => {
+    if (!API) {
+      setBlogs([]);
+      return;
+    }
     try {
       const response = await axios.get(
         `${API}/blogs`
@@ -98,7 +113,6 @@ const BlogDetails = () => {
     }
   };
 useEffect(() => {
-  console.log('hjkhkjhk')
   getLatestBlog();
 }, []);
   // =====================================================
@@ -137,9 +151,9 @@ useEffect(() => {
             📄
           </div>
 
-          <h2 className="text-3xl font-bold text-slate-900">
+          <h1 className="font-display text-3xl font-bold text-slate-900">
             Blog Not Found
-          </h2>
+          </h1>
 
           <p className="mt-3 mb-7 text-slate-500 leading-7">
             {error ||

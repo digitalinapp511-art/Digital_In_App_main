@@ -1,403 +1,214 @@
-import React, { memo, useMemo, useRef } from "react";
+import React, { memo } from "react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
-  motion,
-  useReducedMotion,
-  useInView,
-} from "framer-motion";
-import { ArrowRight } from "lucide-react";
+  ArrowRight,
+  ArrowUpRight,
+  Code2,
+  Sparkles,
+  UtensilsCrossed,
+  ShieldCheck,
+} from "lucide-react";
+
+const metrics = [
+  { value: "150+", label: "Projects Delivered" },
+  { value: "120+", label: "Clients Served" },
+  { value: "2", label: "Flagship Products" },
+  { value: "24/7", label: "Engineering Support" },
+];
 
 const Hero = () => {
-  const shouldReduceMotion = useReducedMotion();
-
-  const sectionRef = useRef(null);
-
-  const isInView = useInView(sectionRef, {
-    once: false,
-    margin: "-100px",
-  });
-
-  const particles = useMemo(
-    () =>
-      [...Array(25)].map(() => ({
-        left: `${Math.random() * 100}%`,
-        top: `${Math.random() * 100}%`,
-        duration: 4 + Math.random(),
-      })),
-    []
-  );
-
   return (
-    <section
-      ref={sectionRef}
-      className="
-      relative
-      min-h-screen
-      overflow-hidden
-      bg-[#F8F5FC]
-      flex
-      items-center
-      justify-center
-      px-6
-      pb-16
-      md:pb-15
-      "
-    >
-      {/* ========================
-          Aurora Background
-      ======================== */}
+    <section className="relative overflow-hidden bg-[#09090B] text-white">
+      {/* Subtle Architectural Grid & Glow */}
+      <div className="pointer-events-none absolute inset-0 bg-tech-grid-dark opacity-70" />
+      <div className="pointer-events-none absolute left-1/4 top-[-140px] h-[480px] w-[620px] rounded-full bg-indigo-600/20 blur-[140px]" />
+      <div className="pointer-events-none absolute bottom-[-160px] right-[-80px] h-[420px] w-[480px] rounded-full bg-violet-600/15 blur-[130px]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
 
-      <motion.div
-        animate={
-          shouldReduceMotion || !isInView
-            ? {}
-            : {
-                x: [0, 100, -50, 0],
-                y: [0, -80, 50, 0],
-              }
-        }
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        className="
-        absolute
-        w-[700px]
-        h-[700px]
-        bg-purple-500/20
-        blur-[150px]
-        rounded-full
-        top-[-200px]
-        transform-gpu
-        will-change-transform
-        "
-      />
-
-      <motion.div
-        animate={
-          shouldReduceMotion || !isInView
-            ? {}
-            : {
-                x: [0, -100, 50, 0],
-                y: [0, 80, -40, 0],
-              }
-        }
-        transition={{
-          duration: 18,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        className="
-        absolute
-        w-[700px]
-        h-[700px]
-        bg-pink-500/20
-        blur-[150px]
-        rounded-full
-        right-[-200px]
-        transform-gpu
-        will-change-transform
-        "
-      />
-
-      {/* ====================
-           Particle Dots
-      ==================== */}
-
-      {particles.map((particle, i) => (
-        <motion.div
-          key={i}
-          animate={
-            shouldReduceMotion || !isInView
-              ? {}
-              : {
-                  y: [0, -50, 0],
-                  opacity: [0.3, 1, 0.3],
-                }
-          }
-          transition={{
-            repeat: Infinity,
-            duration: particle.duration,
-            ease: "easeInOut",
-          }}
-          className="
-          absolute
-          w-2
-          h-2
-          rounded-full
-          bg-purple-400
-          transform-gpu
-          will-change-transform
-          "
-          style={{
-            left: particle.left,
-            top: particle.top,
-          }}
-        />
-      ))}
-
-      {/* Floating cards */}
-
-      <motion.div
-        animate={
-          shouldReduceMotion || !isInView
-            ? {}
-            : {
-                y: [0, -15, 0],
-                rotate: [0, 3, 0],
-              }
-        }
-        transition={{
-          duration: 5,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className="
-        absolute
-        left-20
-        top-40
-        backdrop-blur-xl
-        bg-white/60
-        px-5
-        py-4
-        rounded-3xl
-        shadow-xl
-        will-change-transform
-        "
-      >
-        ⚡ 30+ Digital Products
-      </motion.div>
-
-      <motion.div
-        animate={
-          shouldReduceMotion || !isInView
-            ? {}
-            : {
-                y: [0, 20, 0],
-              }
-        }
-        transition={{
-          repeat: Infinity,
-          duration: 6,
-          ease: "easeInOut",
-        }}
-        className="
-        absolute
-        right-20
-        top-56
-        backdrop-blur-xl
-        bg-white/60
-        px-5
-        py-4
-        rounded-3xl
-        shadow-xl
-        "
-      >
-        🚀 Faster Delivery
-      </motion.div>
-
-      <motion.div
-        animate={
-          shouldReduceMotion || !isInView
-            ? {}
-            : {
-                y: [0, -18, 0],
-              }
-        }
-        transition={{
-          repeat: Infinity,
-          duration: 4,
-          ease: "easeInOut",
-        }}
-        className="
-        absolute
-        bottom-24
-        left-32
-        backdrop-blur-xl
-        bg-white/60
-        px-5
-        py-4
-        rounded-3xl
-        shadow-xl
-        "
-      >
-        🛡 24/7 Support
-      </motion.div>
-
-      {/* ======================
-          Main Content
-      ====================== */}
-
-      <div className="relative z-20 text-center max-w-5xl">
-
-        {/* badge */}
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="
-          inline-flex
-          px-6 py-3
-          bg-white/80
-          rounded-full
-          shadow-lg
-          backdrop-blur-lg
-          mb-8
-          "
-        >
-          <span className="font-semibold text-purple-700">
-            Trusted Engineering Partner
-          </span>
-        </motion.div>
-
-        {/* heading */}
-
-        <motion.h1
-          initial={{
-            opacity: 0,
-            y: 50,
-          }}
-          animate={{
-            opacity: 1,
-            y: 0,
-          }}
-          transition={{
-            duration: 1,
-          }}
-          className="
-          text-6xl
-          md:text-8xl
-          font-black
-          leading-[1.05]
-          text-gray-900
-          "
-        >
-          Build Software
-          <br />
-          That Makes
-
-          <span
-            className="
-            block
-            bg-gradient-to-r
-            from-purple-600
-            via-pink-500
-            to-purple-600
-            bg-clip-text
-            text-transparent
-            "
+      <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-20 sm:px-6 md:pb-24 md:pt-28 lg:px-8">
+        <div className="grid items-center gap-14 lg:grid-cols-[1.12fr_0.88fr]">
+          {/* LEFT COPY */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55 }}
           >
-            Businesses Grow.
-          </span>
-        </motion.h1>
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.14em] text-slate-300">
+                Digital In App · Dehradun, India
+              </span>
+            </div>
 
-        {/* subtext */}
+            <h1 className="mt-7 font-display text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] text-white sm:text-5xl lg:text-[62px]">
+              Engineering software,{" "}
+              <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-sky-300 bg-clip-text text-transparent">
+                SaaS &amp; AI products
+              </span>{" "}
+              built to scale.
+            </h1>
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="
-          mt-8
-          text-xl
-          text-gray-600
-          max-w-3xl
-          mx-auto
-          "
-        >
-          Dedicated developers, faster delivery,
-          scalable systems and long-term support —
-          everything your business needs to grow.
-        </motion.p>
+            <p className="mt-6 max-w-xl text-[16px] leading-7 text-slate-400 sm:text-[17px]">
+              We partner with startups and enterprises to design, architect, and
+              ship reliable web platforms, Flutter apps, custom ERPs, and
+              AI-powered digital products.
+            </p>
 
-        {/* CTA */}
+            <div className="mt-9 flex flex-wrap items-center gap-3.5">
+              <a
+                href="https://calendar.app.google/DTek8gGctaBMv7RD8"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-indigo-100"
+              >
+                Schedule a Strategy Call
+                <ArrowRight size={16} />
+              </a>
 
-        <a href="https://calendar.app.google/DTek8gGctaBMv7RD8">
-          <motion.button
-            whileHover={{
-              scale: 1.08,
-              boxShadow:
-                "0 0 70px rgba(168,85,247,.6)",
-            }}
-            whileTap={{
-              scale: 0.95,
-            }}
-            animate={
-              shouldReduceMotion || !isInView
-                ? {}
-                : {
-                    y: [0, -5, 0],
-                  }
-            }
-            transition={{
-              repeat: Infinity,
-              duration: 2,
-            }}
-            className="
-            mt-12
-            px-12
-            py-5
-            rounded-full
-            text-xl
-            font-bold
-            bg-gradient-to-r
-            from-purple-600
-            to-pink-500
-            text-white
-            flex
-            items-center
-            gap-3
-            mx-auto
-            will-change-transform
-            "
+              <a
+                href="#products"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.08]"
+              >
+                Explore Products
+              </a>
+            </div>
+
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck size={14} className="text-indigo-400" />
+                MSME Registered IT Company
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Code2 size={14} className="text-indigo-400" />
+                React · Node.js · Flutter · Cloud
+              </span>
+            </div>
+          </motion.div>
+
+          {/* RIGHT ARCHITECTURAL PRODUCT PANEL */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.1 }}
+            className="relative"
           >
-            Schedule a Call
-            <ArrowRight />
-          </motion.button>
-        </a>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-6">
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div>
+                  <p className="font-mono-tech text-[10px] font-medium uppercase tracking-[0.18em] text-indigo-300">
+                    Portfolio Snapshot
+                  </p>
+                  <h2 className="mt-1 font-display text-lg font-bold text-white">
+                    Shipped &amp; Active Systems
+                  </h2>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 font-mono-tech text-[10px] font-medium text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  LIVE
+                </span>
+              </div>
 
-        <p className="mt-4 text-gray-500">
-          Free strategy session • No commitment
-        </p>
-      </div>
+              <div className="mt-4 space-y-3">
+                <Link
+                  to="/dinex-pos"
+                  className="group flex items-center justify-between rounded-xl border border-white/10 bg-[#111115] p-4 transition hover:border-emerald-400/40 hover:bg-[#141918]"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-300">
+                      <UtensilsCrossed size={18} />
+                    </span>
+                    <div>
+                      <p className="font-display text-sm font-bold text-white">
+                        DineX POS
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Multi-Branch Restaurant SaaS · KOT · Offline Sync
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowUpRight
+                    size={16}
+                    className="shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-300"
+                  />
+                </Link>
 
-      {/* ticker */}
+                <Link
+                  to="/divine-bhakti"
+                  className="group flex items-center justify-between rounded-xl border border-white/10 bg-[#111115] p-4 transition hover:border-amber-400/40 hover:bg-[#17131a]"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/15 text-amber-300">
+                      <Sparkles size={18} />
+                    </span>
+                    <div>
+                      <p className="font-display text-sm font-bold text-white">
+                        Divine Bhakti AI
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        60+ Screens · 13+ AI Devotional Tools · Flutter
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowUpRight
+                    size={16}
+                    className="shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-amber-300"
+                  />
+                </Link>
 
-      <div className="absolute bottom-4 left-0 w-full overflow-hidden whitespace-nowrap">
+                <Link
+                  to="/school-erp"
+                  className="group flex items-center justify-between rounded-xl border border-white/10 bg-[#111115] p-4 transition hover:border-indigo-400/40 hover:bg-[#13131b]"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300">
+                      <Code2 size={18} />
+                    </span>
+                    <div>
+                      <p className="font-display text-sm font-bold text-white">
+                        Custom ERP &amp; Enterprise Web
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        School ERP · E-Commerce · Cloud Infrastructure
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowUpRight
+                    size={16}
+                    className="shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-indigo-300"
+                  />
+                </Link>
+              </div>
 
-        <motion.div
-          animate={
-            shouldReduceMotion || !isInView
-              ? {}
-              : {
-                  x: ["0%", "-50%"],
-                }
-          }
-          transition={{
-            repeat: Infinity,
-            duration: 22,
-            ease: "linear",
-          }}
-          className="
-          flex
-          w-max
-          gap-10
-          text-lg
-          font-bold
-          text-purple-600
-          md:text-xl
-          "
-        >
-          <span>
-            WEB APPS • ERP • AI • AUTOMATION • MOBILE APPS • CLOUD • DEVOPS • UI/UX • SOFTWARE DEVELOPMENT •
-          </span>
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-4">
+                {["React 19", "Node.js", "Flutter", "MongoDB", "AWS / Cloud", "AI / RAG"].map(
+                  (tech) => (
+                    <span
+                      key={tech}
+                      className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono-tech text-[10px] font-medium text-slate-300"
+                    >
+                      {tech}
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
+          </motion.div>
+        </div>
 
-          <span>
-            WEB APPS • ERP • AI • AUTOMATION • MOBILE APPS • CLOUD • DEVOPS • UI/UX • SOFTWARE DEVELOPMENT •
-          </span>
-
-        </motion.div>
-
+        {/* BOTTOM UNIFIED METRIC STRIP */}
+        <div className="mt-16 grid grid-cols-2 gap-6 border-t border-white/10 pt-10 md:grid-cols-4">
+          {metrics.map((m) => (
+            <div key={m.label}>
+              <p className="font-display text-3xl font-extrabold tracking-tight text-white md:text-4xl">
+                {m.value}
+              </p>
+              <p className="mt-1 text-xs font-medium text-slate-400 md:text-sm">
+                {m.label}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

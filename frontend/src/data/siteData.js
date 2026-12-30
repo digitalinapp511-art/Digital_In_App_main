@@ -78,9 +78,26 @@ export const services = [
 
 export const solutions = [
   {
+    title: "DineX Restaurant POS SaaS",
+    text: "Complete multi-restaurant POS with table & counter billing, live KOT display, offline sync, Bluetooth thermal printing, inventory and GST reports.",
+    tags: ["POS", "KOT", "Offline Sync", "Multi-Branch"],
+    link: "/dinex-pos",
+    cta: "Explore DineX POS",
+    badge: "Flagship SaaS",
+  },
+  {
+    title: "Divine Bhakti AI Super-App",
+    text: "AI-powered devotional Flutter app featuring 60+ screens, 13+ AI tools (Gita Guru, AI Pandit Ji, Voice Jaap), HD wallpapers, bhajans, live darshan and panchang.",
+    tags: ["AI Hub", "Flutter", "Live Darshan", "PayU + Razorpay"],
+    link: "/divine-bhakti",
+    cta: "Explore Divine Bhakti",
+    badge: "Flagship AI App",
+  },
+  {
     title: "Institute & School Systems",
     text: "Complete digital platforms for institutes with websites, student panels, attendance, fee workflows and admin automation.",
     tags: ["Fees", "Attendance", "Reports", "Certificates"],
+    link: "/school-erp",
   },
   {
     title: "Retail & Inventory Platforms",
