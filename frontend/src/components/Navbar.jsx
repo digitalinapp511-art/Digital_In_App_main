@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, Link } from "react-router-dom";
 import logoImg from "../assets/logo.png";
-import { Images } from "lucide-react";
 import {
   Menu,
   X,
   ChevronDown,
-  Phone,
   ArrowRight,
   Layers,
   Globe,
@@ -19,584 +17,469 @@ import {
   PenTool,
   Puzzle,
   GitBranch,
-  Briefcase,
   Shield,
-  Rocket,
   Tags,
+  Images,
+  UtensilsCrossed,
+  Sparkles,
+  Phone,
 } from "lucide-react";
-import { FaWhatsapp, FaGoogle } from "react-icons/fa";
+import { FaWhatsapp } from "react-icons/fa";
 
-const serviceCategories = [
-  { icon: Layers, title: "All services", link: "/services" },
-  { icon: Globe, title: "Website development", link: "/website-development" },
-  { icon: Smartphone, title: "Mobile app development", link: "/mobile-app-development" },
-  { icon: LayoutDashboard, title: "ERP panels", link: "/erp-panel" },
-  { icon: School, title: "School ERP", link: "/school-erp" },
-  { icon: ShoppingCart, title: "eCommerce", link: "/ecommerce" },
-  { icon: Cloud, title: "Cloud & DevOps", link: "/cloud-devops" },
-  { icon: Megaphone, title: "Digital marketing", link: "/digital-marketing" },
+const productItems = [
+  {
+    icon: UtensilsCrossed,
+    title: "DineX POS",
+    text: "Multi-restaurant billing, live KOT, offline sync & thermal printing SaaS.",
+    link: "/dinex-pos",
+    badge: "SaaS",
+  },
+  {
+    icon: Sparkles,
+    title: "Divine Bhakti App",
+    text: "AI-powered devotional super-app with 60+ screens, jaap, bhajans & live darshan.",
+    link: "/divine-bhakti",
+    badge: "AI App",
+  },
 ];
 
-const buildItems = [
-  { title: "School ERP", text: "Fees, attendance, parent app." },
-  { title: "Clinic management", text: "Appointments, billing, records." },
-  { title: "Restaurant billing", text: "POS, inventory, reports." },
-  { title: "Startup MVP", text: "Launch your product fast." },
-  { title: "Website development", text: "Business sites, landing pages." },
-  { title: "Mobile apps", text: "Android, iOS & cross-platform." },
-  { title: "ERP dashboards", text: "CRM and admin tools." },
-  { title: "eCommerce", text: "Catalog, cart and checkout." },
+const serviceCategories = [
+  { icon: Layers, title: "All Services", desc: "End-to-end engineering", link: "/services" },
+  { icon: Globe, title: "Web Development", desc: "Sites & SaaS web apps", link: "/website-development" },
+  { icon: Smartphone, title: "Mobile Apps", desc: "Flutter, Android & iOS", link: "/mobile-app-development" },
+  { icon: LayoutDashboard, title: "ERP Panels", desc: "Custom admin workflows", link: "/erp-panel" },
+  { icon: School, title: "School ERP", desc: "Campus & parent portal", link: "/school-erp" },
+  { icon: ShoppingCart, title: "E-Commerce", desc: "Storefronts & checkout", link: "/ecommerce" },
+  { icon: Cloud, title: "Cloud & DevOps", desc: "CI/CD, hosting & scale", link: "/cloud-devops" },
+  { icon: Megaphone, title: "Digital Growth", desc: "SEO & paid acquisition", link: "/digital-marketing" },
 ];
 
 const moreMenu = [
-  { icon: PenTool, title: "Blogs", path: "/blog" },
-  { icon: Puzzle, title: "Solutions", path: "/solutions" },
-  { icon: GitBranch, title: "Process", path: "/process" },
-  { icon: Briefcase, title: "Work", path: "/work" },
-  { icon: Shield, title: "Trust center", path: "/trust-center" },
-  { icon: Tags, title: "Pricing", path: "/pricing" },
-  { icon: Rocket, title: "App", path: "/app" },
-  { icon: Images, title: "Gallery", path: "/gallery" },
-];
-
-const helpfulPages = [
-  { title: "Blog", text: "Updates, insights and product notes." },
-  { title: "Solutions", text: "Ready-to-adapt business solutions." },
-  { title: "Process", text: "How we plan, design and deliver." },
-  { title: "Careers", text: "Internships and full-time roles." },
-  { title: "Work", text: "Projects and case study snapshots." },
-  { title: "Pricing", text: "Affordable plans with clear scope." },
+  { icon: Puzzle, title: "Solutions", desc: "Industry systems", path: "/solutions" },
+  { icon: GitBranch, title: "Process", desc: "How we deliver", path: "/process" },
+  { icon: Tags, title: "Pricing", desc: "Transparent tiers", path: "/pricing" },
+  { icon: PenTool, title: "Blog", desc: "Engineering notes", path: "/blog" },
+  { icon: Shield, title: "Trust Center", desc: "Security & privacy", path: "/trust-center" },
+  { icon: Images, title: "Gallery", desc: "Team & culture", path: "/gallery" },
 ];
 
 function Navbar() {
   const [open, setOpen] = useState(false);
-  const [servicesOpen, setServicesOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [activeMenu, setActiveMenu] = useState(null);
+  const [mobileSection, setMobileSection] = useState(null);
   const timerRef = useRef(null);
-  useEffect(() => {
-  if (open) {
-    document.body.style.overflow = "hidden";
-  } else {
-    document.body.style.overflow = "";
-  }
 
-  return () => {
-    document.body.style.overflow = "";
-  };
-}, [open]);
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   const clearTimer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
   };
 
+  const openMenu = (name) => {
+    clearTimer();
+    setActiveMenu(name);
+  };
+
   const closeMenus = () => {
     clearTimer();
-    setServicesOpen(false);
-    setMoreOpen(false);
+    setActiveMenu(null);
   };
 
   const closeMenusDelay = () => {
     clearTimer();
-    timerRef.current = setTimeout(() => {
-      setServicesOpen(false);
-      setMoreOpen(false);
-    }, 300);
+    timerRef.current = setTimeout(() => setActiveMenu(null), 180);
   };
 
-  const openServices = () => {
-    clearTimer();
-    setServicesOpen(true);
-    setMoreOpen(false);
-  };
-
-  const openMore = () => {
-    clearTimer();
-    setMoreOpen(true);
-    setServicesOpen(false);
-  };
-
- const linkClass =
-  "relative text-[15px] font-semibold text-slate-900 transition duration-300 hover:text-purple-600 after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-purple-600 after:transition-all after:duration-300 hover:after:w-full";
-
-  const mobileLink =
-    "rounded-2xl px-4 py-3 text-[15px] font-semibold text-slate-900 transition duration-300 hover:bg-purple-500/10 hover:text-purple-600";
+  const navLinkClass = ({ isActive }) =>
+    `text-[14px] font-medium transition-colors duration-200 ${
+      isActive ? "text-slate-950" : "text-slate-600 hover:text-slate-950"
+    }`;
 
   return (
-    <header className="sticky top-0  z-40 border-b border-purple-500/10 bg-white backdrop-blur-2xl  ">
-  
-   {/*   <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(168,85,247,0.18),transparent_0%)]" />*/}
-
-      <div className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-1 lg:px-8">
-        {/* LOGO */}
-        <NavLink to="/" onClick={closeMenus} className="flex items-center gap-3">
-          <div className="relative">
-            <div className="absolute inset-0 rounded-full bg-purple-500/40 blur-xl" />
-           <div className="flex items-center">
-  <img
-    src={logoImg}
-    alt="DigitalInApp"
-    className="relative z-12 h-18 w-18 rounded-full object-contain"
-  />
-</div>
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        {/* BRAND */}
+        <Link
+          to="/"
+          onClick={closeMenus}
+          className="flex shrink-0 items-center gap-2.5"
+        >
+          <img
+            src={logoImg}
+            alt="Digital In App"
+            className="h-10 w-10 rounded-xl object-contain"
+          />
+          <div className="leading-none">
+            <span className="font-display text-[17px] font-extrabold tracking-tight text-slate-950">
+              Digital<span className="text-indigo-600">In</span>App
+            </span>
+            <span className="mt-0.5 block font-mono-tech text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">
+              IT &amp; SaaS Studio
+            </span>
           </div>
-        </NavLink>
+        </Link>
 
-        {/* DESKTOP MENU */}
-        <nav className="hidden items-center gap-8 lg:flex">
-          <NavLink to="/" onClick={closeMenus} className={linkClass}>
-            Home
-          </NavLink>
-
-          {/* SERVICES */}
+        {/* DESKTOP NAV */}
+        <nav className="hidden items-center gap-7 lg:flex">
           <div
-            className="relative"
-            onMouseEnter={openServices}
+            onMouseEnter={() => openMenu("products")}
             onMouseLeave={closeMenusDelay}
           >
             <button
               type="button"
-              className={`${linkClass} flex items-center gap-1 ${
-                servicesOpen ? "text-purple-400" : ""
+              className={`flex items-center gap-1 text-[14px] font-medium transition-colors ${
+                activeMenu === "products"
+                  ? "text-indigo-600"
+                  : "text-slate-600 hover:text-slate-950"
               }`}
             >
-              Services
+              Products
               <ChevronDown
-                size={16}
-                className={`transition duration-300 ${
-                  servicesOpen ? "rotate-180" : ""
+                size={14}
+                className={`transition-transform duration-200 ${
+                  activeMenu === "products" ? "rotate-180" : ""
                 }`}
               />
             </button>
           </div>
 
-          <NavLink to="/about" onClick={closeMenus} className={linkClass}>
-            About
-          </NavLink>
-
-          <NavLink to="/contact" onClick={closeMenus} className={linkClass}>
-            Contact
-          </NavLink>
-
-
-    
-          {/* MORE */}
           <div
-            className="relative"
-            onMouseEnter={openMore}
+            onMouseEnter={() => openMenu("services")}
             onMouseLeave={closeMenusDelay}
           >
             <button
               type="button"
-              className={`${linkClass} flex items-center gap-1 ${
-                moreOpen ? "text-purple-400" : ""
+              className={`flex items-center gap-1 text-[14px] font-medium transition-colors ${
+                activeMenu === "services"
+                  ? "text-indigo-600"
+                  : "text-slate-600 hover:text-slate-950"
               }`}
             >
-              More
+              Services
               <ChevronDown
-                size={16}
-                className={`transition duration-300 ${
-                  moreOpen ? "rotate-180" : ""
+                size={14}
+                className={`transition-transform duration-200 ${
+                  activeMenu === "services" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </div>
+
+          <NavLink to="/about" onClick={closeMenus} className={navLinkClass}>
+            About
+          </NavLink>
+
+          <NavLink to="/pricing" onClick={closeMenus} className={navLinkClass}>
+            Pricing
+          </NavLink>
+
+          <NavLink to="/contact" onClick={closeMenus} className={navLinkClass}>
+            Contact
+          </NavLink>
+
+          <div
+            onMouseEnter={() => openMenu("more")}
+            onMouseLeave={closeMenusDelay}
+          >
+            <button
+              type="button"
+              className={`flex items-center gap-1 text-[14px] font-medium transition-colors ${
+                activeMenu === "more"
+                  ? "text-indigo-600"
+                  : "text-slate-600 hover:text-slate-950"
+              }`}
+            >
+              Company
+              <ChevronDown
+                size={14}
+                className={`transition-transform duration-200 ${
+                  activeMenu === "more" ? "rotate-180" : ""
                 }`}
               />
             </button>
           </div>
         </nav>
 
-        {/* RIGHT BUTTONS */}
-        <div className="hidden items-center gap-3 lg:flex">
+        {/* RIGHT ACTIONS */}
+        <div className="hidden items-center gap-2.5 lg:flex">
           <a
-            href="tel:+917419064919"
-            className="flex items-center gap-2 rounded-full border border-purple-500/20 bg-white px-4 py-2 text-sm font-semibold text-slate-900 backdrop-blur-xl transition hover:border-purple-400/40 hover:bg-purple-50"
-          >
-            <Phone size={16} className="text-purple-400" />
-            +91 7419064919
-            
-          </a>
-
-          <a
-            href="https://wa.me/917419064919"
+            href="https://calendar.app.google/DTek8gGctaBMv7RD8"
             target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-2 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-green-500/20 transition duration-300 hover:-translate-y-0.5"
+            rel="noopener noreferrer"
+            onClick={closeMenus}
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
           >
-            <FaWhatsapp className="text-lg" />
-            WhatsApp
+            Book a Call
           </a>
 
-          <a
-  href="https://calendar.app.google/DTek8gGctaBMv7RD8"
-  target="_blank"
-  rel="noopener noreferrer"
-  onClick={closeMenus}
-  className="rounded-full border border-purple-500/20 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-purple-50 hover:text-purple-700"
->
-  Book a call
-</a>
-
-          <NavLink
+          <Link
             to="/contact"
             onClick={closeMenus}
-            className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-indigo-500 px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_40px_rgba(139,92,246,0.45)] transition duration-300 hover:-translate-y-0.5 hover:scale-105"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-indigo-600"
           >
             Get Proposal
-            <ArrowRight
-              size={18}
-              className="transition group-hover:translate-x-1"
-            />
-          </NavLink>
+            <ArrowRight size={14} />
+          </Link>
         </div>
 
-        {/* MOBILE BUTTON */}
+        {/* MOBILE TOGGLE */}
         <button
-  onClick={() => setOpen(!open)}
-  className="rounded-2xl border border-purple-500/20 bg-white p-2 text-slate-900 transition hover:bg-purple-50 hover:text-purple-700 lg:hidden"
->
-  {open ? <X size={24} /> : <Menu size={24} />}
-</button>
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-label="Toggle navigation"
+          className="rounded-lg border border-slate-200 bg-white p-2 text-slate-700 transition hover:bg-slate-50 lg:hidden"
+        >
+          {open ? <X size={20} /> : <Menu size={20} />}
+        </button>
       </div>
 
-      {/* SERVICES MENU */}
-      {servicesOpen && (
+      {/* DESKTOP DROPDOWN: PRODUCTS */}
+      {activeMenu === "products" && (
         <div
-          onMouseEnter={openServices}
+          onMouseEnter={() => openMenu("products")}
           onMouseLeave={closeMenusDelay}
-          className="absolute left-0 right-0 top-[88px] z-50 hidden px-6 lg:block"
+          className="absolute left-0 right-0 top-[72px] z-50 hidden px-6 pt-2 lg:block"
         >
-          <div className="mx-auto grid max-w-[1180px] grid-cols-[250px_1fr_280px] gap-8 rounded-[28px] border border-purple-500/10 bg-[#14052D]/95 p-6 shadow-[0_25px_80px_rgba(91,33,182,0.45)] backdrop-blur-2xl">
-            {/* LEFT */}
-            <div>
-              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-purple-300">
-                Service Categories
-              </p>
-
-              <div className="space-y-2">
-                {serviceCategories.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <NavLink
-                      key={item.title}
-                      to={item.link}
-                      onClick={closeMenus}
-                      className="group flex items-center gap-3 rounded-2xl px-3 py-2 text-[14px] font-semibold text-slate-100 transition duration-300 hover:bg-purple-500/10"
-                    >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-500/10 text-purple-300 transition duration-300 group-hover:bg-purple-500 group-hover:text-white">
+          <div className="mx-auto max-w-[680px] rounded-2xl border border-slate-800 bg-[#09090B] p-5 shadow-2xl shadow-black/25">
+            <p className="mb-3.5 px-1 font-mono-tech text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+              Flagship Products
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {productItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.title}
+                    to={item.link}
+                    onClick={closeMenus}
+                    className="group rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-indigo-400/50 hover:bg-white/[0.07]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300 transition group-hover:bg-indigo-500 group-hover:text-white">
                         <Icon size={18} />
                       </span>
-
-                      {item.title}
-                    </NavLink>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* CENTER */}
-            <div>
-              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-purple-300">
-                What do you want to build?
-              </p>
-
-              <div className="grid grid-cols-2 gap-4">
-                {buildItems.map((item) => (
-                  <NavLink
-                    key={item.title}
-                    to="/services"
-                    onClick={closeMenus}
-                    className="rounded-2xl border border-transparent bg-white/5 p-4 transition duration-300 hover:border-purple-500/20 hover:bg-purple-500/10"
-                  >
-                    <h3 className="text-[15px] font-bold text-white">
+                      <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono-tech text-[10px] font-medium text-slate-300">
+                        {item.badge}
+                      </span>
+                    </div>
+                    <h3 className="mt-3.5 font-display text-[15px] font-bold text-white">
                       {item.title}
                     </h3>
-
-                    <p className="mt-2 text-[13px] leading-5 text-slate-400">
+                    <p className="mt-1.5 text-xs leading-5 text-slate-400">
                       {item.text}
                     </p>
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-
-            {/* RIGHT */}
-            <div>
-              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-purple-300">
-                Teams we work with
-              </p>
-
-              <div className="rounded-3xl border border-purple-500/10 bg-white/5 p-5">
-                <p className="text-sm leading-6 text-slate-300">
-                  "We helped brands move from idea to scalable products with
-                  modern UI and fast development."
-                </p>
-
-                <h4 className="mt-4 text-sm font-bold text-white">
-                  Founder, Startup Brand
-                </h4>
-              </div>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                {["Institutes", "Retail", "Agencies"].map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-purple-500/20 bg-purple-500/10 px-3 py-1 text-xs text-purple-200"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
       )}
 
-      {/* MORE MENU */}
-      {moreOpen && (
+      {/* DESKTOP DROPDOWN: SERVICES */}
+      {activeMenu === "services" && (
         <div
-          onMouseEnter={openMore}
+          onMouseEnter={() => openMenu("services")}
           onMouseLeave={closeMenusDelay}
-          className="absolute left-0 right-0 top-[88px] z-50 hidden px-6 lg:block"
+          className="absolute left-0 right-0 top-[72px] z-50 hidden px-6 pt-2 lg:block"
         >
-          <div className="mx-auto grid max-w-[1080px] grid-cols-[240px_1fr_260px] gap-8 rounded-[28px] border border-purple-500/10 bg-[#14052D]/95 p-6 shadow-[0_25px_80px_rgba(91,33,182,0.45)] backdrop-blur-2xl">
-            {/* LEFT */}
-            <div>
-              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-purple-300">
-                Explore
-              </p>
-
-              <div className="space-y-2">
-                {moreMenu.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <NavLink
-                      key={item.title}
-                      to={item.path}
-                      onClick={closeMenus}
-                      className="group flex items-center gap-3 rounded-2xl px-3 py-2 text-[14px] font-semibold text-slate-100 transition duration-300 hover:bg-purple-500/10"
-                    >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-500/10 text-purple-300 transition duration-300 group-hover:bg-purple-500 group-hover:text-white">
-                        <Icon size={18} />
-                      </span>
-
-                      {item.title}
-                    </NavLink>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* CENTER */}
-            <div>
-              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-purple-300">
-                Helpful Pages
-              </p>
-
-              <div className="grid grid-cols-2 gap-4">
-                {helpfulPages.map((item) => (
-                  <NavLink
+          <div className="mx-auto max-w-[820px] rounded-2xl border border-slate-800 bg-[#09090B] p-5 shadow-2xl shadow-black/25">
+            <p className="mb-3.5 px-1 font-mono-tech text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+              Engineering &amp; Services
+            </p>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              {serviceCategories.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
                     key={item.title}
-                    to="/blog"
+                    to={item.link}
                     onClick={closeMenus}
-                    className="rounded-2xl border border-transparent bg-white/5 p-4 transition duration-300 hover:border-purple-500/20 hover:bg-purple-500/10"
+                    className="group rounded-xl border border-transparent p-3 transition hover:border-white/10 hover:bg-white/[0.06]"
                   >
-                    <h3 className="text-[15px] font-bold text-white">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/[0.06] text-indigo-300 transition group-hover:bg-indigo-600 group-hover:text-white">
+                      <Icon size={16} />
+                    </span>
+                    <h3 className="mt-2.5 text-[13px] font-semibold text-white">
                       {item.title}
                     </h3>
-
-                    <p className="mt-2 text-[13px] leading-5 text-slate-400">
-                      {item.text}
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      {item.desc}
                     </p>
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-
-            {/* RIGHT */}
-            <div>
-              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-purple-300">
-                Need Help?
-              </p>
-
-              <div className="rounded-3xl border border-purple-500/10 bg-white/5 p-5">
-                <p className="text-sm text-slate-300">
-                  Want a quick estimate?
-                </p>
-
-                <h4 className="mt-3 text-xl font-bold text-white">
-                  +91 7419064919
-                </h4>
-              </div>
-
-              <div className="mt-5 grid gap-3">
-                <NavLink
-                  to="/contact"
-                  onClick={closeMenus}
-                  className="rounded-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-indigo-500 px-4 py-3 text-center text-sm font-bold text-white shadow-lg shadow-purple-500/30"
-                >
-                  Get Proposal
-                </NavLink>
-
-                <a
-                  href="https://wa.me/917419064919"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-full border border-purple-500/20 bg-white/5 px-4 py-3 text-center text-sm font-semibold text-slate-200 transition hover:bg-purple-500/10"
-                >
-                  WhatsApp
-                </a>
-
-                <a
-                  href="https://www.google.com/search?q=digital+in+app+dehradun"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-purple-500/20 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-purple-500/10"
-                >
-                  <FaGoogle className="text-purple-300" />
-                  Google
-                </a>
-              </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
       )}
 
-      {/* BG GLOW */}
-{/* <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(168,85,247,0.18),transparent_0%)]" />
-
-MOBILE BUTTON */}
-
-
-{/* MOBILE MENU */}
-{open && (
-  <div className="relative z-40 border-t border-purple-500/10 bg-white px-4 py-5 lg:hidden">
-    <div className="flex flex-col gap-2">
-      <NavLink
-        to="/"
-        onClick={() => setOpen(false)}
-        className={mobileLink}
-      >
-        Home
-      </NavLink>
-
-      {/* SERVICES DROPDOWN */}
-      <button
-        type="button"
-        onClick={() => {
-          setServicesOpen(!servicesOpen);
-          setMoreOpen(false);
-        }}
-        className={`flex items-center justify-between rounded-2xl px-4 py-3 text-[15px] font-semibold transition ${
-  servicesOpen
-    ? "bg-purple-500/10 text-purple-600"
-    : "text-slate-900 hover:bg-purple-500/10 hover:text-purple-600"
-}`}
-      >
-        Services
-        <ChevronDown
-          size={18}
-          className={`transition ${servicesOpen ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {servicesOpen && (
-        <div className="ml-3 flex flex-col gap-1 border-l border-purple-500/20 pl-3">
-          {serviceCategories.map((item) => (
-            <NavLink
-              key={item.title}
-              to={item.link}
-              onClick={() => {
-                setOpen(false);
-                setServicesOpen(false);
-              }}
-              className="rounded-xl px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-purple-500/10 hover:text-purple-600"
-            >
-              {item.title}
-            </NavLink>
-          ))}
+      {/* DESKTOP DROPDOWN: COMPANY / MORE */}
+      {activeMenu === "more" && (
+        <div
+          onMouseEnter={() => openMenu("more")}
+          onMouseLeave={closeMenusDelay}
+          className="absolute left-0 right-0 top-[72px] z-50 hidden px-6 pt-2 lg:block"
+        >
+          <div className="mx-auto max-w-[660px] rounded-2xl border border-slate-800 bg-[#09090B] p-5 shadow-2xl shadow-black/25">
+            <p className="mb-3.5 px-1 font-mono-tech text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+              Explore Digital In App
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {moreMenu.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.title}
+                    to={item.path}
+                    onClick={closeMenus}
+                    className="group rounded-xl border border-transparent p-3 transition hover:border-white/10 hover:bg-white/[0.06]"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/[0.06] text-indigo-300 transition group-hover:bg-indigo-600 group-hover:text-white">
+                        <Icon size={15} />
+                      </span>
+                      <div>
+                        <p className="text-[13px] font-semibold text-white">
+                          {item.title}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {item.desc}
+                        </p>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
-      <NavLink
-        to="/about"
-        onClick={() => setOpen(false)}
-        className={mobileLink}
-      >
-        About
-      </NavLink>
-
-      <NavLink
-        to="/contact"
-        onClick={() => setOpen(false)}
-        className={mobileLink}
-      >
-        Contact
-      </NavLink>
-
-      {/* MORE DROPDOWN */}
-      <button
-        type="button"
-        onClick={() => {
-          setMoreOpen(!moreOpen);
-          setServicesOpen(false);
-        }}
-        className={`flex items-center justify-between rounded-2xl px-4 py-3 text-[15px] font-semibold transition ${
-  servicesOpen
-    ? "bg-purple-500/10 text-purple-600"
-    : "text-slate-900 hover:bg-purple-500/10 hover:text-purple-600"
-}`}
-      >
-        More
-        <ChevronDown
-          size={18}
-          className={`transition ${moreOpen ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {moreOpen && (
-        <div className="ml-3 flex flex-col gap-1 border-l border-purple-500/20 pl-3">
-          {moreMenu.map((item) => (
-            <NavLink
-              key={item.title}
-              to={item.path}
-              onClick={() => {
-                setOpen(false);
-                setMoreOpen(false);
-              }}
-            className="rounded-xl px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-purple-500/10 hover:text-purple-600"
+      {/* MOBILE DRAWER */}
+      {open && (
+        <div className="max-h-[calc(100vh-72px)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() =>
+                setMobileSection(mobileSection === "products" ? null : "products")
+              }
+              className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
             >
-              {item.title}
-            </NavLink>
-          ))}
+              Products
+              <ChevronDown
+                size={16}
+                className={`transition-transform ${
+                  mobileSection === "products" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {mobileSection === "products" && (
+              <div className="ml-3 flex flex-col gap-1 border-l border-slate-200 pl-3">
+                {productItems.map((item) => (
+                  <Link
+                    key={item.title}
+                    to={item.link}
+                    onClick={() => setOpen(false)}
+                    className="rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                  >
+                    {item.title}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() =>
+                setMobileSection(mobileSection === "services" ? null : "services")
+              }
+              className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              Services
+              <ChevronDown
+                size={16}
+                className={`transition-transform ${
+                  mobileSection === "services" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {mobileSection === "services" && (
+              <div className="ml-3 flex flex-col gap-1 border-l border-slate-200 pl-3">
+                {serviceCategories.map((item) => (
+                  <Link
+                    key={item.title}
+                    to={item.link}
+                    onClick={() => setOpen(false)}
+                    className="rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                  >
+                    {item.title}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            <Link
+              to="/about"
+              onClick={() => setOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              About
+            </Link>
+            <Link
+              to="/pricing"
+              onClick={() => setOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              Pricing
+            </Link>
+            <Link
+              to="/solutions"
+              onClick={() => setOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              Solutions
+            </Link>
+            <Link
+              to="/contact"
+              onClick={() => setOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              Contact
+            </Link>
+
+            <div className="mt-4 grid gap-2 border-t border-slate-200 pt-4">
+              <a
+                href="tel:+917419064919"
+                className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-800"
+              >
+                <Phone size={15} /> +91 74190 64919
+              </a>
+              <a
+                href="https://wa.me/917419064919"
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white"
+              >
+                <FaWhatsapp size={16} /> WhatsApp
+              </a>
+              <Link
+                to="/contact"
+                onClick={() => setOpen(false)}
+                className="rounded-lg bg-slate-950 px-4 py-2.5 text-center text-sm font-semibold text-white"
+              >
+                Get Proposal
+              </Link>
+            </div>
+          </div>
         </div>
       )}
-
-      <a
-        href="tel:+917419064919"
-        className="mt-4 rounded-full border border-purple-500/20 bg-white px-4 py-3 text-center font-semibold text-slate-900 hover:bg-purple-50"
-      >
-        +91 7419064919
-      </a>
-
-      <a
-        href="https://wa.me/917419064919"
-        target="_blank"
-        rel="noreferrer"
-        className="flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 px-4 py-3 font-bold text-white"
-      >
-        <FaWhatsapp className="text-lg" />
-        WhatsApp
-      </a>
-
-      <NavLink
-        to="/contact"
-        onClick={() => setOpen(false)}
-        className="rounded-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-indigo-500 px-4 py-3 text-center font-bold text-white"
-      >
-        Get Proposal
-      </NavLink>
-    </div>
-  </div>
-)}
     </header>
   );
 }

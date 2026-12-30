@@ -26,12 +26,15 @@ import WebsiteDevelopment from "./pages/WebsiteDevelopment";
 import MobileAppDevelopment from "./pages/MobileAppDevelopment";
 import ErpPanel from "./pages/ErpPanel";
 import SchoolErp from "./pages/SchoolErp";
+import DineXPos from "./pages/DineXPos";
+import DivineBhakti from "./pages/DivineBhakti";
 import ECommerce from "./pages/ECommerce";
 import CloudDevOps from "./pages/CloudDevOps";
 import DigitalMarketing from "./pages/DigitalMarketing";
 import TeamProfile from "./pages/TeamProfile";
 import Team from "./pages/Team";
 import Track from "./pages/ProjectTracking";
+import NotFound from "./pages/NotFound";
 
 // Admin
 import AdminLogin from "./admin/AdminLogin";
@@ -78,6 +81,9 @@ function WebsiteLayout() {
 
         <Route path="/erp-panel" element={<ErpPanel />} />
         <Route path="/school-erp" element={<SchoolErp />} />
+        <Route path="/dinex-pos" element={<DineXPos />} />
+        <Route path="/restaurant-pos" element={<DineXPos />} />
+        <Route path="/divine-bhakti" element={<DivineBhakti />} />
         <Route path="/ecommerce" element={<ECommerce />} />
         <Route path="/cloud-devops" element={<CloudDevOps />} />
         <Route path="/digital-marketing" element={<DigitalMarketing />} />
@@ -88,11 +94,10 @@ function WebsiteLayout() {
 
         {/* Team */}
         <Route path="/team" element={<Team />} />
+        <Route path="/team/vikrant-bhawani" element={<TeamProfile />} />
 
-        <Route
-          path="/team/vikrant-bhawani"
-          element={<TeamProfile />}
-        />
+        {/* Fallback */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
 
       <Footer />

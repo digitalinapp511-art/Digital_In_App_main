@@ -1,61 +1,70 @@
+import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import SectionTitle from "../components/SectionTitle";
 import { solutions } from "../data/siteData";
 
 function Solutions() {
   return (
-    <section
-      id="solutions"
-      className="bg-[linear-gradient(180deg,#ffffff_0%,#faf7ff_100%)] py-20 md:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionTitle
-          badge="SOLUTIONS"
-          title="Smart digital solutions for modern businesses"
-          text="We design and develop practical systems that improve operations, customer experience and business growth."
-        />
+    <main className="bg-[#FAFAFA] text-slate-900">
+      <section className="relative overflow-hidden bg-[#09090B] py-20 text-white">
+        <div className="pointer-events-none absolute inset-0 bg-tech-grid-dark opacity-70" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <p className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.18em] text-indigo-400">
+            Solutions
+          </p>
+          <h1 className="mt-4 max-w-3xl font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+            Proven software systems built for real industries.
+          </h1>
+          <p className="mt-4 max-w-2xl text-[16px] leading-7 text-slate-400">
+            Adaptable platforms engineered for restaurants, spiritual media,
+            schools, clinics, retail, and growing startups.
+          </p>
+        </div>
+      </section>
 
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="grid gap-6 md:grid-cols-2">
           {solutions.map((item) => (
             <div
               key={item.title}
-              className="group rounded-[28px] border border-slate-200 bg-white p-8 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_60px_rgba(79,70,229,0.12)]"
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-8 transition hover:border-slate-300 hover:shadow-md"
             >
-              <div className="inline-flex rounded-full bg-gradient-to-r from-blue-50 to-purple-50 px-4 py-2 text-sm font-semibold text-indigo-600">
-                Business Solution
+              <div>
+                <span className="inline-flex rounded-full bg-indigo-50 px-3 py-1 font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
+                  {item.badge || "Solution"}
+                </span>
+
+                <h2 className="mt-5 font-display text-2xl font-bold text-slate-950">
+                  {item.title}
+                </h2>
+
+                <p className="mt-3 text-sm leading-7 text-slate-600">
+                  {item.text}
+                </p>
+
+                <div className="mt-5 flex flex-wrap gap-1.5">
+                  {item.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-md bg-slate-100 px-2.5 py-1 font-mono-tech text-[10px] font-medium text-slate-600"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
               </div>
 
-              <h3 className="mt-6 text-3xl font-bold leading-tight text-slate-950">
-                {item.title}
-              </h3>
-
-              <p className="mt-4 text-lg leading-8 text-slate-500">
-                {item.text}
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-3">
-                {item.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-indigo-100 bg-purple-50 px-4 py-2 text-sm font-medium text-indigo-600"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              <a
-                href="#contact"
-                className="mt-8 inline-flex items-center gap-2 text-base font-semibold text-indigo-600 transition group-hover:gap-3"
+              <Link
+                to={item.link || "/contact"}
+                className="mt-7 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-slate-950 transition group-hover:text-indigo-600"
               >
-                Discuss Project
-                <ArrowRight size={18} />
-              </a>
+                {item.cta || "Discuss Project"}
+                <ArrowRight size={15} />
+              </Link>
             </div>
           ))}
         </div>
-      </div>
-    </section>
+      </section>
+    </main>
   );
 }
 
