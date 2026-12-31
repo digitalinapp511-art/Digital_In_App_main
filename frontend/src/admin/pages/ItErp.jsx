@@ -984,6 +984,7 @@ function ItErp() {
                           setForm({
                             ...p,
                             techStack: Array.isArray(p.techStack) ? p.techStack.join(", ") : "",
+                            assignedTeamText: Array.isArray(p.assignedTeam) ? p.assignedTeam.join(", ") : "",
                             milestonesText: (p.milestones || []).map((m) => m.title).join("\n"),
                           });
                           setModal({ type: "project" });
@@ -992,6 +993,22 @@ function ItErp() {
                       >
                         Edit
                       </button>
+                      {(p.assignedTeam || []).length > 0 && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await axios.post(`${API}/erp/projects/${p._id}/notify-team`, { emails: p.assignedTeam }, headers());
+                              flash(`Notified ${p.assignedTeam.length} team member(s)!`);
+                            } catch (err) {
+                              alert(err?.response?.data?.message || "Failed to notify team.");
+                            }
+                          }}
+                          className="rounded-md bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                        >
+                          Notify Team
+                        </button>
+                      )}
                       <button type="button" onClick={() => removeResource("projects", p._id, "project")} className="ml-auto text-rose-600"><Trash2 size={14} /></button>
                     </div>
                   </div>
@@ -1601,6 +1618,8 @@ function ItErp() {
             <div><label className={labelCls}>Paid Amount (₹)</label><input type="number" className={inputCls} value={form.paidAmount ?? 0} onChange={(e) => setForm({ ...form, paidAmount: Number(e.target.value) })} /></div>
             <div><label className={labelCls}>Deadline</label><input type="date" className={inputCls} value={form.deadline || ""} onChange={(e) => setForm({ ...form, deadline: e.target.value })} /></div>
             <div><label className={labelCls}>Project Manager</label><input className={inputCls} value={form.manager || ""} onChange={(e) => setForm({ ...form, manager: e.target.value })} /></div>
+            <div><label className={labelCls}>Client Email (for Reports)</label><input type="email" className={inputCls} placeholder="client@company.com" value={form.clientEmail || ""} onChange={(e) => setForm({ ...form, clientEmail: e.target.value })} /></div>
+            <div><label className={labelCls}>Assigned Team Emails (comma separated)</label><input className={inputCls} placeholder="dev@digitalinapp.in, designer@..." value={form.assignedTeamText || ""} onChange={(e) => setForm({ ...form, assignedTeamText: e.target.value })} /></div>
             <div className="sm:col-span-2"><label className={labelCls}>Tech Stack (comma separated)</label><input className={inputCls} value={form.techStack || ""} onChange={(e) => setForm({ ...form, techStack: e.target.value })} /></div>
             <div className="sm:col-span-2"><label className={labelCls}>Milestones (one per line)</label><textarea rows={3} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" value={form.milestonesText || ""} onChange={(e) => setForm({ ...form, milestonesText: e.target.value })} /></div>
           </div>
@@ -1614,7 +1633,8 @@ function ItErp() {
                 .filter(Boolean)
                 .map((title) => ({ title, done: Boolean(oldMap.get(title)) }));
               const techStack = String(form.techStack || "").split(",").map((s) => s.trim()).filter(Boolean);
-              submitResource("projects", { ...form, techStack, milestones }, "Project saved!");
+              const assignedTeam = String(form.assignedTeamText || "").split(",").map((s) => s.trim()).filter(Boolean);
+              submitResource("projects", { ...form, techStack, assignedTeam, milestones }, "Project saved!");
             }}
             className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600"
           >

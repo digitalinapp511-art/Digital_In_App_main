@@ -174,6 +174,15 @@ router.get("/staff/me", requireStaff, async (req, res) => {
       if (role === "CEO / Founder" || role === "Project Manager") return true;
       if (isLeader && normalizeDept(p.department) === dept) return true;
       if (p.manager && p.manager.toLowerCase().includes(nameLower)) return true;
+      if (
+        Array.isArray(p.assignedTeam) &&
+        p.assignedTeam.some((member) => {
+          const m = String(member || "").trim().toLowerCase();
+          return m && (m === emailLower || m === nameLower);
+        })
+      ) {
+        return true;
+      }
       return myTasks.some((t) => t.projectTitle && t.projectTitle === p.title);
     });
 
@@ -329,6 +338,139 @@ router.post("/staff/tasks/:id/submit-approval", requireStaff, async (req, res) =
     return res.status(200).json({ success: true, item: task });
   } catch {
     return res.status(500).json({ success: false, message: "Unable to submit task for approval." });
+  }
+});
+
+// Helper: verify employee is assigned to (or leads) a project
+async function checkStaffProjectAccess(staff, projectId) {
+  const project = await ErpProject.findById(projectId);
+  if (!project) return null;
+  const role = staff.erpRole || "Employee";
+  const nameLower = String(staff.name || "").toLowerCase();
+  const emailLower = String(staff.email || "").toLowerCase();
+  const isLeader = ["CEO / Founder", "Department Head", "Project Manager", "Team Leader"].includes(role) || staff.isDeptHead;
+
+  if (role === "CEO / Founder" || role === "Project Manager") return project;
+  if (isLeader && normalizeDept(project.department) === normalizeDept(staff.department)) return project;
+  if (project.manager && project.manager.toLowerCase().includes(nameLower)) return project;
+  if (
+    Array.isArray(project.assignedTeam) &&
+    project.assignedTeam.some((member) => {
+      const m = String(member || "").trim().toLowerCase();
+      return m && (m === emailLower || m === nameLower);
+    })
+  ) {
+    return project;
+  }
+  const hasTask = await ErpTask.findOne({
+    projectTitle: project.title,
+    $or: [{ assigneeEmail: emailLower }, { assignee: new RegExp(staff.name, "i") }],
+  }).lean();
+  return hasTask ? project : false;
+}
+
+// Employee creates a task inside their assigned project
+router.post("/staff/projects/:id/tasks", requireStaff, async (req, res) => {
+  try {
+    const project = await checkStaffProjectAccess(req.staff, req.params.id);
+    if (project === null) return res.status(404).json({ success: false, message: "Project not found." });
+    if (project === false) return res.status(403).json({ success: false, message: "You are not assigned to this project." });
+
+    const title = String(req.body?.title || "").trim().slice(0, 180);
+    if (!title) return res.status(400).json({ success: false, message: "Task title is required." });
+
+    const allowedPriority = ["Low", "Medium", "High", "Urgent"];
+    const priority = allowedPriority.includes(req.body?.priority) ? req.body.priority : "Medium";
+    const dueDate = String(req.body?.dueDate || "").trim();
+    const description = String(req.body?.description || "").trim().slice(0, 1500);
+
+    const task = await ErpTask.create({
+      title,
+      projectId: String(project._id),
+      projectTitle: project.title,
+      department: normalizeDept(req.staff.department),
+      taskType: "Feature",
+      assignee: req.staff.name,
+      assigneeEmail: req.staff.email,
+      priority,
+      status: "Backlog",
+      dueDate,
+      description,
+      approvalStage: "Employee Work",
+    });
+
+    logAudit({
+      actor: req.staff.email,
+      action: "STAFF_TASK_CREATED",
+      details: `${project.title}: ${title}`,
+      req,
+    });
+    return res.status(201).json({ success: true, item: task });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "Unable to create task." });
+  }
+});
+
+// Employee sends a project progress report email directly to the client (CC Founder)
+router.post("/staff/projects/:id/report-client", requireStaff, async (req, res) => {
+  try {
+    const project = await checkStaffProjectAccess(req.staff, req.params.id);
+    if (project === null) return res.status(404).json({ success: false, message: "Project not found." });
+    if (project === false) return res.status(403).json({ success: false, message: "You are not assigned to this project." });
+
+    const clientEmail = String(req.body?.clientEmail || project.clientEmail || "").trim().toLowerCase();
+    const summary = String(req.body?.summary || "").trim().slice(0, 3000);
+    const nextStep = String(req.body?.nextStep || "").trim().slice(0, 500);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) {
+      return res.status(400).json({ success: false, message: "Enter a valid client email address." });
+    }
+    if (!summary) {
+      return res.status(400).json({ success: false, message: "Report summary is required." });
+    }
+
+    if (!project.clientEmail) project.clientEmail = clientEmail;
+
+    const projTasks = await ErpTask.find({ projectTitle: project.title }).lean();
+    const doneCount = projTasks.filter((t) => t.status === "Done").length;
+    const esc = (s = "") =>
+      String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    await transporter.sendMail({
+      from: transporter.getFrom("Digital In App Project Updates"),
+      to: clientEmail,
+      cc: transporter.COMPANY_EMAIL,
+      replyTo: transporter.COMPANY_EMAIL,
+      subject: `[Progress Report] ${project.title} — ${project.progress || 0}% Complete`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+        <p style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#4f46e5;font-weight:700;margin:0;">Project Progress Report</p>
+        <h2 style="margin:6px 0 12px;color:#09090b;">${esc(project.title)}</h2>
+        <p style="font-size:13px;color:#475569;margin:0 0 12px;">
+          Stage: <strong>${esc(project.stage || project.status)}</strong> · Progress: <strong>${project.progress || 0}%</strong> · Tasks Done: <strong>${doneCount}/${projTasks.length}</strong><br/>
+          Reported by: <strong>${esc(req.staff.name)}</strong> (${esc(normalizeDept(req.staff.department))})
+        </p>
+        <div style="background:#f8fafc;border-left:3px solid #4f46e5;padding:14px;border-radius:6px;font-size:14px;line-height:1.6;color:#1e293b;white-space:pre-wrap;">${esc(summary)}</div>
+        ${nextStep ? `<p style="margin-top:14px;font-size:13px;color:#334155;"><strong>Next Step:</strong> ${esc(nextStep)}</p>` : ""}
+        <p style="margin-top:18px;"><a href="https://digitalinapp.in/portal" style="display:inline-block;background:#09090b;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;">View Full Project in Client Portal</a></p>
+      </div>`,
+    });
+
+    project.workflowHistory.push({
+      stage: "Client Report Sent",
+      movedBy: req.staff.name,
+      note: `To ${clientEmail}: ${summary.slice(0, 140)}`,
+    });
+    await project.save();
+
+    logAudit({
+      actor: req.staff.email,
+      action: "STAFF_CLIENT_REPORT_SENT",
+      details: `${project.title} → ${clientEmail}`,
+      req,
+    });
+
+    return res.status(200).json({ success: true, message: `Progress report emailed to ${clientEmail}!` });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "Unable to send client report email right now." });
   }
 });
 
