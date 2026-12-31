@@ -67,6 +67,29 @@ const erpEmployeeSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const DEPARTMENT_REPORTING_FLOW = [
+  { department: "Sales & CRM", headTitle: "Sales Head", reportsTo: "CEO" },
+  { department: "HR & Admin", headTitle: "HR Head", reportsTo: "CEO" },
+  { department: "Development", headTitle: "Tech Lead", reportsTo: "CTO" },
+  { department: "Design & UI/UX", headTitle: "Design Lead", reportsTo: "Project Manager" },
+  { department: "SEO Department", headTitle: "SEO Head", reportsTo: "Marketing Head" },
+  { department: "Digital Marketing", headTitle: "Marketing Head", reportsTo: "CEO" },
+  { department: "Finance & Accounts", headTitle: "Finance Head", reportsTo: "CEO" },
+  { department: "Customer Support", headTitle: "Support Head", reportsTo: "CEO" },
+  { department: "IT & DevOps", headTitle: "DevOps Lead", reportsTo: "CTO" },
+  { department: "Project Management", headTitle: "Project Manager", reportsTo: "CEO" },
+];
+
+const APPROVAL_STAGES = [
+  "Employee Work",
+  "Team Leader Review",
+  "Correction Required",
+  "Dept Head Review",
+  "PM Review",
+  "Client Approval",
+  "Approved",
+];
+
 const erpAttendanceSchema = new mongoose.Schema(
   {
     employeeId: { type: String, required: true, index: true },
@@ -77,8 +100,20 @@ const erpAttendanceSchema = new mongoose.Schema(
       enum: ["Present", "Absent", "Half-Day", "Leave"],
       default: "Present",
     },
+    workStatus: {
+      type: String,
+      enum: ["Checked In", "On Break", "Checked Out"],
+      default: "Checked In",
+    },
     checkIn: { type: String, default: "09:30" },
-    checkOut: { type: String, default: "18:30" },
+    checkOut: { type: String, default: "" },
+    breakStart: { type: String, default: "" },
+    breakEnd: { type: String, default: "" },
+    breakMinutes: { type: Number, default: 0 },
+    totalWorkMinutes: { type: Number, default: 0 },
+    totalWorkLabel: { type: String, default: "" },
+    hrReviewed: { type: Boolean, default: false },
+    hrReviewedBy: { type: String, default: "" },
     note: { type: String, default: "" },
   },
   { timestamps: true }
@@ -144,6 +179,9 @@ const erpProjectSchema = new mongoose.Schema(
       default: [],
     },
     manager: { type: String, default: "" },
+    clientEmail: { type: String, default: "", trim: true, lowercase: true },
+    assignedTeam: { type: [String], default: [] },
+    feedbackSent: { type: Boolean, default: false },
     techStack: { type: [String], default: [] },
     milestones: { type: [milestoneSchema], default: [] },
     description: { type: String, default: "" },
@@ -172,6 +210,20 @@ const erpTaskSchema = new mongoose.Schema(
     },
     dueDate: { type: String, default: "" },
     estHours: { type: Number, default: 0 },
+    approvalStage: { type: String, enum: APPROVAL_STAGES, default: "Employee Work" },
+    approvalNote: { type: String, default: "", trim: true },
+    approvalHistory: {
+      type: [
+        {
+          stage: { type: String, default: "" },
+          action: { type: String, default: "" },
+          by: { type: String, default: "" },
+          note: { type: String, default: "" },
+          at: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
     description: { type: String, default: "" },
   },
   { timestamps: true }
@@ -353,6 +405,8 @@ module.exports = {
   DEPARTMENTS,
   ERP_ROLES,
   PROJECT_STAGES,
+  DEPARTMENT_REPORTING_FLOW,
+  APPROVAL_STAGES,
   ErpEmployee: mongoose.model("ErpEmployee", erpEmployeeSchema),
   ErpAttendance: mongoose.model("ErpAttendance", erpAttendanceSchema),
   ErpClient: mongoose.model("ErpClient", erpClientSchema),

@@ -14,6 +14,8 @@ const {
   ErpLeave,
   ErpCampaign,
   PROJECT_STAGES,
+  DEPARTMENT_REPORTING_FLOW,
+  APPROVAL_STAGES,
 } = require("../model_and_schema/erpModels");
 const Enquiry = require("../model_and_schema/enquiryModel");
 const transporter = require("../config/nodemailerConfig");
@@ -236,11 +238,22 @@ router.get("/staff/me", requireStaff, async (req, res) => {
   }
 });
 
+function parseHHMMToMinutes(str = "") {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(str || "").trim());
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function formatDuration(mins = 0) {
+  const m = Math.max(0, Math.round(mins));
+  return `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
 router.post("/staff/attendance/check-in", requireStaff, async (req, res) => {
   try {
     const today = new Date().toISOString().slice(0, 10);
     const nowTime = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
-    const mode = req.body?.mode === "checkout" ? "checkout" : "checkin";
+    const mode = String(req.body?.mode || "checkin");
 
     let existing = await ErpAttendance.findOne({ employeeId: req.staff.id, date: today });
     if (!existing) {
@@ -249,16 +262,73 @@ router.post("/staff/attendance/check-in", requireStaff, async (req, res) => {
         employeeName: req.staff.name,
         date: today,
         status: "Present",
+        workStatus: "Checked In",
         checkIn: nowTime,
         checkOut: "",
+        breakMinutes: 0,
       });
+    } else if (mode === "break") {
+      existing.breakStart = nowTime;
+      existing.workStatus = "On Break";
+      await existing.save();
+    } else if (mode === "resume") {
+      const b1 = parseHHMMToMinutes(existing.breakStart);
+      const b2 = parseHHMMToMinutes(nowTime);
+      if (b1 !== null && b2 !== null && b2 >= b1) {
+        existing.breakMinutes = (existing.breakMinutes || 0) + (b2 - b1);
+      }
+      existing.breakEnd = nowTime;
+      existing.workStatus = "Checked In";
+      await existing.save();
     } else if (mode === "checkout") {
+      if (existing.workStatus === "On Break") {
+        const b1 = parseHHMMToMinutes(existing.breakStart);
+        const b2 = parseHHMMToMinutes(nowTime);
+        if (b1 !== null && b2 !== null && b2 >= b1) {
+          existing.breakMinutes = (existing.breakMinutes || 0) + (b2 - b1);
+        }
+        existing.breakEnd = nowTime;
+      }
       existing.checkOut = nowTime;
+      existing.workStatus = "Checked Out";
+      const inMin = parseHHMMToMinutes(existing.checkIn);
+      const outMin = parseHHMMToMinutes(nowTime);
+      if (inMin !== null && outMin !== null && outMin >= inMin) {
+        const worked = Math.max(0, outMin - inMin - (existing.breakMinutes || 0));
+        existing.totalWorkMinutes = worked;
+        existing.totalWorkLabel = formatDuration(worked);
+        // Auto-classify Present (>= 6h) vs Half-Day (< 6h)
+        existing.status = worked >= 360 ? "Present" : "Half-Day";
+      }
       await existing.save();
     }
     return res.status(200).json({ success: true, item: existing });
   } catch (err) {
     return res.status(500).json({ success: false, message: "Unable to record attendance." });
+  }
+});
+
+// Employee submits task into the Approval Chain (Employee → Team Leader Review)
+router.post("/staff/tasks/:id/submit-approval", requireStaff, async (req, res) => {
+  try {
+    const task = await ErpTask.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: "Task not found." });
+    const note = String(req.body?.note || "Submitted for review").trim().slice(0, 400);
+
+    task.status = "Review";
+    task.approvalStage = "Team Leader Review";
+    task.approvalNote = note;
+    task.approvalHistory.push({
+      stage: "Team Leader Review",
+      action: "Submitted",
+      by: req.staff.name,
+      note,
+    });
+    await task.save();
+
+    return res.status(200).json({ success: true, item: task });
+  } catch {
+    return res.status(500).json({ success: false, message: "Unable to submit task for approval." });
   }
 });
 
@@ -503,6 +573,26 @@ router.post("/erp/projects/:id/advance-stage", async (req, res) => {
       }
     }
 
+    // If project moved to Delivered, send Client Feedback Request email automatically
+    if (targetStage === "Delivered" && project.clientEmail && !project.feedbackSent) {
+      project.feedbackSent = true;
+      await project.save();
+      transporter
+        .sendMail({
+          from: transporter.getFrom("Digital In App"),
+          replyTo: transporter.COMPANY_EMAIL,
+          to: project.clientEmail,
+          subject: `Project Delivered: ${project.title} — Share Your Feedback!`,
+          html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+            <h2 style="margin:0 0 8px;color:#09090b;">Thank You for Working with Digital In App!</h2>
+            <p style="font-size:14px;color:#475569;">We're excited to mark <strong>${project.title}</strong> as completed &amp; delivered.</p>
+            <p style="font-size:14px;color:#475569;">We'd love your quick feedback or review so we can keep improving:</p>
+            <p style="margin-top:16px;"><a href="https://digitalinapp.in/support" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;">Share Feedback / Support Desk</a></p>
+          </div>`,
+        })
+        .catch(() => {});
+    }
+
     logAudit({
       actor: req.admin.email,
       action: "PROJECT_STAGE_ADVANCED",
@@ -591,49 +681,81 @@ router.get("/erp/ai-performance", async (req, res) => {
   }
 });
 
-// Email Automation Digest: renewals, overdue invoices, SLA breaches, pending leaves
+// All 8 ERP Automations + CEO Daily Business Report
 router.post("/erp/automations/run-alerts", async (req, res) => {
   try {
-    const soon = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const now = Date.now();
+    const soon = new Date(now + 30 * 24 * 60 * 60 * 1000);
+    const deadlineSoon = new Date(now + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const todayStr = new Date().toISOString().slice(0, 10);
+    const yesterday = new Date(now - 24 * 60 * 60 * 1000);
 
-    const [assets, invoices, tickets, pendingLeaves] = await Promise.all([
+    const [assets, invoices, tickets, pendingLeaves, tasks, leads, projects, employees] = await Promise.all([
       ErpAsset.find().lean(),
       ErpInvoice.find().lean(),
       ErpTicket.find().lean(),
       ErpLeave.find({ status: "Pending" }).lean(),
+      ErpTask.find().lean(),
+      Enquiry.find().lean(),
+      ErpProject.find().lean(),
+      ErpEmployee.find({ status: "Active" }).lean(),
     ]);
 
+    const newLeads24h = leads.filter((l) => new Date(l.createdAt) >= yesterday);
     const expiringAssets = assets.filter((a) => {
       if (!a.expiryDate) return false;
       const d = new Date(a.expiryDate);
       return !Number.isNaN(d.getTime()) && d <= soon;
     });
-    const overdueInvoices = invoices.filter(
-      (i) => i.status !== "Paid" && i.dueDate && i.dueDate < todayStr
-    );
+    const overdueInvoices = invoices.filter((i) => i.status !== "Paid" && i.dueDate && i.dueDate < todayStr);
     const openTickets = tickets.filter((t) => t.status === "Open" || t.status === "In Progress");
+    const delayedTasks = tasks.filter((t) => t.status !== "Done" && t.dueDate && t.dueDate < todayStr);
+    const upcomingDeadlines = tasks.filter(
+      (t) => t.status !== "Done" && t.dueDate && t.dueDate >= todayStr && t.dueDate <= deadlineSoon
+    );
+    const pendingCollected = invoices.reduce((s, i) => s + Math.max(0, (i.grandTotal || 0) - (i.paidAmount || 0)), 0);
 
     const ownerEmail = transporter.COMPANY_EMAIL;
     let emailed = false;
     try {
       await transporter.sendMail({
-        from: transporter.getFrom("Digital In App ERP"),
+        from: transporter.getFrom("Digital In App CEO Report"),
         replyTo: transporter.COMPANY_EMAIL,
         to: ownerEmail,
-        subject: `[ERP Daily Digest] ${expiringAssets.length} Renewals · ${overdueInvoices.length} Overdue · ${pendingLeaves.length} Leaves`,
-        html: `<div style="font-family:Inter,Arial,sans-serif;max-width:540px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
-          <h2 style="margin:0 0 12px;color:#09090b;">Digital In App — ERP Automation Digest</h2>
-          <ul style="font-size:14px;line-height:1.8;color:#334155;">
-            <li><strong>IT Renewals / Expiring Assets (30d):</strong> ${expiringAssets.length}</li>
-            <li><strong>Overdue GST Invoices:</strong> ${overdueInvoices.length}</li>
+        subject: `[CEO Daily Report] ${todayStr} · ${newLeads24h.length} Leads · ${delayedTasks.length} Delayed · ${overdueInvoices.length} Overdue`,
+        html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+          <h2 style="margin:0 0 8px;color:#09090b;">Digital In App — CEO Daily Automated Report</h2>
+          <p style="font-size:12px;color:#64748b;margin:0 0 16px;">Generated ${todayStr} · Active Staff: ${employees.length} · Active Projects: ${projects.filter((p) => p.status !== "Completed").length}</p>
+          <ul style="font-size:14px;line-height:1.9;color:#334155;">
+            <li><strong>New Leads (24h):</strong> ${newLeads24h.length} (Total: ${leads.length})</li>
+            <li><strong>Upcoming Deadlines (48h):</strong> ${upcomingDeadlines.length}</li>
+            <li><strong>Delayed Tasks (Alert to TL):</strong> <span style="color:#b91c1c;">${delayedTasks.length}</span></li>
+            <li><strong>Overdue GST Invoices:</strong> ${overdueInvoices.length} (Total Pending: ₹${Math.round(pendingCollected).toLocaleString("en-IN")})</li>
+            <li><strong>IT Renewals / Assets (30d):</strong> ${expiringAssets.length}</li>
             <li><strong>Open Support Tickets:</strong> ${openTickets.length}</li>
             <li><strong>Pending Leave Requests:</strong> ${pendingLeaves.length}</li>
           </ul>
-          <p style="margin-top:16px;"><a href="https://digitalinapp.in/admin/erp" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;">Open IT Company ERP</a></p>
+          <p style="margin-top:16px;"><a href="https://digitalinapp.in/admin/erp" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;">Open CEO ERP Dashboard</a></p>
         </div>`,
       });
       emailed = true;
+
+      // Also notify Team Leaders if tasks are delayed
+      if (delayedTasks.length > 0) {
+        const leaders = employees
+          .filter((e) => ["Team Leader", "Department Head", "Project Manager"].includes(e.erpRole) && e.email)
+          .map((e) => e.email);
+        if (leaders.length) {
+          transporter
+            .sendMail({
+              from: transporter.getFrom("Digital In App ERP"),
+              to: leaders.join(", "),
+              subject: `[Task Delay Alert] ${delayedTasks.length} overdue task(s) need attention`,
+              text: delayedTasks.map((t) => `- ${t.title} (${t.department}, Due: ${t.dueDate}, Assignee: ${t.assignee || "-"})`).join("\n"),
+            })
+            .catch(() => {});
+        }
+      }
     } catch (mailErr) {
       console.warn("Digest email skipped:", mailErr.message);
     }
@@ -641,7 +763,7 @@ router.post("/erp/automations/run-alerts", async (req, res) => {
     logAudit({
       actor: req.admin.email,
       action: "ERP_AUTOMATION_DIGEST",
-      details: `renewals=${expiringAssets.length}, overdue=${overdueInvoices.length}, leaves=${pendingLeaves.length}, emailed=${emailed}`,
+      details: `leads24h=${newLeads24h.length}, delayed=${delayedTasks.length}, deadlines=${upcomingDeadlines.length}, overdue=${overdueInvoices.length}, emailed=${emailed}`,
       req,
     });
 
@@ -649,12 +771,217 @@ router.post("/erp/automations/run-alerts", async (req, res) => {
       success: true,
       emailed,
       counts: {
+        newLeads24h: newLeads24h.length,
+        upcomingDeadlines: upcomingDeadlines.length,
+        delayedTasks: delayedTasks.length,
         expiringAssets: expiringAssets.length,
         overdueInvoices: overdueInvoices.length,
         openTickets: openTickets.length,
         pendingLeaves: pendingLeaves.length,
       },
     });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Department Reporting Flow (Org Chart)
+router.get("/erp/reporting-flow", async (req, res) => {
+  try {
+    const employees = await ErpEmployee.find({ status: "Active" }).select("-passwordHash").lean();
+    const chart = DEPARTMENT_REPORTING_FLOW.map((row) => {
+      const members = employees.filter((e) => normalizeDept(e.department) === row.department);
+      const head = members.find((e) => e.isDeptHead || ["Department Head", "Project Manager", "HR Manager"].includes(e.erpRole)) || members[0];
+      return {
+        ...row,
+        headName: head ? head.name : "Unassigned",
+        memberCount: members.length,
+        members: members.map((m) => ({ name: m.name, role: m.role, erpRole: m.erpRole })),
+      };
+    });
+    return res.status(200).json({ success: true, chart });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// HR Review Attendance + Monthly Attendance Report
+router.post("/erp/attendance/:id/review", async (req, res) => {
+  try {
+    const rec = await ErpAttendance.findByIdAndUpdate(
+      req.params.id,
+      { hrReviewed: true, hrReviewedBy: req.admin.fullName || req.admin.email },
+      { new: true }
+    );
+    if (!rec) return res.status(404).json({ success: false, message: "Attendance record not found." });
+    return res.status(200).json({ success: true, item: rec });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+router.get("/erp/attendance/monthly-report", async (req, res) => {
+  try {
+    const month = String(req.query?.month || new Date().toISOString().slice(0, 7));
+    const [employees, records] = await Promise.all([
+      ErpEmployee.find({ status: "Active" }).select("name department empCode").lean(),
+      ErpAttendance.find({ date: { $regex: `^${month}` } }).lean(),
+    ]);
+    const report = employees.map((emp) => {
+      const rows = records.filter((r) => String(r.employeeId) === String(emp._id));
+      const totalMins = rows.reduce((s, r) => s + (r.totalWorkMinutes || 0), 0);
+      return {
+        employeeId: emp._id,
+        empCode: emp.empCode,
+        name: emp.name,
+        department: normalizeDept(emp.department),
+        present: rows.filter((r) => r.status === "Present").length,
+        halfDays: rows.filter((r) => r.status === "Half-Day").length,
+        absent: rows.filter((r) => r.status === "Absent").length,
+        leaves: rows.filter((r) => r.status === "Leave").length,
+        totalHours: formatDuration(totalMins),
+        hrReviewedCount: rows.filter((r) => r.hrReviewed).length,
+      };
+    });
+    return res.status(200).json({ success: true, month, report });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Task Approval Chain: Approve → Next Level OR Send for Correction → Employee
+router.post("/erp/tasks/:id/approve", async (req, res) => {
+  try {
+    const task = await ErpTask.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: "Task not found." });
+
+    const action = req.body?.action === "reject" ? "reject" : "approve";
+    const note = String(req.body?.note || "").trim().slice(0, 400);
+    const by = req.admin.fullName || req.admin.email;
+
+    if (action === "reject") {
+      task.approvalStage = "Correction Required";
+      task.status = "In Progress";
+      task.approvalNote = note || "Needs correction before approval.";
+    } else {
+      const nextMap = {
+        "Employee Work": "Team Leader Review",
+        "Correction Required": "Team Leader Review",
+        "Team Leader Review": "Dept Head Review",
+        "Dept Head Review": "PM Review",
+        "PM Review": "Client Approval",
+        "Client Approval": "Approved",
+        Approved: "Approved",
+      };
+      const next = nextMap[task.approvalStage || "Employee Work"] || "Approved";
+      task.approvalStage = next;
+      task.status = next === "Approved" ? "Done" : "Review";
+      task.approvalNote = note || `Approved by ${by}`;
+    }
+
+    task.approvalHistory.push({
+      stage: task.approvalStage,
+      action: action === "reject" ? "Sent for Correction" : "Approved",
+      by,
+      note: task.approvalNote,
+    });
+    await task.save();
+
+    if (task.assigneeEmail && action === "reject") {
+      transporter
+        .sendMail({
+          from: transporter.getFrom("Digital In App ERP"),
+          to: task.assigneeEmail,
+          subject: `[Correction Required] ${task.title}`,
+          text: `Hi ${task.assignee || "Team"},\n\nYour task "${task.title}" was sent for correction by ${by}.\nNote: ${task.approvalNote}\n\nPlease update in https://digitalinapp.in/erp-login`,
+        })
+        .catch(() => {});
+    }
+
+    return res.status(200).json({ success: true, item: task });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Sales CRM Flowchart Pipeline (Lead → Meeting → Quotation → Agreement → Advance → Create Project)
+router.get("/erp/sales-pipeline", async (req, res) => {
+  try {
+    const leads = await Enquiry.find().sort({ createdAt: -1 }).limit(300).lean();
+    return res.status(200).json({ success: true, leads });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post("/erp/sales-pipeline/:id/stage", async (req, res) => {
+  try {
+    const lead = await Enquiry.findById(req.params.id);
+    if (!lead) return res.status(404).json({ success: false, message: "Lead not found." });
+
+    const { salesStage, assignedTo, advanceAmount, notes } = req.body || {};
+    if (salesStage) lead.salesStage = salesStage;
+    if (assignedTo !== undefined) lead.assignedTo = String(assignedTo).trim();
+    if (advanceAmount !== undefined) lead.advanceAmount = Number(advanceAmount) || 0;
+    if (notes !== undefined) lead.notes = String(notes).trim();
+
+    if (["Meeting", "Follow Up", "Future Follow Up"].includes(lead.salesStage)) lead.status = "Contacted";
+    if (["Quotation", "Revision", "Agreement"].includes(lead.salesStage)) lead.status = "Proposal";
+
+    let createdProject = null;
+    if (lead.salesStage === "Project Created") {
+      lead.status = "Won";
+      const client = await ErpClient.create({
+        companyName: lead.company || lead.username,
+        contactName: lead.username,
+        email: lead.email,
+        phone: lead.phoneNumber || "",
+        source: lead.source || "Sales CRM",
+        status: "Active",
+      });
+      createdProject = await ErpProject.create({
+        code: `PRJ-${String((await ErpProject.countDocuments()) + 1).padStart(3, "0")}`,
+        title: `${lead.company || lead.username} — ${lead.serviceInterest || "Project"}`,
+        clientId: String(client._id),
+        clientName: client.companyName,
+        clientEmail: lead.email,
+        category: "Web App",
+        status: "Active",
+        stage: "Planning & PM",
+        department: "Project Management",
+        paidAmount: lead.advanceAmount || 0,
+      });
+    }
+    await lead.save();
+
+    return res.status(200).json({ success: true, lead, createdProject });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Project Assignment → Email Notification to All Assigned Team Members
+router.post("/erp/projects/:id/notify-team", async (req, res) => {
+  try {
+    const project = await ErpProject.findById(req.params.id);
+    if (!project) return res.status(404).json({ success: false, message: "Project not found." });
+    const emails = Array.isArray(req.body?.emails) ? req.body.emails.filter(Boolean) : [];
+    if (emails.length) {
+      project.assignedTeam = Array.from(new Set([...(project.assignedTeam || []), ...emails]));
+      await project.save();
+    }
+    const recipients = project.assignedTeam || [];
+    if (!recipients.length) {
+      return res.status(400).json({ success: false, message: "Add at least one team member email." });
+    }
+    await transporter.sendMail({
+      from: transporter.getFrom("Digital In App ERP"),
+      replyTo: transporter.COMPANY_EMAIL,
+      to: recipients.join(", "),
+      subject: `[Project Assigned] ${project.title} (${project.stage || "Active"})`,
+      text: `You have been assigned to project "${project.title}" for ${project.clientName || "Digital In App"}.\nDeadline: ${project.deadline || "TBD"}\nOpen your Team ERP Workspace: https://digitalinapp.in/erp-login`,
+    });
+    return res.status(200).json({ success: true, notified: recipients.length });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

@@ -97,12 +97,27 @@ function getTicketSla(t) {
   return { label: `SLA ${txt}`, cls: "bg-amber-50 text-amber-800 ring-1 ring-amber-200" };
 }
 
+const SALES_STAGES = [
+  "New Lead",
+  "CRM Entry",
+  "Assigned",
+  "Follow Up",
+  "Future Follow Up",
+  "Meeting",
+  "Quotation",
+  "Revision",
+  "Agreement",
+  "Advance Payment",
+  "Project Created",
+];
+
 const TABS = [
   { id: "overview", label: "CEO Dashboard", icon: LayoutDashboard },
+  { id: "salesflow", label: "Sales Lead Flow", icon: TrendingUp },
   { id: "workflow", label: "Workflow Pipeline", icon: GitBranch },
-  { id: "clients", label: "Sales & Clients", icon: Building2 },
+  { id: "clients", label: "Clients", icon: Building2 },
   { id: "projects", label: "Projects", icon: Briefcase },
-  { id: "tasks", label: "Dept Sprint Board", icon: Kanban },
+  { id: "tasks", label: "Approvals & Tasks", icon: Kanban },
   { id: "marketing", label: "Marketing & SEO", icon: Megaphone },
   { id: "hr", label: "HR, Leaves & Payroll", icon: Users },
   { id: "ai", label: "AI Performance", icon: Sparkles },
@@ -186,6 +201,9 @@ function ItErp() {
   const [campaigns, setCampaigns] = useState([]);
   const [deptFilter, setDeptFilter] = useState("All");
   const [digestBusy, setDigestBusy] = useState(false);
+  const [reportingChart, setReportingChart] = useState([]);
+  const [salesLeads, setSalesLeads] = useState([]);
+  const [attReport, setAttReport] = useState([]);
   const [payroll, setPayroll] = useState(null);
   const [payrollMonth, setPayrollMonth] = useState(() => new Date().toISOString().slice(0, 7));
 
@@ -211,7 +229,7 @@ function ItErp() {
     setLoading(true);
     setError("");
     try {
-      const [ov, cl, pr, tk, em, at, inv, ex, as, ti, da, ai, lv, cm] = await Promise.all([
+      const [ov, cl, pr, tk, em, at, inv, ex, as, ti, da, ai, lv, cm, rc, sl, mr] = await Promise.all([
         axios.get(`${API}/erp/overview`, headers()),
         axios.get(`${API}/erp/clients`, headers()),
         axios.get(`${API}/erp/projects`, headers()),
@@ -226,6 +244,9 @@ function ItErp() {
         axios.get(`${API}/erp/ai-performance`, headers()),
         axios.get(`${API}/erp/leaves`, headers()),
         axios.get(`${API}/erp/campaigns`, headers()),
+        axios.get(`${API}/erp/reporting-flow`, headers()),
+        axios.get(`${API}/erp/sales-pipeline`, headers()),
+        axios.get(`${API}/erp/attendance/monthly-report?month=${payrollMonth}`, headers()),
       ]);
       setOverview(ov.data);
       setClients(cl.data.items || []);
@@ -241,6 +262,9 @@ function ItErp() {
       setAiPerf(ai.data.analysis || []);
       setLeaves(lv.data.items || []);
       setCampaigns(cm.data.items || []);
+      setReportingChart(rc.data.chart || []);
+      setSalesLeads(sl.data.leads || []);
+      setAttReport(mr.data.report || []);
     } catch (err) {
       setError(err?.response?.data?.message || "Failed to load ERP data.");
     } finally {
@@ -420,6 +444,53 @@ function ItErp() {
     }
   };
 
+  const approveOrRejectTask = async (task, action) => {
+    let note = "";
+    if (action === "reject") {
+      note = window.prompt("Correction feedback for employee (sent by email):", "Please fix and resubmit.");
+      if (note === null) return;
+    }
+    try {
+      const res = await axios.post(`${API}/erp/tasks/${task._id}/approve`, { action, note }, headers());
+      flash(
+        action === "reject"
+          ? "Sent for Correction & employee notified!"
+          : `Approved → ${res.data?.item?.approvalStage}`
+      );
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.message || "Approval action failed.");
+    }
+  };
+
+  const updateSalesStage = async (lead, nextStage, extra = {}) => {
+    try {
+      const res = await axios.post(
+        `${API}/erp/sales-pipeline/${lead._id}/stage`,
+        { salesStage: nextStage, ...extra },
+        headers()
+      );
+      flash(
+        res.data?.createdProject
+          ? `Project created: ${res.data.createdProject.title}!`
+          : `Lead moved → ${nextStage}`
+      );
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.message || "Sales stage update failed.");
+    }
+  };
+
+  const reviewAttendance = async (recId) => {
+    try {
+      await axios.post(`${API}/erp/attendance/${recId}/review`, {}, headers());
+      flash("Attendance HR reviewed ✓");
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.message || "Review failed.");
+    }
+  };
+
   const s = overview?.summary || {};
 
   return (
@@ -568,6 +639,38 @@ function ItErp() {
                 </div>
               </div>
 
+              {/* DEPARTMENT REPORTING FLOW (ORG CHART) */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                <h2 className="font-display text-base font-bold text-slate-950">
+                  Department Reporting Flow (Org Hierarchy)
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Official escalation chain from Team Lead / Head up to CTO, Project Manager, Marketing Head &amp; CEO.
+                </p>
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-200 bg-slate-50 font-mono-tech text-[10px] uppercase tracking-wider text-slate-500">
+                      <tr>
+                        <th className="px-4 py-2.5">Department</th>
+                        <th className="px-4 py-2.5">Lead / Head</th>
+                        <th className="px-4 py-2.5">Reports To</th>
+                        <th className="px-4 py-2.5">Assigned Staff</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {reportingChart.map((r) => (
+                        <tr key={r.department}>
+                          <td className="px-4 py-2.5 font-bold text-slate-900">{r.department}</td>
+                          <td className="px-4 py-2.5 text-indigo-700 font-semibold">{r.headTitle} ({r.headName})</td>
+                          <td className="px-4 py-2.5 font-semibold text-slate-700">→ {r.reportsTo}</td>
+                          <td className="px-4 py-2.5 text-slate-500">{r.memberCount}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
               <div className="grid gap-6 lg:grid-cols-2">
                 <div className="rounded-2xl border border-slate-200 bg-white p-6">
                   <div className="mb-4 flex items-center justify-between">
@@ -623,6 +726,77 @@ function ItErp() {
                     )}
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* SALES CRM LEAD-TO-PROJECT FLOWCHART */}
+          {tab === "salesflow" && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-lg font-bold">Sales CRM Lead-to-Project Flow ({salesLeads.length})</h2>
+                <p className="text-xs text-slate-500">
+                  New Lead → CRM Entry → Assign Exec → Follow Up → Interested? (Future Follow Up / Meeting) → Quotation → Revision / Agreement → Advance Payment → Create Project.
+                </p>
+              </div>
+              <div className="space-y-3">
+                {salesLeads.map((l) => (
+                  <div key={l._id} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 lg:flex-row lg:items-center">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-sm font-bold text-slate-950">{l.username}</span>
+                        {l.company && <span className="text-xs text-slate-500">({l.company})</span>}
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-indigo-700">
+                          {l.salesStage || "New Lead"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {l.serviceInterest} · {l.email} {l.phoneNumber ? `· ${l.phoneNumber}` : ""} {l.assignedTo ? `· Exec: ${l.assignedTo}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={l.salesStage || "New Lead"}
+                        onChange={(e) => {
+                          const stage = e.target.value;
+                          if (stage === "Advance Payment") {
+                            const amt = Number(window.prompt("Advance payment received (₹):", String(l.advanceAmount || 0)) || 0);
+                            updateSalesStage(l, stage, { advanceAmount: amt });
+                          } else {
+                            updateSalesStage(l, stage);
+                          }
+                        }}
+                        className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold"
+                      >
+                        {SALES_STAGES.map((st) => <option key={st} value={st}>{st}</option>)}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const exec = window.prompt("Assign Sales Executive:", l.assignedTo || "");
+                          if (exec !== null) updateSalesStage(l, "Assigned", { assignedTo: exec });
+                        }}
+                        className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Assign Exec
+                      </button>
+                      {l.salesStage !== "Project Created" && (
+                        <button
+                          type="button"
+                          onClick={() => updateSalesStage(l, "Project Created")}
+                          className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                        >
+                          Create Project →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {salesLeads.length === 0 && (
+                  <p className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+                    No website leads yet. New enquiries automatically appear here &amp; email Sales Manager!
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -882,8 +1056,27 @@ function ItErp() {
                               <button type="button" onClick={() => removeResource("tasks", t._id, "task")} className="text-slate-300 hover:text-rose-600"><Trash2 size={13} /></button>
                             </div>
                             <p className="mt-2 text-xs font-bold text-slate-950">{t.title}</p>
+                            <p className="mt-1 inline-flex rounded bg-indigo-50 px-1.5 py-0.5 font-mono-tech text-[9px] font-bold text-indigo-700">
+                              {t.approvalStage || "Employee Work"}
+                            </p>
                             {t.projectTitle && <p className="mt-1 text-[11px] text-indigo-600">{t.projectTitle}</p>}
                             <p className="mt-1 text-[11px] text-slate-500">{t.assignee || "Unassigned"} {t.dueDate ? `· ${t.dueDate}` : ""}</p>
+                            <div className="mt-2 flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => approveOrRejectTask(t, "approve")}
+                                className="flex-1 rounded bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-emerald-500"
+                              >
+                                Approve →
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => approveOrRejectTask(t, "reject")}
+                                className="flex-1 rounded bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-700 hover:bg-rose-100"
+                              >
+                                Correction
+                              </button>
+                            </div>
                             <select
                               value={t.status}
                               onChange={(e) => submitResource("tasks", { ...t, status: e.target.value }, `Moved to ${e.target.value}`)}
@@ -1047,6 +1240,16 @@ function ItErp() {
                                 </button>
                               ))}
                             </div>
+                            {rec && (
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
+                                <span>{rec.workStatus || "Marked"} {rec.totalWorkLabel ? `· ${rec.totalWorkLabel}` : ""} {rec.breakMinutes ? `· Brk ${rec.breakMinutes}m` : ""}</span>
+                                {rec.hrReviewed ? (
+                                  <span className="font-bold text-emerald-700">HR ✓</span>
+                                ) : (
+                                  <button type="button" onClick={() => reviewAttendance(rec._id)} className="rounded bg-slate-900 px-1.5 py-0.5 font-semibold text-white">HR Review</button>
+                                )}
+                              </div>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <button
@@ -1068,6 +1271,35 @@ function ItErp() {
                     )}
                   </tbody>
                 </table>
+              </div>
+
+              {/* MONTHLY ATTENDANCE REPORT */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                <h3 className="font-display text-base font-bold text-slate-950">Monthly Attendance Report ({payrollMonth})</h3>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-200 bg-slate-50 font-mono-tech text-[10px] uppercase text-slate-500">
+                      <tr>
+                        <th className="px-3 py-2">Employee</th>
+                        <th className="px-3 py-2">Department</th>
+                        <th className="px-3 py-2">P / H / L / A</th>
+                        <th className="px-3 py-2">Total Hours</th>
+                        <th className="px-3 py-2">HR Reviewed</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {attReport.map((r) => (
+                        <tr key={r.employeeId}>
+                          <td className="px-3 py-2 font-bold text-slate-900">{r.name}</td>
+                          <td className="px-3 py-2 text-slate-600">{r.department}</td>
+                          <td className="px-3 py-2">{r.present} / {r.halfDays} / {r.leaves} / {r.absent}</td>
+                          <td className="px-3 py-2 font-semibold text-indigo-700">{r.totalHours}</td>
+                          <td className="px-3 py-2">{r.hrReviewedCount} days</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               {/* LEAVE APPROVALS */}
