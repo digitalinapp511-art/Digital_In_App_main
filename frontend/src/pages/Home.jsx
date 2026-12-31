@@ -83,7 +83,7 @@ function Home() {
         </a>
 
         <a
-          href="https://calendar.app.google/DTek8gGctaBMv7RD8"
+          href="https://calendar.app.google/d926y4ic96RjNsGT7"
           target="_blank"
           rel="noopener noreferrer"
           className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-slate-100 text-xs font-semibold text-slate-900"

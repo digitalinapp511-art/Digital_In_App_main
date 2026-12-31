@@ -208,7 +208,7 @@ function Navbar() {
         {/* RIGHT ACTIONS */}
         <div className="hidden items-center gap-2.5 lg:flex">
           <a
-            href="https://calendar.app.google/DTek8gGctaBMv7RD8"
+            href="https://calendar.app.google/d926y4ic96RjNsGT7"
             target="_blank"
             rel="noopener noreferrer"
             onClick={closeMenus}
