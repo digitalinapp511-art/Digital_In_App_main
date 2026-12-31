@@ -10,59 +10,23 @@ import {
   ServerCog,
   Palette,
 } from "lucide-react";
+import { useSiteConfig } from "../../context/SiteConfigContext";
 
-const services = [
-  {
-    code: "01",
-    icon: Code2,
-    title: "Web & SaaS Engineering",
-    desc: "Fast, accessible marketing sites, customer portals, and multi-tenant SaaS platforms built with React, Node.js, and modern APIs.",
-    tags: ["React", "Node.js", "REST / Socket.IO"],
-    link: "/website-development",
-  },
-  {
-    code: "02",
-    icon: Smartphone,
-    title: "Mobile App Development",
-    desc: "Production-grade Flutter, Android, and iOS applications engineered with offline storage, push notifications, and payment gateways.",
-    tags: ["Flutter", "Android / iOS", "Firebase"],
-    link: "/mobile-app-development",
-  },
-  {
-    code: "03",
-    icon: LayoutDashboard,
-    title: "ERP & Admin Systems",
-    desc: "Role-based enterprise dashboards, school ERPs, billing systems, inventory workflows, and automated reporting built around your operations.",
-    tags: ["Multi-Role", "GST Billing", "Analytics"],
-    link: "/erp-panel",
-  },
-  {
-    code: "04",
-    icon: Brain,
-    title: "AI & Automation",
-    desc: "Practical AI integrations — RAG knowledge assistants, voice workflows, smart scanners, chatbots, and business process automation.",
-    tags: ["LLMs & RAG", "Voice AI", "Workflows"],
-    link: "/solutions",
-  },
-  {
-    code: "05",
-    icon: ServerCog,
-    title: "Cloud & DevOps",
-    desc: "Secure production deployments, CI/CD pipelines, database tuning, backups, monitoring, and scalable hosting infrastructure.",
-    tags: ["CI/CD", "MongoDB", "Security"],
-    link: "/cloud-devops",
-  },
-  {
-    code: "06",
-    icon: Palette,
-    title: "UI/UX & Product Design",
-    desc: "Clear information architecture, interactive prototypes, and modern design systems that elevate trust and conversion.",
-    tags: ["Design Systems", "Prototypes", "UX"],
-    link: "/services",
-  },
-];
+const ICONS = {
+  code: Code2,
+  smartphone: Smartphone,
+  dashboard: LayoutDashboard,
+  brain: Brain,
+  server: ServerCog,
+  palette: Palette,
+};
 
 const Services = () => {
+  const { config } = useSiteConfig();
+  const visibleServices = (config.services || []).filter((s) => s.visible !== false);
+
+  if (!visibleServices.length) return null;
+
   return (
     <section className="border-t border-slate-200/80 bg-white py-20 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -90,14 +54,14 @@ const Services = () => {
         </div>
 
         <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 md:grid-cols-2 lg:grid-cols-3">
-          {services.map((service, idx) => {
-            const Icon = service.icon;
+          {visibleServices.map((service, idx) => {
+            const Icon = ICONS[service.iconKey] || Code2;
             return (
               <motion.div
-                key={service.title}
+                key={`${service.title}-${idx}`}
                 initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                viewport={{ once: true, amount: "some" }}
                 transition={{ duration: 0.35, delay: idx * 0.04 }}
                 className="group flex flex-col justify-between bg-white p-7 transition-colors hover:bg-slate-50/80 md:p-8"
               >
@@ -107,7 +71,7 @@ const Services = () => {
                       <Icon size={19} />
                     </span>
                     <span className="font-mono-tech text-xs font-medium text-slate-400">
-                      {service.code}
+                      {service.code || String(idx + 1).padStart(2, "0")}
                     </span>
                   </div>
 
@@ -122,7 +86,7 @@ const Services = () => {
 
                 <div className="mt-6 flex items-center justify-between gap-3 pt-4">
                   <div className="flex flex-wrap gap-1.5">
-                    {service.tags.map((tag) => (
+                    {(service.tags || []).map((tag) => (
                       <span
                         key={tag}
                         className="rounded-md bg-slate-100 px-2 py-0.5 font-mono-tech text-[10px] font-medium text-slate-600"
@@ -133,7 +97,7 @@ const Services = () => {
                   </div>
 
                   <Link
-                    to={service.link}
+                    to={service.link || "/services"}
                     aria-label={service.title}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition group-hover:border-slate-950 group-hover:bg-slate-950 group-hover:text-white"
                   >

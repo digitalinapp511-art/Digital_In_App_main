@@ -8,6 +8,7 @@ import { ChevronUp, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { socialLinks } from "../data/footerData";
 import logoImg from "../assets/logo.png";
+import { useSiteConfig } from "../context/SiteConfigContext";
 
 const getIcon = (icon) => {
   switch (icon) {
@@ -21,6 +22,18 @@ const getIcon = (icon) => {
 };
 
 function Footer() {
+  const { config } = useSiteConfig();
+  const dynamicSocials = [
+    config.socials?.facebook
+      ? { name: "Facebook", icon: "facebook", url: config.socials.facebook }
+      : null,
+    config.socials?.instagram
+      ? { name: "Instagram", icon: "instagram", url: config.socials.instagram }
+      : null,
+  ].filter(Boolean);
+  const activeSocials = dynamicSocials.length ? dynamicSocials : socialLinks;
+  const phone1Href = `tel:${(config.contact.phonePrimary || "+917419064919").replace(/\s+/g, "")}`;
+  const phone2Href = `tel:${(config.contact.phoneSecondary || "+917456804919").replace(/\s+/g, "")}`;
   const productLinks = [
     ["DineX Restaurant POS", "/dinex-pos"],
     ["Divine Bhakti AI App", "/divine-bhakti"],
@@ -63,7 +76,7 @@ function Footer() {
               </p>
 
               <div className="mt-6 flex flex-wrap gap-2">
-                {socialLinks.map((item) => (
+                {activeSocials.map((item) => (
                   <a
                     key={item.name}
                     href={item.url}
@@ -127,8 +140,7 @@ function Footer() {
                   <MapPin size={16} className="mt-0.5 shrink-0 text-indigo-400" />
                   <p className="leading-6">
                     <span className="font-semibold text-slate-200">Main Office:</span>{" "}
-                    3rd Floor, Ashoka Apartment, THDC Colony, Dehrakhas, Patel
-                    Nagar, Dehradun, UK 248001
+                    {config.contact.mainOffice}
                   </p>
                 </div>
 
@@ -138,11 +150,11 @@ function Footer() {
                     className="mt-1 shrink-0 text-indigo-400"
                   />
                   <div className="leading-6">
-                    <a href="tel:+917419064919" className="block hover:text-white">
-                      +91 74190 64919
+                    <a href={phone1Href} className="block hover:text-white">
+                      {config.contact.phonePrimary}
                     </a>
-                    <a href="tel:+917456804919" className="block hover:text-white">
-                      +91 74568 04919
+                    <a href={phone2Href} className="block hover:text-white">
+                      {config.contact.phoneSecondary}
                     </a>
                   </div>
                 </div>
@@ -153,10 +165,10 @@ function Footer() {
                     className="mt-1 shrink-0 text-indigo-400"
                   />
                   <a
-                    href="mailto:digitalinapp511@gmail.com"
+                    href={`mailto:${config.contact.email}`}
                     className="hover:text-white"
                   >
-                    digitalinapp511@gmail.com
+                    {config.contact.email}
                   </a>
                 </div>
               </div>
@@ -191,16 +203,18 @@ function Footer() {
       </footer>
 
       {/* CLEAN WHATSAPP FLOAT */}
-      <a
-        href="https://wa.me/917419064919"
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Chat on WhatsApp"
-        className="fixed bottom-5 right-5 z-40 hidden items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-emerald-900/25 transition hover:-translate-y-0.5 hover:bg-emerald-500 md:inline-flex"
-      >
-        <FaWhatsapp size={17} />
-        WhatsApp
-      </a>
+      {config.visibility?.whatsappFloat !== false && (
+        <a
+          href={config.contact.whatsapp}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Chat on WhatsApp"
+          className="fixed bottom-5 right-5 z-40 hidden items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-emerald-900/25 transition hover:-translate-y-0.5 hover:bg-emerald-500 md:inline-flex"
+        >
+          <FaWhatsapp size={17} />
+          WhatsApp
+        </a>
+      )}
     </>
   );
 }

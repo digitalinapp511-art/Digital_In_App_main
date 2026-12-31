@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Star } from "lucide-react";
 import video2 from "../../assets/Video2.mp4";
 import video1 from "../../assets/Video1.mp4";
+import { useSiteConfig } from "../../context/SiteConfigContext";
 
 const reviews = [
   {
@@ -38,6 +39,8 @@ const videoReviews = [
 ];
 
 const Testimonials = memo(() => {
+  const { config } = useSiteConfig();
+  const list = config.testimonials || reviews;
   return (
     <section className="border-t border-slate-200/80 bg-white py-20 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -52,7 +55,7 @@ const Testimonials = memo(() => {
 
         {/* TEXT TESTIMONIALS */}
         <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {reviews.map((item) => (
+          {list.map((item) => (
             <div
               key={item.name}
               className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#FAFAFA] p-7"

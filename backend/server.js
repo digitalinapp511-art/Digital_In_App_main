@@ -10,6 +10,7 @@ const teamMemberRoute = require('./routes/TeamRoute')
 const clientRoute = require('./routes/clientRoute')
 const loginRoute = require('./routes/loginRoute')
 const dashboardRoute = require('./routes/dashboardRoute')
+const siteConfigRoute = require('./routes/siteConfigRoute')
 
 const mongoose = require('mongoose')
 const app = express();
@@ -26,9 +27,7 @@ app.use("/api", teamMemberRoute)
 app.use('/api', projectRoute)
 app.use('/api', clientRoute)
 app.use('/api', loginRoute)
-
-app.use('/api', contactFormRoute)
-app.use("/api", blogRoute)
+app.use('/api', siteConfigRoute)
 
 
 

@@ -9,15 +9,12 @@ import {
   UtensilsCrossed,
   ShieldCheck,
 } from "lucide-react";
-
-const metrics = [
-  { value: "150+", label: "Projects Delivered" },
-  { value: "120+", label: "Clients Served" },
-  { value: "2", label: "Flagship Products" },
-  { value: "24/7", label: "Engineering Support" },
-];
+import { useSiteConfig } from "../../context/SiteConfigContext";
 
 const Hero = () => {
+  const { config } = useSiteConfig();
+  const { hero, contact } = config;
+  const metrics = hero?.stats || [];
   return (
     <section className="relative overflow-hidden bg-[#09090B] text-white">
       {/* Subtle Architectural Grid & Glow */}
@@ -37,32 +34,30 @@ const Hero = () => {
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 backdrop-blur">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               <span className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.14em] text-slate-300">
-                Digital In App · Dehradun, India
+                {hero.badge}
               </span>
             </div>
 
             <h1 className="mt-7 font-display text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] text-white sm:text-5xl lg:text-[62px]">
-              Engineering software,{" "}
+              {hero.headlineStart}{" "}
               <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-sky-300 bg-clip-text text-transparent">
-                SaaS &amp; AI products
+                {hero.headlineHighlight}
               </span>{" "}
-              built to scale.
+              {hero.headlineEnd}
             </h1>
 
             <p className="mt-6 max-w-xl text-[16px] leading-7 text-slate-400 sm:text-[17px]">
-              We partner with startups and enterprises to design, architect, and
-              ship reliable web platforms, Flutter apps, custom ERPs, and
-              AI-powered digital products.
+              {hero.subtitle}
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-3.5">
               <a
-                href="https://calendar.app.google/d926y4ic96RjNsGT7"
+                href={contact.calendarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-indigo-100"
               >
-                Schedule a Strategy Call
+                {hero.primaryCtaLabel}
                 <ArrowRight size={16} />
               </a>
 
@@ -70,7 +65,7 @@ const Hero = () => {
                 href="#products"
                 className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.08]"
               >
-                Explore Products
+                {hero.secondaryCtaLabel}
               </a>
             </div>
 
