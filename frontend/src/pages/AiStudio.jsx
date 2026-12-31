@@ -35,6 +35,17 @@ const DEFAULT_SALES_PHONE = "+91 74190 64919";
 const DEFAULT_SALES_WA = "917419064919";
 const DEFAULT_CALENDAR_URL = "https://calendar.app.google/d926y4ic96RjNsGT7";
 
+function formatDivaModel(model = "") {
+  const m = String(model || "").trim().toLowerCase();
+  if (!m) return "";
+  if (m.includes("3.6")) return "DIVA-1 Pro";
+  if (m.includes("3.5")) return "DIVA-1 Fast";
+  if (m.includes("2.5")) return "DIVA-1 Lite";
+  if (m.includes("fallback") || m.includes("core")) return "DIVA-1 Core";
+  if (m.includes("gemini")) return "DIVA-1 Pro";
+  return model;
+}
+
 const STORAGE_KEY = "dia_ai_studio_threads_v1";
 
 const MODES = [
@@ -238,7 +249,7 @@ function AiStudio() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [aiStatus, setAiStatus] = useState({ configured: null, model: "gemini-3.6-flash" });
+  const [aiStatus, setAiStatus] = useState({ configured: null, model: "DIVA-1 Pro" });
   const [previewHtml, setPreviewHtml] = useState("");
   const [previewPrompt, setPreviewPrompt] = useState("");
   const [salesModalOpen, setSalesModalOpen] = useState(false);
@@ -268,7 +279,12 @@ function AiStudio() {
     if (!API) return;
     axios
       .get(`${API}/ai/status`)
-      .then((res) => setAiStatus({ configured: Boolean(res.data?.configured), model: res.data?.model || "gemini-3.6-flash" }))
+      .then((res) =>
+        setAiStatus({
+          configured: Boolean(res.data?.configured),
+          model: formatDivaModel(res.data?.model || "DIVA-1 Pro"),
+        })
+      )
       .catch(() => {});
   }, []);
 
@@ -436,7 +452,7 @@ function AiStudio() {
         role: "assistant",
         text: replyText,
         sources: res.data?.sources || [],
-        model: res.data?.model || "",
+        model: formatDivaModel(res.data?.model || "DIVA-1 Pro"),
       };
       setThreads((prev) =>
         prev.map((t) =>
@@ -533,7 +549,7 @@ function AiStudio() {
         <div className="border-t border-white/10 p-3 text-xs">
           <div className="mb-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px]">
             <span className={aiStatus.configured ? "text-emerald-400" : "text-amber-300"}>
-              ● {aiStatus.configured ? `Live ${aiStatus.model}` : "Smart Fallback Mode"}
+              ● {aiStatus.configured ? `${formatDivaModel(aiStatus.model)} · Live` : "DIVA-1 Core"}
             </span>
           </div>
           <Link
@@ -681,7 +697,7 @@ function AiStudio() {
                           <button type="button" onClick={() => speakText(m.text)} className="inline-flex items-center gap-1 hover:text-white">
                             <Volume2 size={12} /> Read Aloud
                           </button>
-                          {m.model && <span className="ml-auto font-mono-tech text-[10px]">{m.model}</span>}
+                          {m.model && <span className="ml-auto font-mono-tech text-[10px] text-indigo-300/80">{formatDivaModel(m.model)}</span>}
                         </div>
                       </>
                     )}

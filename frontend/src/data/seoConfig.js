@@ -466,7 +466,7 @@ export const ROUTE_SEO = {
     description:
       "Try DIVA AI by Digital In App — all-in-one AI assistant for live web research with citations, live webpage building, coding, copywriting, SEO strategy, and document analysis.",
     keywords:
-      "DIVA AI, Digital Intelligent Virtual Assistant, AI assistant India, AI webpage builder, AI coding assistant, Gemini AI studio Dehradun",
+      "DIVA AI, DIVA-1 Pro, Digital Intelligent Virtual Assistant, AI assistant India, AI webpage builder, AI coding assistant, Digital In App AI studio Dehradun",
     canonicalPath: "/ai",
     schemas: [
       buildBreadcrumb([
