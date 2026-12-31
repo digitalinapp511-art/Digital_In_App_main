@@ -462,16 +462,44 @@ export const ROUTE_SEO = {
     ],
   },
   "/ai": {
-    title: "DigitalInApp AI Studio — Chat, Deep Research, Code & Live Builder",
+    title: "DIVA AI Studio — Digital Intelligent Virtual Assistant | Digital In App",
     description:
-      "All-in-one AI assistant workspace for live web research with citations, webpage building with live preview, coding, copywriting, SEO strategy, and document analysis.",
+      "Try DIVA AI by Digital In App — all-in-one AI assistant for live web research with citations, live webpage building, coding, copywriting, SEO strategy, and document analysis.",
     keywords:
-      "DigitalInApp AI, AI assistant India, AI webpage builder, AI coding assistant, AI research tool, Gemini AI studio Dehradun",
+      "DIVA AI, Digital Intelligent Virtual Assistant, AI assistant India, AI webpage builder, AI coding assistant, Gemini AI studio Dehradun",
     canonicalPath: "/ai",
     schemas: [
       buildBreadcrumb([
         { name: "Home", path: "/" },
-        { name: "AI Studio", path: "/ai" },
+        { name: "DIVA AI", path: "/diva-ai" },
+        { name: "Studio", path: "/ai" },
+      ]),
+    ],
+  },
+  "/diva-ai": {
+    title: "DIVA AI — Digital Intelligent Virtual Assistant | Digital In App",
+    description:
+      "Meet DIVA AI by Digital In App Pvt. Ltd. — 8 specialized AI modes including Deep Web Research, Live Webpage Builder, Coding, Writer, SEO/GEO, Data Analysis & Voice.",
+    keywords:
+      "DIVA AI, Digital Intelligent Virtual Assistant, Digital In App AI product, AI workspace India, voice AI assistant Dehradun",
+    canonicalPath: "/diva-ai",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "DIVA AI",
+        alternateName: "Digital Intelligent Virtual Assistant",
+        applicationCategory: "ProductivityApplication",
+        operatingSystem: "Web",
+        description:
+          "All-in-one AI assistant by Digital In App Pvt. Ltd. for deep research, live HTML webpage building, coding, copywriting, SEO strategy, document analysis & voice assistance.",
+        url: `${SITE_URL}/diva-ai`,
+        author: { "@id": `${SITE_URL}/#organization` },
+        offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "DIVA AI", path: "/diva-ai" },
       ]),
     ],
   },

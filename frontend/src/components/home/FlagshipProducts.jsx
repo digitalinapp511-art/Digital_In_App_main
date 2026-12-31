@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, CheckCircle2, Package } from "lucide-react";
 import dinexLogo from "../../assets/products/dinex_pos_logo.png";
 import divinePhones from "../../assets/products/divine_bhakti_phones.png";
+import divaLogo from "../../assets/diva_ai_logo.jpg";
 import { useSiteConfig } from "../../context/SiteConfigContext";
 
 const THEME_STYLES = {
@@ -24,16 +25,47 @@ const THEME_STYLES = {
     btnBg: "bg-amber-400 hover:bg-amber-300 text-slate-950",
     glow: "bg-amber-500/10",
   },
+  indigo: {
+    imageBox: "bg-indigo-500/15 border border-indigo-400/30 p-1.5 rounded-xl",
+    imageClass: "h-24 w-24 object-cover rounded-lg",
+    accentBorder: "hover:border-indigo-400/50",
+    labelColor: "text-cyan-300",
+    checkColor: "text-indigo-300",
+    btnBg: "bg-indigo-600 hover:bg-indigo-500 text-white",
+    glow: "bg-indigo-500/15",
+  },
 };
 
 const PRODUCT_IMAGES = {
   "dinex-pos": dinexLogo,
   "divine-bhakti": divinePhones,
+  "diva-ai": divaLogo,
+};
+
+const DIVA_FALLBACK = {
+  id: "diva-ai",
+  visible: true,
+  label: "AI Workspace · Gemini 3.6",
+  title: "DIVA AI",
+  subtitle: "Digital Intelligent Virtual Assistant.",
+  desc: "All-in-one AI assistant for deep web research with citations, live HTML webpage building, coding, SEO/GEO strategy, copywriting, document analysis, and voice interaction.",
+  points: [
+    "8 AI modes + Live Webpage Preview",
+    "Web research citations & file analysis",
+    "Voice mic input (Hindi / English)",
+  ],
+  meta: "Free to Try · Live Studio",
+  link: "/diva-ai",
+  cta: "Explore DIVA AI",
+  theme: "indigo",
 };
 
 function FlagshipProducts() {
   const { config } = useSiteConfig();
-  const visibleProducts = (config.products || []).filter((p) => p.visible !== false);
+  const baseProducts = (config.products || []).filter((p) => p.visible !== false);
+  const visibleProducts = baseProducts.some((p) => p.id === "diva-ai")
+    ? baseProducts
+    : [...baseProducts, DIVA_FALLBACK];
 
   if (!visibleProducts.length) return null;
 
@@ -59,7 +91,7 @@ function FlagshipProducts() {
           </Link>
         </div>
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-2">
+        <div className={`mt-12 grid gap-6 ${visibleProducts.length >= 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
           {visibleProducts.map((product, idx) => {
             const style = THEME_STYLES[product.theme] || (idx % 2 === 0 ? THEME_STYLES.emerald : THEME_STYLES.amber);
             const image = PRODUCT_IMAGES[product.id];

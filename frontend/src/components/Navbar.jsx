@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
 import logoImg from "../assets/logo.png";
+import divaLogo from "../assets/diva_ai_logo.jpg";
 import {
   Menu,
   X,
@@ -45,6 +46,14 @@ const productItems = [
     text: "AI-powered devotional super-app with 60+ screens, jaap, bhajans & live darshan.",
     link: "/divine-bhakti",
     badge: "AI App",
+  },
+  {
+    icon: Sparkles,
+    image: divaLogo,
+    title: "DIVA AI",
+    text: "Digital Intelligent Virtual Assistant for research, live webpage building, coding & voice.",
+    link: "/diva-ai",
+    badge: "New AI",
   },
 ];
 
@@ -264,11 +273,11 @@ function Navbar() {
           onMouseLeave={closeMenusDelay}
           className="absolute left-0 right-0 top-[72px] z-50 hidden px-6 pt-2 lg:block"
         >
-          <div className="mx-auto max-w-[680px] rounded-2xl border border-slate-800 bg-[#09090B] p-5 shadow-2xl shadow-black/25">
+          <div className="mx-auto max-w-[920px] rounded-2xl border border-slate-800 bg-[#09090B] p-5 shadow-2xl shadow-black/25">
             <p className="mb-3.5 px-1 font-mono-tech text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
               Flagship Products
             </p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               {productItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -279,9 +288,13 @@ function Navbar() {
                     className="group rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-indigo-400/50 hover:bg-white/[0.07]"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300 transition group-hover:bg-indigo-500 group-hover:text-white">
-                        <Icon size={18} />
-                      </span>
+                      {item.image ? (
+                        <img src={item.image} alt={item.title} className="h-9 w-9 rounded-lg object-cover ring-1 ring-indigo-400/40" />
+                      ) : (
+                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300 transition group-hover:bg-indigo-500 group-hover:text-white">
+                          <Icon size={18} />
+                        </span>
+                      )}
                       <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono-tech text-[10px] font-medium text-slate-300">
                         {item.badge}
                       </span>

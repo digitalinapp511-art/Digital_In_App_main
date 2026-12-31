@@ -37,6 +37,7 @@ function Footer() {
   const productLinks = [
     ["DineX Restaurant POS", "/dinex-pos"],
     ["Divine Bhakti AI App", "/divine-bhakti"],
+    ["DIVA AI Assistant", "/diva-ai"],
     ["School ERP System", "/school-erp"],
     ["Custom ERP Panels", "/erp-panel"],
     ["E-Commerce Platforms", "/ecommerce"],

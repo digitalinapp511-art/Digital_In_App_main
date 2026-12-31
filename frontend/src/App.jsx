@@ -27,6 +27,7 @@ import Support from "./pages/Support";
 import ClientPortal from "./pages/ClientPortal";
 import TeamErpPortal from "./pages/TeamErpPortal";
 import AiStudio from "./pages/AiStudio";
+import DivaAi from "./pages/DivaAi";
 import Careers from "./pages/Careers";
 import CostCalculator from "./pages/CostCalculator";
 import LocalSeoPage from "./pages/LocalSeoPage";
@@ -99,6 +100,7 @@ function WebsiteLayout() {
         <Route path="/dinex-pos" element={<DineXPos />} />
         <Route path="/restaurant-pos" element={<DineXPos />} />
         <Route path="/divine-bhakti" element={<DivineBhakti />} />
+        <Route path="/diva-ai" element={<DivaAi />} />
         <Route path="/ecommerce" element={<ECommerce />} />
         <Route path="/cloud-devops" element={<CloudDevOps />} />
         <Route path="/digital-marketing" element={<DigitalMarketing />} />

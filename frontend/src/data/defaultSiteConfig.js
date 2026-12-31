@@ -94,6 +94,23 @@ export const defaultSiteConfig = {
       cta: "Explore Divine Bhakti",
       theme: "amber",
     },
+    {
+      id: "diva-ai",
+      visible: true,
+      label: "AI Workspace · Gemini 3.6",
+      title: "DIVA AI",
+      subtitle: "Digital Intelligent Virtual Assistant.",
+      desc: "All-in-one AI assistant for deep web research with citations, live HTML webpage building, coding, SEO/GEO strategy, copywriting, document analysis, and voice interaction.",
+      points: [
+        "8 AI modes + Live Webpage Preview",
+        "Web research citations & file analysis",
+        "Voice mic input (Hindi / English)",
+      ],
+      meta: "Free to Try · Live Studio",
+      link: "/diva-ai",
+      cta: "Explore DIVA AI",
+      theme: "indigo",
+    },
   ],
   services: [
     {
