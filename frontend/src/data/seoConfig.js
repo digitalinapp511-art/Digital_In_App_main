@@ -641,6 +641,135 @@ export const ROUTE_SEO = {
       ]),
     ],
   },
+  "/it-company-noida-ncr": {
+    title: "Best IT Company in Noida & Delhi NCR | Digital In App",
+    description:
+      "Top IT company serving Noida, Greater Noida, Gurugram & Delhi NCR for website development, Flutter apps, custom ERP/HRMS, AI automation, and SEO/GEO growth.",
+    keywords:
+      "Best IT Company in Noida, Website Development Noida NCR, Flutter App Development Delhi NCR, ERP Software Noida, AI Automation Company Noida, SEO Agency Noida",
+    canonicalPath: "/it-company-noida-ncr",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "IT, SaaS, App & AI Services in Noida & Delhi NCR",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: [
+          { "@type": "City", name: "Noida" },
+          { "@type": "City", name: "Greater Noida" },
+          { "@type": "City", name: "Gurugram" },
+          { "@type": "City", name: "New Delhi" },
+        ],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: (LOCAL_SEO_PAGES["it-company-noida-ncr"]?.faqs || []).map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "IT Company Noida NCR", path: "/it-company-noida-ncr" },
+      ]),
+    ],
+  },
+  "/website-development-haridwar": {
+    title: "Website & Software Development Company in Haridwar | Digital In App",
+    description:
+      "Custom websites, hotel booking portals, SIDCUL industrial ERP, DineX POS & local Google SEO services for Haridwar & Roorkee businesses.",
+    keywords:
+      "Website Development Haridwar, IT Company Haridwar, ERP Software SIDCUL Haridwar, Hotel Website Haridwar, SEO Company Haridwar",
+    canonicalPath: "/website-development-haridwar",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "Website & Software Development in Haridwar",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: [{ "@type": "City", name: "Haridwar" }, { "@type": "State", name: "Uttarakhand" }],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: (LOCAL_SEO_PAGES["website-development-haridwar"]?.faqs || []).map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "Haridwar", path: "/website-development-haridwar" },
+      ]),
+    ],
+  },
+  "/website-development-mussoorie": {
+    title: "Website, Hotel Booking & Cafe POS in Mussoorie | Digital In App",
+    description:
+      "Direct hotel/resort booking websites, offline-sync DineX Cafe POS & local SEO/AI search services for Mussoorie, Landour & Dhanaulti businesses.",
+    keywords:
+      "Website Development Mussoorie, Hotel Booking Website Mussoorie, Cafe POS Software Mussoorie, DineX POS Uttarakhand, SEO Mussoorie",
+    canonicalPath: "/website-development-mussoorie",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "Hotel Websites & Cafe POS in Mussoorie",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: [{ "@type": "City", name: "Mussoorie" }, { "@type": "State", name: "Uttarakhand" }],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: (LOCAL_SEO_PAGES["website-development-mussoorie"]?.faqs || []).map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "Mussoorie", path: "/website-development-mussoorie" },
+      ]),
+    ],
+  },
+  "/website-development-rishikesh": {
+    title: "Website, Yoga Retreat Booking & App Company in Rishikesh | Digital In App",
+    description:
+      "Global yoga/retreat booking sites, Tapovan cafe DineX POS, Flutter spiritual apps & AI SEO for Rishikesh, Laxman Jhula & Shivpuri businesses.",
+    keywords:
+      "Website Development Rishikesh, Yoga Retreat Website Rishikesh, Cafe POS Tapovan Rishikesh, App Development Rishikesh, SEO Agency Rishikesh",
+    canonicalPath: "/website-development-rishikesh",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "Website, Retreat & App Development in Rishikesh",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: [{ "@type": "City", name: "Rishikesh" }, { "@type": "State", name: "Uttarakhand" }],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: (LOCAL_SEO_PAGES["website-development-rishikesh"]?.faqs || []).map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "Rishikesh", path: "/website-development-rishikesh" },
+      ]),
+    ],
+  },
   "/portal": {
     title: "Client Portal — Projects, Invoices & Support | Digital In App",
     description: "Private passwordless client portal for active projects, GST tax invoices, UPI payments, and support tickets.",

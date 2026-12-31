@@ -18,6 +18,7 @@ const hrRoute = require('./routes/hrRoute')
 const aiStudioRoute = require('./routes/aiStudioRoute')
 const toolsRoute = require('./routes/toolsRoute')
 const liveCallRoute = require('./routes/liveCallRoute')
+const seoAutomationRoute = require('./routes/seoAutomationRoute')
 
 const mongoose = require('mongoose')
 const app = express();
@@ -42,6 +43,8 @@ app.use('/api', hrRoute)
 app.use('/api', aiStudioRoute)
 app.use('/api', toolsRoute)
 app.use('/api', liveCallRoute)
+app.use('/api', seoAutomationRoute)
+seoAutomationRoute.startWeeklySeoScheduler()
 
 
 

@@ -55,6 +55,10 @@ const ROUTES = [
   { path: "/flutter-app-development-india", changefreq: "monthly", priority: "0.9" },
   { path: "/erp-software-uttarakhand", changefreq: "monthly", priority: "0.9" },
   { path: "/seo-agency-dehradun", changefreq: "monthly", priority: "0.9" },
+  { path: "/it-company-noida-ncr", changefreq: "weekly", priority: "0.95" },
+  { path: "/website-development-haridwar", changefreq: "monthly", priority: "0.9" },
+  { path: "/website-development-mussoorie", changefreq: "monthly", priority: "0.9" },
+  { path: "/website-development-rishikesh", changefreq: "monthly", priority: "0.9" },
 ];
 
 const escapeXml = (str = "") =>

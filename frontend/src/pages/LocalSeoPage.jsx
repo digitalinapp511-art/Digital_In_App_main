@@ -119,6 +119,118 @@ export const LOCAL_SEO_PAGES = {
       },
     ],
   },
+  "it-company-noida-ncr": {
+    eyebrow: "Enterprise IT, SaaS & AI · Noida & Delhi NCR",
+    h1: "Best IT Company in Noida & Delhi NCR",
+    subtitle:
+      "Startup-speed, enterprise-grade website development, Flutter mobile apps, custom ERP/HRMS, AI automation, and SEO/GEO services for businesses across Noida, Greater Noida, Gurugram & Delhi NCR.",
+    highlights: [
+      "Full-stack React/Next.js web apps, Node.js APIs & scalable SaaS engineering",
+      "Cross-platform Flutter Android & iOS apps with AI, UPI & cloud sync",
+      "Custom 10-department ERP, CRM, Payroll & DineX POS SaaS deployments",
+      "Dedicated weekly sprints, transparent INR GST billing & AI SEO growth",
+    ],
+    deliverables: [
+      ["Corporate & Lead-Gen Website", "Starting ₹18,000 · 10–14 days"],
+      ["Flutter App + Admin Backend", "Starting ₹65,000 · 6 weeks"],
+      ["Custom SaaS / ERP / HRMS", "Starting ₹95,000 · 8 weeks"],
+      ["SEO + AI Search (GEO) Retainer", "Starting ₹15,000 / month"],
+    ],
+    faqs: [
+      {
+        q: "Do you work with startups and enterprises in Noida & Delhi NCR?",
+        a: "Yes — Digital In App partners with founders, SMEs, restaurants, clinics, and D2C brands across Noida Sector 62/18/63, Greater Noida, Gurugram, Ghaziabad, and Delhi NCR with on-call support and weekly sprint demos.",
+      },
+      {
+        q: "How is Digital In App better than big Noida IT agencies?",
+        a: "You get senior full-stack engineering, AI-native automation, and faster delivery cycles without bloated agency retainers or hidden per-seat licensing fees.",
+      },
+    ],
+  },
+  "website-development-haridwar": {
+    eyebrow: "Local IT & Web Solutions · Haridwar, Uttarakhand",
+    h1: "Website & Software Development Company in Haridwar",
+    subtitle:
+      "High-converting websites, hotel/ashram booking portals, pharma & industrial ERP systems, and local Google SEO built for Haridwar's businesses, SIDCUL industries, and hospitality brands.",
+    highlights: [
+      "Fast business websites for hotels, clinics, schools, ashrams & SIDCUL companies",
+      "Direct online booking, WhatsApp inquiry automation & UPI payment integration",
+      "Custom inventory, GST billing & DineX POS software for Haridwar restaurants",
+      "Local Google Maps (GBP) & AI Search optimization to rank across Haridwar",
+    ],
+    deliverables: [
+      ["Business / Hotel Website", "Starting ₹18,000 · 10–14 days"],
+      ["Restaurant POS & KOT (DineX)", "Starting ₹999 / month"],
+      ["School / Pharma ERP Software", "Custom scope · 6–8 weeks"],
+      ["Local SEO & Google Maps Rank", "Starting ₹15,000 / month"],
+    ],
+    faqs: [
+      {
+        q: "Do you provide website & ERP support locally in Haridwar?",
+        a: "Yes — headquartered right next door in Dehradun, our engineering and sales team serves Haridwar, SIDCUL, Roorkee, and Jwalapur directly with remote + on-site consultation.",
+      },
+      {
+        q: "Can you build a direct booking website for hotels or dharamshalas in Haridwar?",
+        a: "Yes — we build mobile-first room booking engines with Razorpay/UPI, instant WhatsApp confirmations, and Google Business Profile optimization to reduce OTA commissions.",
+      },
+    ],
+  },
+  "website-development-mussoorie": {
+    eyebrow: "Hospitality, Cafe & Tourism Tech · Mussoorie",
+    h1: "Website & Hotel/Cafe POS Solutions in Mussoorie",
+    subtitle:
+      "Mobile-first resort booking websites, offline-capable DineX Cafe/Restaurant POS billing, and local Google SEO built for Mussoorie, Mall Road, Landour & Dhanaulti businesses.",
+    highlights: [
+      "Direct hotel, homestay & resort booking websites (cut MakeMyTrip/Booking commissions)",
+      "DineX POS with offline-first KOT & GST billing — works even when hill Wi-Fi drops!",
+      "Instagram Reels, Google Maps & AI SEO (ChatGPT/Gemini) tourism visibility",
+      "Fast image-optimized pages built for travelers on 4G/5G mobile networks",
+    ],
+    deliverables: [
+      ["Hotel / Resort Direct Booking Site", "Starting ₹22,000 · 12–16 days"],
+      ["DineX Cafe & Restaurant POS", "Starting ₹999 / month (offline sync)"],
+      ["Tourism & Adventure Booking App", "Starting ₹65,000 · 6 weeks"],
+      ["Seasonal SEO & Google Maps Growth", "Starting ₹15,000 / month"],
+    ],
+    faqs: [
+      {
+        q: "Does DineX POS work in Mussoorie when internet connectivity fluctuates?",
+        a: "Yes! DineX POS includes offline auto-sync, local thermal/Bluetooth KOT printing, and automatic cloud backup the moment your Wi-Fi or hotspot reconnects.",
+      },
+      {
+        q: "Can you help our Mussoorie hotel rank on Google & ChatGPT travel queries?",
+        a: "Absolutely — we combine Local GBP optimization, fast photo galleries, structured Hotel/LocalBusiness schema, and AI-SEO content targeting Mussoorie & Landour travelers.",
+      },
+    ],
+  },
+  "website-development-rishikesh": {
+    eyebrow: "Yoga, Resort, Spiritual & Tech · Rishikesh",
+    h1: "Website, Retreat Booking & App Company in Rishikesh",
+    subtitle:
+      "Global-ready websites, yoga/retreat booking portals, river-rafting & cafe systems, and AI-powered spiritual apps tailored for Rishikesh, Tapovan, Laxman Jhula & Shivpuri.",
+    highlights: [
+      "International-grade yoga teacher training (YTT) & retreat booking websites",
+      "Multi-currency payment gateways, WhatsApp leads & calendar scheduling",
+      "DineX Cafe POS for Tapovan/Laxman Jhula cafes & organic restaurants",
+      "SEO + AI Search (GEO) targeting global travelers searching Rishikesh retreats",
+    ],
+    deliverables: [
+      ["Yoga / Retreat / Resort Website", "Starting ₹20,000 · 12 days"],
+      ["DineX Cafe POS & Live KOT", "Starting ₹999 / month"],
+      ["Spiritual / Devotional Mobile App", "Custom Flutter + AI (like Divine Bhakti)"],
+      ["Global & Local SEO Retainer", "Starting ₹15,000 / month"],
+    ],
+    faqs: [
+      {
+        q: "Can our Rishikesh yoga school accept international student bookings online?",
+        a: "Yes — we integrate Stripe/Razorpay international payments, automated retreat inquiry forms, WhatsApp follow-ups, and multilingual SEO targeting US, Europe & India students.",
+      },
+      {
+        q: "Do you build spiritual apps similar to Divine Bhakti AI?",
+        a: "Yes! Digital In App built Divine Bhakti AI (60+ Flutter screens, AI devotional guides, audio/jaap counters). We build custom spiritual, wellness & meditation apps end-to-end.",
+      },
+    ],
+  },
 };
 
 function LocalSeoPage({ slug }) {
@@ -209,6 +321,37 @@ function LocalSeoPage({ slug }) {
                 <h3 className="font-display text-base font-bold text-slate-950">{item.q}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{item.a}</p>
               </div>
+            ))}
+          </div>
+        </div>
+
+        {/* INTERNAL LINKING — TARGET REGIONS */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Explore Other Service Areas
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {[
+              ["Noida & Delhi NCR", "/it-company-noida-ncr"],
+              ["Dehradun Websites", "/website-development-dehradun"],
+              ["Dehradun SEO & GEO", "/seo-agency-dehradun"],
+              ["Haridwar", "/website-development-haridwar"],
+              ["Mussoorie", "/website-development-mussoorie"],
+              ["Rishikesh", "/website-development-rishikesh"],
+              ["Uttarakhand ERP", "/erp-software-uttarakhand"],
+              ["Flutter Apps India", "/flutter-app-development-india"],
+            ].map(([label, path]) => (
+              <Link
+                key={path}
+                to={path}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  path === `/${slug}`
+                    ? "bg-slate-950 text-white"
+                    : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+                }`}
+              >
+                {label}
+              </Link>
             ))}
           </div>
         </div>
