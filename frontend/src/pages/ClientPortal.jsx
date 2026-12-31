@@ -9,7 +9,9 @@ import {
   LogOut,
   Mail,
   Printer,
+  QrCode,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import API from "../api/api";
 import { formatInr, printGstInvoice } from "../admin/pages/erp/printInvoice";
@@ -27,6 +29,8 @@ function ClientPortal() {
 
   const [loadingData, setLoadingData] = useState(false);
   const [data, setData] = useState(null);
+  const [payInv, setPayInv] = useState(null);
+  const COMPANY_UPI = "7419064919@upi";
 
   const loadPortal = async (jwt) => {
     if (!API || !jwt) return;
@@ -349,13 +353,24 @@ function ClientPortal() {
                       <span className="font-semibold">{inv.status}</span>
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => printGstInvoice(inv)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-800 hover:bg-slate-100"
-                  >
-                    <Printer size={13} /> Download / Print PDF
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    {inv.status !== "Paid" && (inv.grandTotal || 0) - (inv.paidAmount || 0) > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setPayInv(inv)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 font-semibold text-white hover:bg-emerald-500"
+                      >
+                        <QrCode size={13} /> Pay via UPI
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => printGstInvoice(inv)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-800 hover:bg-slate-100"
+                    >
+                      <Printer size={13} /> Download / Print PDF
+                    </button>
+                  </div>
                 </div>
               ))
             )}
@@ -391,6 +406,40 @@ function ClientPortal() {
           </div>
         </section>
       </div>
+
+      {/* UPI PAY MODAL */}
+      {payInv && (() => {
+        const due = Math.max(0, Number(payInv.grandTotal || 0) - Number(payInv.paidAmount || 0));
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(COMPANY_UPI)}&pn=${encodeURIComponent("Digital In App Pvt Ltd")}&am=${due.toFixed(2)}&cu=INR&tn=${encodeURIComponent(payInv.invoiceNumber)}`;
+        const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUrl)}`;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-display text-lg font-bold text-slate-950">Pay Invoice via UPI</h3>
+                <button type="button" onClick={() => setPayInv(null)} className="rounded p-1 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
+              </div>
+              <p className="font-mono-tech text-xs font-bold text-indigo-700">{payInv.invoiceNumber}</p>
+              <p className="mt-1 font-display text-2xl font-extrabold text-slate-950">{formatInr(due)}</p>
+              <div className="mx-auto my-4 w-fit rounded-xl border border-slate-200 bg-white p-3">
+                <img src={qrImg} alt={`UPI QR for ${payInv.invoiceNumber}`} className="h-44 w-44 object-contain" />
+              </div>
+              <p className="text-xs text-slate-600">UPI ID: <strong className="font-mono-tech text-slate-900">{COMPANY_UPI}</strong></p>
+              <div className="mt-4 flex flex-col gap-2">
+                <a href={upiUrl} className="rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500">
+                  Open UPI App (GPay / PhonePe)
+                </a>
+                <a
+                  href={`mailto:digitalinapp511@gmail.com?subject=${encodeURIComponent(`Payment Sent: ${payInv.invoiceNumber}`)}&body=${encodeURIComponent(`Hi team, I have paid ${formatInr(due)} for invoice ${payInv.invoiceNumber}. Please confirm & share updated GST receipt.`)}`}
+                  className="rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Paid? Email Confirmation
+                </a>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </main>
   );
 }

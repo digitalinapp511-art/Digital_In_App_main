@@ -40,6 +40,10 @@ function Footer() {
     ["School ERP System", "/school-erp"],
     ["Custom ERP Panels", "/erp-panel"],
     ["E-Commerce Platforms", "/ecommerce"],
+    ["Web Dev Dehradun", "/website-development-dehradun"],
+    ["Flutter Apps India", "/flutter-app-development-india"],
+    ["ERP Uttarakhand", "/erp-software-uttarakhand"],
+    ["SEO Agency Dehradun", "/seo-agency-dehradun"],
   ];
 
   const companyLinks = [

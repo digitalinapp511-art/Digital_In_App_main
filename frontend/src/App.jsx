@@ -28,6 +28,7 @@ import ClientPortal from "./pages/ClientPortal";
 import TeamErpPortal from "./pages/TeamErpPortal";
 import Careers from "./pages/Careers";
 import CostCalculator from "./pages/CostCalculator";
+import LocalSeoPage from "./pages/LocalSeoPage";
 import WebsiteDevelopment from "./pages/WebsiteDevelopment";
 import MobileAppDevelopment from "./pages/MobileAppDevelopment";
 import ErpPanel from "./pages/ErpPanel";
@@ -76,6 +77,10 @@ function WebsiteLayout() {
         <Route path="/portal" element={<ClientPortal />} />
         <Route path="/careers" element={<Careers />} />
         <Route path="/calculator" element={<CostCalculator />} />
+        <Route path="/website-development-dehradun" element={<LocalSeoPage slug="website-development-dehradun" />} />
+        <Route path="/flutter-app-development-india" element={<LocalSeoPage slug="flutter-app-development-india" />} />
+        <Route path="/erp-software-uttarakhand" element={<LocalSeoPage slug="erp-software-uttarakhand" />} />
+        <Route path="/seo-agency-dehradun" element={<LocalSeoPage slug="seo-agency-dehradun" />} />
         <Route path="/gallery" element={<Gallery />} />
 
         <Route
