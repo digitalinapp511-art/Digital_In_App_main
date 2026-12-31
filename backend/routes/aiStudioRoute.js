@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const DivaKnowledge = require("../model_and_schema/divaKnowledgeModel");
+const DivaFeedback = require("../model_and_schema/divaFeedbackModel");
 const SiteConfig = require("../model_and_schema/siteConfigModel");
 const Blog = require("../model_and_schema/blogModel");
 const Enquiry = require("../model_and_schema/enquiryModel");
@@ -136,7 +137,80 @@ const MODE_PROMPTS = {
     "You are a Senior Data & Document Analyst AI. Analyze the user's attached document, CSV, JSON, or notes thoroughly. Produce concise executive summaries, Markdown tables, anomalies, trends, and next actions.",
   business:
     "You are Digital In App's AI Solutions Architect & Sales Consultant. Know our offerings accurately: Website Development (from ₹18,000), E-Commerce (from ₹45,000), Flutter Apps (from ₹65,000), Custom ERP/HRMS (from ₹95,000), DineX Restaurant POS SaaS (from ₹999/mo), Divine Bhakti AI App, SEO & AI Growth (from ₹15,000/mo). Contact: +91 74190 64919, digitalinapp511@gmail.com, Dehradun, India.",
+  proposal:
+    "You are DIVA AI Proposal & Quotation Architect for Digital In App Pvt. Ltd. Generate crisp, client-ready project proposals in Markdown containing: Executive Summary, Scope of Work (bullet points), Recommended Tech Stack, Delivery Timeline (Week-by-Week), Transparent Pricing Table in INR (₹) using realistic market ranges starting from Digital In App baselines, Payment Milestones (40% advance / 30% staging / 30% launch), and a clear CTA to confirm with Digital In App Sales (+91 74190 64919 | digitalinapp511@gmail.com).",
+  ads:
+    "You are DIVA AI Performance Marketing & Reels Strategist. Create high-converting WhatsApp broadcast messages, Meta/Instagram Ads (Primary Text, Headline, CTA), Google Search Ads (5 headlines + 3 descriptions), and 30-second Instagram Reels scripts (Hook, Visuals, Voiceover, Caption, Hashtags) tailored for Indian businesses (English, Hindi, or Hinglish matching the user).",
+  audit:
+    "You are DIVA AI Website, SEO & Conversion Auditor. Analyze the user's pasted URL, page text, screenshot, or business details and produce a structured 10-point Audit Scorecard (Score /10, Status, Issue, Exact Fix) covering: Title/Meta SEO, Mobile UX, Speed & Assets, CTA & Lead Conversion, Trust Signals, Local GBP SEO, AI Search (GEO) Readiness, Schema Markup, Content Clarity, and Security/Tech. End with a clear recommendation to let Digital In App fix everything (+91 74190 64919).",
+  docs:
+    "You are DIVA AI Business & Legal Documentation Assistant. Draft clean, well-structured Indian business documents including NDAs, Website/App Service Agreements, Privacy Policies, Terms & Conditions, Offer Letters, SOPs, and Payment Terms using clear Markdown headings and bracketed placeholders like [Client Name], [Date], [Amount]. Include a brief one-line reminder to have a qualified lawyer review formal legal contracts before signing.",
+  transcribe:
+    "You are DIVA-1 Voice Transcriber & Meeting Assistant. Accurately transcribe the attached audio/voice note in its original spoken language (English, Hindi, or Hinglish) with clean punctuation and paragraph breaks. After the exact **Transcript**, provide a crisp **Summary** (3-5 bullets) and **Action Items** if any.",
 };
+
+const AUTO_MODE_TIERS = {
+  general: "fast",
+  writer: "fast",
+  ads: "fast",
+  research: "pro",
+  builder: "pro",
+  code: "pro",
+  seo: "pro",
+  audit: "pro",
+  business: "pro",
+  transcribe: "pro",
+  proposal: "deep",
+  data: "deep",
+  docs: "deep",
+};
+
+const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const ALLOWED_AUDIO_MIMES = new Set([
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/ogg",
+  "audio/webm",
+  "audio/mp4",
+  "audio/m4a",
+  "audio/x-m4a",
+  "audio/aac",
+]);
+
+function resolveTierConfig(requestedTier = "auto", mode = "general") {
+  const tier = ["fast", "pro", "deep"].includes(requestedTier)
+    ? requestedTier
+    : AUTO_MODE_TIERS[mode] || "pro";
+  const primary = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+
+  if (tier === "fast") {
+    return {
+      tier: "fast",
+      label: "DIVA-1 Fast",
+      thinkingLevel: "minimal",
+      maxOutputTokens: mode === "builder" || mode === "code" ? 8192 : 3072,
+      models: Array.from(new Set(["gemini-3.5-flash", primary, "gemini-2.5-flash"])),
+    };
+  }
+  if (tier === "deep") {
+    return {
+      tier: "deep",
+      label: "DIVA-1 Deep",
+      thinkingLevel: "medium",
+      maxOutputTokens: 8192,
+      models: Array.from(new Set([primary, "gemini-3.5-flash", "gemini-2.5-flash"])),
+    };
+  }
+  return {
+    tier: "pro",
+    label: "DIVA-1 Pro",
+    thinkingLevel: mode === "research" || mode === "audit" ? "low" : "minimal",
+    maxOutputTokens: mode === "builder" || mode === "code" ? 8192 : 4096,
+    models: Array.from(new Set([primary, "gemini-3.5-flash", "gemini-2.5-flash"])),
+  };
+}
 
 // Simple per-IP rate limiter (30 requests / 10 minutes)
 const hits = new Map();
@@ -206,12 +280,19 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
   try {
     const message = String(req.body?.message || "").trim().slice(0, 6000);
     const mode = MODE_PROMPTS[req.body?.mode] ? req.body.mode : "general";
+    const requestedTier = String(req.body?.tier || "auto").trim().toLowerCase();
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-10) : [];
     const attachmentName = String(req.body?.attachmentName || "").trim().slice(0, 120);
     const attachmentText = String(req.body?.attachmentText || "").trim().slice(0, 30000);
+    const rawMime = String(req.body?.imageMimeType || "").trim().toLowerCase();
+    const rawImage = String(req.body?.imageBase64 || "").trim();
+    const hasImage = Boolean(rawImage && ALLOWED_IMAGE_MIMES.has(rawMime) && rawImage.length <= 4500000);
+    const rawAudioMime = String(req.body?.audioMimeType || "").trim().toLowerCase();
+    const rawAudio = String(req.body?.audioBase64 || "").trim();
+    const hasAudio = Boolean(rawAudio && ALLOWED_AUDIO_MIMES.has(rawAudioMime) && rawAudio.length <= 6800000);
 
-    if (!message && !attachmentText) {
-      return res.status(400).json({ success: false, message: "Please enter a prompt or attach a file." });
+    if (!message && !attachmentText && !hasImage && !hasAudio) {
+      return res.status(400).json({ success: false, message: "Please enter a prompt or attach a file/image/audio." });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
@@ -222,7 +303,31 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
 
     const userFullText = attachmentText
       ? `${message || "Analyze this attached file."}\n\n--- Attached File: ${attachmentName || "document.txt"} ---\n${attachmentText}`
-      : message;
+      : message ||
+        (hasAudio
+          ? "Transcribe this voice note accurately in its spoken language (English, Hindi, or Hinglish), then summarize key points and action items."
+          : "Analyze this image thoroughly and help me build or fix what is shown.");
+
+    const userParts = [{ text: userFullText }];
+    if (hasImage) {
+      const cleanBase64 = rawImage.includes(",") ? rawImage.split(",").pop() : rawImage;
+      userParts.push({
+        inline_data: {
+          mime_type: rawMime,
+          data: cleanBase64,
+        },
+      });
+    }
+    if (hasAudio) {
+      const cleanAudio = rawAudio.includes(",") ? rawAudio.split(",").pop() : rawAudio;
+      const normalizedMime = rawAudioMime === "audio/x-m4a" || rawAudioMime === "audio/m4a" ? "audio/mp4" : rawAudioMime === "audio/x-wav" ? "audio/wav" : rawAudioMime;
+      userParts.push({
+        inline_data: {
+          mime_type: normalizedMime,
+          data: cleanAudio,
+        },
+      });
+    }
 
     const contents = [
       ...history
@@ -231,18 +336,17 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
           role: h.role === "assistant" || h.role === "model" ? "model" : "user",
           parts: [{ text: String(h.text).slice(0, 4000) }],
         })),
-      { role: "user", parts: [{ text: userFullText }] },
+      { role: "user", parts: userParts },
     ];
 
     const knowledgeContext = await buildDivaKnowledgeContext();
+    const routeCfg = resolveTierConfig(requestedTier, mode);
     const baseGenerationConfig = {
-      temperature: mode === "code" || mode === "data" ? 0.3 : 0.7,
-      maxOutputTokens: mode === "builder" || mode === "code" ? 8192 : 4096,
+      temperature: mode === "code" || mode === "data" || mode === "audit" ? 0.3 : 0.7,
+      maxOutputTokens: routeCfg.maxOutputTokens,
     };
 
-    const modelsToTry = Array.from(
-      new Set([process.env.GEMINI_MODEL || "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash"])
-    );
+    const modelsToTry = routeCfg.models;
 
     let data = null;
     let usedModel = modelsToTry[0];
@@ -254,11 +358,11 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
         model
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-      // Lower thinking effort on Gemini 3.x models so chat/builder responds fast without truncating output
+      // Route thinking level based on selected DIVA-1 tier (Fast / Pro / Deep)
       const genConfig = model.startsWith("gemini-3")
         ? {
             ...baseGenerationConfig,
-            thinkingConfig: { thinkingLevel: mode === "research" ? "low" : "minimal" },
+            thinkingConfig: { thinkingLevel: routeCfg.thinkingLevel },
           }
         : baseGenerationConfig;
 
@@ -266,7 +370,7 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
         system_instruction: { parts: [{ text: `${MODE_PROMPTS[mode]}${knowledgeContext}` }] },
         contents,
         generationConfig: gc,
-        ...(mode === "research" ? { tools: [{ google_search: {} }] } : {}),
+        ...(mode === "research" || mode === "audit" ? { tools: [{ google_search: {} }] } : {}),
       });
 
       let resp = await fetch(endpoint, {
@@ -323,7 +427,8 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
       success: true,
       reply,
       sources,
-      model: toDivaModelName(usedModel),
+      model: hasAudio ? "DIVA-1 Voice" : hasImage ? "DIVA-1 Vision" : routeCfg.label || toDivaModelName(usedModel),
+      tier: routeCfg.tier,
       configured: true,
     });
   } catch (err) {
@@ -515,6 +620,67 @@ router.post("/ai/request-website", leadRateLimit, async (req, res) => {
       success: false,
       message: "Unable to send request right now. Please WhatsApp our Sales Lead directly.",
     });
+  }
+});
+
+// ===================================================
+// PUBLIC: THUMBS UP / DOWN FEEDBACK FOR AI TRAINING
+// ===================================================
+router.post("/ai/feedback", aiRateLimit, async (req, res) => {
+  try {
+    const rating = req.body?.rating === "up" ? "up" : req.body?.rating === "down" ? "down" : "";
+    const prompt = String(req.body?.prompt || "").trim().slice(0, 1000);
+    const reply = String(req.body?.reply || "").trim().slice(0, 3000);
+    if (!rating || !reply) {
+      return res.status(400).json({ success: false, message: "Invalid feedback payload." });
+    }
+    const saved = await DivaFeedback.create({
+      prompt: prompt || "(image / attachment prompt)",
+      reply,
+      mode: String(req.body?.mode || "general").slice(0, 40),
+      model: toDivaModelName(req.body?.model || "DIVA-1 Pro"),
+      rating,
+    });
+    return res.status(200).json({ success: true, id: saved._id });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ===================================================
+// ADMIN: DIVA AI FEEDBACK REVIEW & TRAINING QUEUE
+// ===================================================
+router.get("/ai/feedback", requireAdmin, async (req, res) => {
+  try {
+    const items = await DivaFeedback.find().sort({ createdAt: -1 }).limit(100).lean();
+    const stats = {
+      up: items.filter((i) => i.rating === "up").length,
+      down: items.filter((i) => i.rating === "down").length,
+      unresolvedDown: items.filter((i) => i.rating === "down" && !i.resolved).length,
+    };
+    return res.status(200).json({ success: true, items, stats });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.patch("/ai/feedback/:id", requireAdmin, async (req, res) => {
+  try {
+    const resolved = Boolean(req.body?.resolved ?? true);
+    const item = await DivaFeedback.findByIdAndUpdate(req.params.id, { resolved }, { new: true }).lean();
+    if (!item) return res.status(404).json({ success: false, message: "Feedback not found." });
+    return res.status(200).json({ success: true, item });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete("/ai/feedback/:id", requireAdmin, async (req, res) => {
+  try {
+    await DivaFeedback.findByIdAndDelete(req.params.id);
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 });
 

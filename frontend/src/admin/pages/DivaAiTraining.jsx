@@ -9,6 +9,8 @@ import {
   Save,
   Send,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
 } from "lucide-react";
 import API from "../../api/api";
@@ -29,6 +31,9 @@ function DivaAiTraining() {
 
   const [newQa, setNewQa] = useState({ category: "General", question: "", answer: "" });
   const [newDoc, setNewDoc] = useState({ title: "", content: "" });
+
+  const [feedback, setFeedback] = useState([]);
+  const [fbStats, setFbStats] = useState({ up: 0, down: 0, unresolvedDown: 0 });
 
   const [testQ, setTestQ] = useState("");
   const [testBusy, setTestBusy] = useState(false);
@@ -51,6 +56,11 @@ function DivaAiTraining() {
       setBehaviorRules(d.behaviorRules || "");
       setQaPairs(Array.isArray(d.qaPairs) ? d.qaPairs : []);
       setDocuments(Array.isArray(d.documents) ? d.documents : []);
+      const fbRes = await axios.get(`${API}/ai/feedback`, { headers: getAuthHeaders() }).catch(() => null);
+      if (fbRes?.data?.success) {
+        setFeedback(fbRes.data.items || []);
+        setFbStats(fbRes.data.stats || { up: 0, down: 0, unresolvedDown: 0 });
+      }
     } catch (err) {
       setError(err?.response?.data?.message || "Failed to load DIVA AI training data.");
     } finally {
@@ -105,6 +115,35 @@ function DivaAiTraining() {
     setDocuments(next);
     setNewDoc({ title: "", content: "" });
     saveAll(qaPairs, next);
+  };
+
+  const resolveFeedback = async (id) => {
+    try {
+      await axios.patch(`${API}/ai/feedback/${id}`, { resolved: true }, { headers: getAuthHeaders() });
+      setFeedback((prev) => prev.map((f) => (f._id === id ? { ...f, resolved: true } : f)));
+      setFbStats((prev) => ({ ...prev, unresolvedDown: Math.max(0, prev.unresolvedDown - 1) }));
+    } catch {
+      // Ignore error
+    }
+  };
+
+  const deleteFeedback = async (id) => {
+    try {
+      await axios.delete(`${API}/ai/feedback/${id}`, { headers: getAuthHeaders() });
+      setFeedback((prev) => prev.filter((f) => f._id !== id));
+    } catch {
+      // Ignore error
+    }
+  };
+
+  const promoteFeedbackToQa = (item) => {
+    setNewQa({
+      category: item.mode || "General",
+      question: String(item.prompt || "").slice(0, 400),
+      answer: "",
+    });
+    window.scrollTo({ top: 300, behavior: "smooth" });
+    flash("Question copied to Q&A form — type the ideal answer & click Add & Save!");
   };
 
   const deleteDoc = (idx) => {
@@ -331,6 +370,92 @@ function DivaAiTraining() {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* USER FEEDBACK QUEUE (THUMBS UP / DOWN) */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ThumbsDown size={18} className="text-rose-600" />
+            <h2 className="font-display text-base font-bold text-slate-950">
+              5. User Feedback &amp; Training Queue
+            </h2>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
+              <ThumbsUp size={12} /> {fbStats.up} Helpful
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-rose-700">
+              <ThumbsDown size={12} /> {fbStats.unresolvedDown} Needs Training
+            </span>
+          </div>
+        </div>
+        {feedback.length === 0 ? (
+          <p className="mt-3 text-xs text-slate-500">
+            Users jab DIVA AI replies par 👍 ya 👎 dabayenge, wo yahan training queue me dikhenge.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-2.5">
+            {feedback.slice(0, 20).map((f) => (
+              <div
+                key={f._id}
+                className={`rounded-xl border p-3.5 text-xs ${
+                  f.rating === "down" && !f.resolved
+                    ? "border-rose-200 bg-rose-50/40"
+                    : "border-slate-200 bg-slate-50/60"
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`font-bold ${f.rating === "up" ? "text-emerald-700" : "text-rose-700"}`}>
+                        {f.rating === "up" ? "👍 Helpful" : "👎 Needs Fix"}
+                      </span>
+                      <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono-tech text-[10px] text-slate-700">
+                        {f.mode}
+                      </span>
+                      <span className="font-mono-tech text-[10px] text-slate-500">{f.model}</span>
+                      {f.resolved && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          Resolved
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 font-semibold text-slate-900">Q: {f.prompt}</p>
+                    <p className="mt-0.5 line-clamp-2 text-slate-600">A: {f.reply}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    {f.rating === "down" && (
+                      <button
+                        type="button"
+                        onClick={() => promoteFeedbackToQa(f)}
+                        className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-500"
+                      >
+                        + Train as Q&amp;A
+                      </button>
+                    )}
+                    {f.rating === "down" && !f.resolved && (
+                      <button
+                        type="button"
+                        onClick={() => resolveFeedback(f._id)}
+                        className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50"
+                      >
+                        Mark Done
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => deleteFeedback(f._id)}
+                      className="rounded-lg p-1 text-rose-500 hover:bg-rose-50"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* LIVE SANDBOX TESTER */}
