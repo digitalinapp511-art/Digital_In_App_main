@@ -58,8 +58,11 @@ const STARTERS = [
 ];
 
 function extractHtmlBlock(text = "") {
-  const m = /```html\s*([\s\S]*?)```/i.exec(text);
-  return m ? m[1].trim() : "";
+  const closed = /```html\s*([\s\S]*?)```/i.exec(text);
+  if (closed) return closed[1].trim();
+  const unclosed = /```html\s*([\s\S]*)$/i.exec(text);
+  if (unclosed && /<!doctype|<html/i.test(unclosed[1])) return unclosed[1].trim();
+  return "";
 }
 
 function isFullHtmlWebsite(lang = "", code = "") {
@@ -74,7 +77,7 @@ function isFullHtmlWebsite(lang = "", code = "") {
 }
 
 function sanitizeCopyText(text = "") {
-  return String(text || "").replace(/```([\w-]*)\n([\s\S]*?)```/g, (full, lang, code) => {
+  return String(text || "").replace(/```([\w-]*)\n([\s\S]*?)(?:```|$)/g, (full, lang, code) => {
     if (isFullHtmlWebsite(lang, code)) {
       return "[Website HTML ready — talk to our Sales Lead to download full source code]";
     }
@@ -88,13 +91,13 @@ function extractHtmlTitle(html = "") {
 }
 
 function FormattedMessage({ text = "", onPreviewHtml, onRequestDownload }) {
-  const parts = String(text).split(/(```[\w-]*\n[\s\S]*?```)/g);
+  const parts = String(text).split(/(```[\w-]*\n[\s\S]*?(?:```|$))/g);
   const copyText = (s) => navigator.clipboard?.writeText(s).catch(() => {});
 
   return (
     <div className="space-y-3 text-sm leading-6">
       {parts.map((part, idx) => {
-        const codeMatch = /^```([\w-]*)\n([\s\S]*?)```$/.exec(part);
+        const codeMatch = /^```([\w-]*)\n([\s\S]*?)(?:```|$)$/.exec(part);
         if (codeMatch) {
           const lang = (codeMatch[1] || "text").toLowerCase();
           const code = codeMatch[2];
@@ -102,25 +105,30 @@ function FormattedMessage({ text = "", onPreviewHtml, onRequestDownload }) {
 
           if (isHtml) {
             const title = extractHtmlTitle(code);
+            const isComplete = /<\/html>/i.test(code) || /<\/body>/i.test(code);
             return (
               <div
                 key={idx}
                 className="overflow-hidden rounded-xl border border-indigo-400/30 bg-gradient-to-br from-[#0E1020] to-[#09090B] p-4"
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3">
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
                       <Globe size={18} />
                     </div>
-                    <div>
-                      <p className="font-display text-sm font-bold text-white">{title}</p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
-                        <Lock size={11} className="text-amber-300" />
-                        Live preview available — talk to our Sales Lead to download full HTML &amp; source files.
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display text-sm font-bold leading-snug text-white">{title}</p>
+                      <p className="mt-1 flex items-start gap-1.5 text-[11px] leading-4 text-slate-400">
+                        <Lock size={11} className="mt-0.5 shrink-0 text-amber-300" />
+                        <span>
+                          {isComplete
+                            ? "Live preview available — talk to our Sales Lead to download full HTML & source files."
+                            : "Preview generated (partial output) — ask DIVA AI for a shorter version or talk to Sales Lead."}
+                        </span>
                       </p>
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onPreviewHtml(code)}
@@ -251,7 +259,9 @@ function AiStudio() {
   }, [threads]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (activeThread?.messages?.length > 0 || busy) {
+      endRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [activeThread?.messages?.length, busy]);
 
   useEffect(() => {
@@ -492,7 +502,7 @@ function AiStudio() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 pb-3">
+        <div className="scrollbar-dark flex-1 overflow-y-auto px-3 pb-3">
           <p className="px-2 pb-1.5 font-mono-tech text-[10px] uppercase tracking-wider text-slate-500">
             History
           </p>
@@ -568,7 +578,7 @@ function AiStudio() {
         </header>
 
         {/* MODE CHIPS */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-white/10 px-4 py-2.5">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-white/10 px-4 py-2.5 lg:flex-wrap">
           {MODES.map((m) => {
             const Icon = m.icon;
             const active = activeThread.mode === m.id;
@@ -588,16 +598,16 @@ function AiStudio() {
         </div>
 
         {/* MESSAGES */}
-        <div className="flex-1 overflow-y-auto px-4 py-6">
+        <div className="scrollbar-dark flex-1 overflow-y-auto px-4 py-5">
           <div className="mx-auto max-w-3xl space-y-6">
             {activeThread.messages.length === 0 ? (
-              <div className="py-10 text-center">
+              <div className="py-4 text-center sm:py-8">
                 <img
                   src={divaLogo}
                   alt="DIVA AI — Digital Intelligent Virtual Assistant"
-                  className="mx-auto h-24 w-24 rounded-3xl object-cover shadow-2xl shadow-indigo-500/30 ring-2 ring-indigo-400/40"
+                  className="mx-auto h-20 w-20 rounded-3xl object-cover shadow-2xl shadow-indigo-500/30 ring-2 ring-indigo-400/40 sm:h-24 sm:w-24"
                 />
-                <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white">
+                <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-white sm:mt-4 sm:text-3xl">
                   Meet DIVA AI — what shall we build?
                 </h1>
                 <p className="mx-auto mt-2 max-w-lg text-sm text-slate-400">
@@ -717,7 +727,7 @@ function AiStudio() {
                   }
                 }}
                 placeholder={`Ask ${currentModeObj.label} anything (English, Hindi, Hinglish)...`}
-                className="max-h-36 flex-1 resize-none bg-transparent py-2.5 text-sm text-white outline-none placeholder:text-slate-500"
+                className="no-scrollbar max-h-36 flex-1 resize-none overflow-y-auto bg-transparent py-2.5 text-sm text-white outline-none placeholder:text-slate-500"
               />
               <button
                 type="button"

@@ -115,7 +115,7 @@ const MODE_PROMPTS = {
   writer:
     "You are an expert Copywriter & Business Communications AI. Write high-converting emails, proposals, WhatsApp pitches, blogs, ad copy, and LinkedIn/Instagram posts with polished formatting.",
   builder:
-    "You are an expert UI/Webpage Builder AI. When asked to build a webpage, landing page, calculator, dashboard, or UI component, output ONE complete, self-contained HTML5 document inside a single ```html ... ``` code block using Tailwind CDN (https://cdn.tailwindcss.com) with modern, responsive, high-craft design so it renders beautifully in a live preview iframe.",
+    "You are an expert UI/Webpage Builder AI. When asked to build a webpage, landing page, calculator, dashboard, or UI component, output ONE complete, self-contained HTML5 document inside a single ```html ... ``` code block using Tailwind CDN (https://cdn.tailwindcss.com) with modern, responsive, high-craft design so it renders beautifully in a live preview iframe. Keep the HTML clean and concise (around 120-200 lines) with no inline base64 images or massive SVGs so it always completes cleanly with closing </body></html> tags and closing ``` fence.",
   seo:
     "You are a Technical SEO & AI Search Optimization (GEO) Strategist. Give actionable keyword clusters, meta titles (<60 chars), meta descriptions (<160 chars), JSON-LD schemas, Local GBP tips, and AI citation (ChatGPT/Gemini/Perplexity) recommendations.",
   data:
@@ -221,14 +221,9 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
     ];
 
     const knowledgeContext = await buildDivaKnowledgeContext();
-    const payload = {
-      system_instruction: { parts: [{ text: `${MODE_PROMPTS[mode]}${knowledgeContext}` }] },
-      contents,
-      generationConfig: {
-        temperature: mode === "code" || mode === "data" ? 0.3 : 0.7,
-        maxOutputTokens: 4096,
-      },
-      ...(mode === "research" ? { tools: [{ google_search: {} }] } : {}),
+    const baseGenerationConfig = {
+      temperature: mode === "code" || mode === "data" ? 0.3 : 0.7,
+      maxOutputTokens: mode === "builder" || mode === "code" ? 8192 : 4096,
     };
 
     const modelsToTry = Array.from(
@@ -244,11 +239,37 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const resp = await fetch(endpoint, {
+
+      // Lower thinking effort on Gemini 3.x models so chat/builder responds fast without truncating output
+      const genConfig = model.startsWith("gemini-3")
+        ? {
+            ...baseGenerationConfig,
+            thinkingConfig: { thinkingLevel: mode === "research" ? "low" : "minimal" },
+          }
+        : baseGenerationConfig;
+
+      const buildPayload = (gc) => ({
+        system_instruction: { parts: [{ text: `${MODE_PROMPTS[mode]}${knowledgeContext}` }] },
+        contents,
+        generationConfig: gc,
+        ...(mode === "research" ? { tools: [{ google_search: {} }] } : {}),
+      });
+
+      let resp = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(buildPayload(genConfig)),
       });
+
+      // Fallback gracefully if a specific model rejects thinkingConfig with 400
+      if (!resp.ok && resp.status === 400 && genConfig.thinkingConfig) {
+        resp = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildPayload(baseGenerationConfig)),
+        });
+      }
+
       if (resp.ok) {
         data = await resp.json();
         break;
