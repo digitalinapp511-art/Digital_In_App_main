@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { ExternalLink, Send, Sparkles, X } from "lucide-react";
+import { ExternalLink, Send, X } from "lucide-react";
 import API from "../../api/api";
+import divaLogo from "../../assets/diva_ai_logo.jpg";
 
 export default function AIChatbot() {
   const [open, setOpen] = useState(false);
@@ -11,7 +12,7 @@ export default function AIChatbot() {
   const [messages, setMessages] = useState([
     {
       sender: "bot",
-      text: "Hi! Main DigitalInApp AI hoon. Websites, Flutter apps, ERP, DineX POS, ya SEO — kuch bhi poochho!",
+      text: "Hi! Main DIVA AI hoon — Digital Intelligent Virtual Assistant. Websites, Flutter apps, ERP, DineX POS, ya SEO — kuch bhi poochho!",
     },
   ]);
 
@@ -52,22 +53,24 @@ export default function AIChatbot() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        aria-label="Open AI Assistant"
-        className="fixed bottom-20 right-5 z-40 flex h-13 w-13 items-center justify-center rounded-full border border-indigo-400/40 bg-[#09090B] text-indigo-300 shadow-2xl transition hover:scale-105 hover:bg-indigo-600 hover:text-white md:bottom-18"
+        aria-label="Open DIVA AI Assistant"
+        className="fixed bottom-20 right-5 z-40 flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-2 border-indigo-400/70 bg-[#09090B] shadow-2xl shadow-indigo-500/30 transition hover:scale-105 md:bottom-18"
       >
-        {open ? <X size={22} /> : <Sparkles size={22} />}
+        {open ? (
+          <X size={22} className="text-white" />
+        ) : (
+          <img src={divaLogo} alt="DIVA AI" className="h-full w-full object-cover" />
+        )}
       </button>
 
       {open && (
         <div className="fixed bottom-36 right-5 z-50 w-[340px] overflow-hidden rounded-2xl border border-slate-800 bg-[#09090B] text-white shadow-2xl sm:w-[370px]">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600">
-                <Sparkles size={15} />
-              </span>
+            <div className="flex items-center gap-2.5">
+              <img src={divaLogo} alt="DIVA AI" className="h-9 w-9 rounded-xl object-cover ring-1 ring-indigo-400/40" />
               <div>
-                <h2 className="font-display text-sm font-bold">DigitalInApp AI</h2>
-                <p className="text-[10px] text-emerald-400">● Smart Assistant</p>
+                <h2 className="font-display text-sm font-bold">DIVA AI</h2>
+                <p className="text-[10px] text-emerald-400">● Virtual Assistant</p>
               </div>
             </div>
             <Link
@@ -75,7 +78,7 @@ export default function AIChatbot() {
               onClick={() => setOpen(false)}
               className="inline-flex items-center gap-1 rounded-lg bg-indigo-600/20 px-2.5 py-1 text-[10px] font-semibold text-indigo-200 hover:bg-indigo-600 hover:text-white"
             >
-              Full AI Studio <ExternalLink size={10} />
+              Open DIVA AI <ExternalLink size={10} />
             </Link>
           </div>
 

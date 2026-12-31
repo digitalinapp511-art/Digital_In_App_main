@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import API from "../api/api";
+import divaLogo from "../assets/diva_ai_logo.jpg";
 
 const STORAGE_KEY = "dia_ai_studio_threads_v1";
 
@@ -362,13 +363,11 @@ function AiStudio() {
         }`}
       >
         <div className="flex items-center justify-between border-b border-white/10 p-4">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-              <Sparkles size={16} />
-            </span>
+          <div className="flex items-center gap-2.5">
+            <img src={divaLogo} alt="DIVA AI" className="h-9 w-9 rounded-xl object-cover ring-1 ring-indigo-400/40" />
             <div>
-              <p className="font-display text-sm font-extrabold">DigitalInApp AI</p>
-              <p className="font-mono-tech text-[10px] text-indigo-300">All-in-One Studio</p>
+              <p className="font-display text-sm font-extrabold">DIVA AI</p>
+              <p className="font-mono-tech text-[10px] text-indigo-300">By Digital In App</p>
             </div>
           </div>
           <button type="button" onClick={() => setSidebarOpen(false)} className="text-slate-400 lg:hidden">
@@ -486,14 +485,16 @@ function AiStudio() {
           <div className="mx-auto max-w-3xl space-y-6">
             {activeThread.messages.length === 0 ? (
               <div className="py-10 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600/20 text-indigo-300">
-                  <Sparkles size={28} />
-                </div>
+                <img
+                  src={divaLogo}
+                  alt="DIVA AI — Digital Intelligent Virtual Assistant"
+                  className="mx-auto h-24 w-24 rounded-3xl object-cover shadow-2xl shadow-indigo-500/30 ring-2 ring-indigo-400/40"
+                />
                 <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white">
-                  What can I build or research for you?
+                  Meet DIVA AI — what shall we build?
                 </h1>
                 <p className="mx-auto mt-2 max-w-lg text-sm text-slate-400">
-                  All-in-one AI Studio for Deep Research, Live Webpage Building, Coding, SEO Strategy, Document Analysis &amp; Business Consulting.
+                  Digital Intelligent Virtual Assistant for Deep Research, Live Webpage Building, Coding, SEO Strategy, Document Analysis &amp; Business Consulting.
                 </p>
                 <div className="mt-8 grid gap-3 text-left sm:grid-cols-2 lg:grid-cols-3">
                   {STARTERS.map((st) => (
