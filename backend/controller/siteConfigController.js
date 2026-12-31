@@ -1,4 +1,5 @@
 const SiteConfig = require("../model_and_schema/siteConfigModel");
+const { logAudit } = require("../utils/logAudit");
 
 const getSiteConfig = async (req, res) => {
   try {
@@ -36,6 +37,13 @@ const updateSiteConfig = async (req, res) => {
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     ).lean();
+
+    logAudit({
+      actor: req.admin?.email || "admin",
+      action: "SITE_CONFIG_UPDATED",
+      details: "Updated live website configuration",
+      req,
+    });
 
     return res.status(200).json({
       success: true,

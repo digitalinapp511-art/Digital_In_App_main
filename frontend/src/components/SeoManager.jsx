@@ -1,6 +1,29 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { getSeoForPath, SITE_NAME, SITE_URL } from "../data/seoConfig";
+import API from "../api/api";
+
+function trackEvent(event, path, meta = "") {
+  if (!API || !path || path.startsWith("/admin")) return;
+  try {
+    const payload = JSON.stringify({ event, path, meta });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(
+        `${API}/analytics/track`,
+        new Blob([payload], { type: "application/json" })
+      );
+    } else {
+      fetch(`${API}/analytics/track`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    }
+  } catch {
+    // Ignore tracking failures silently
+  }
+}
 
 function setMetaTag(selector, attrName, attrValue, content) {
   let el = document.head.querySelector(selector);
@@ -89,6 +112,25 @@ function SeoManager() {
       });
     }
   }, [pathname, config]);
+
+  // First-party cookie-free page view tracking
+  useEffect(() => {
+    trackEvent("page_view", pathname);
+  }, [pathname]);
+
+  // First-party conversion click tracking (WhatsApp, Book a Call, Phone)
+  useEffect(() => {
+    const onClick = (e) => {
+      const link = e.target?.closest?.("a[href]");
+      if (!link) return;
+      const href = link.getAttribute("href") || "";
+      if (href.includes("wa.me")) trackEvent("whatsapp_click", pathname, href);
+      else if (href.includes("calendar.app.google")) trackEvent("book_call_click", pathname);
+      else if (href.startsWith("tel:")) trackEvent("phone_click", pathname);
+    };
+    document.addEventListener("click", onClick, { passive: true });
+    return () => document.removeEventListener("click", onClick);
+  }, [pathname]);
 
   return null;
 }

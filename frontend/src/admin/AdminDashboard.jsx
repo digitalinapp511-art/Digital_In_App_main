@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+  BarChart3,
   BriefcaseBusiness,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   FileText,
+  Inbox,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -17,6 +19,8 @@ import {
 } from "lucide-react";
 
 import WebsiteControl from "./pages/WebsiteControl";
+import LeadsCRM from "./pages/LeadsCRM";
+import Analytics from "./pages/Analytics";
 import Dashboard from "./pages/Dashboard";
 import Projects from "./pages/Projects";
 import Clients from "./pages/Clients";
@@ -32,19 +36,23 @@ import logoImg from "../assets/logo.png";
 
 const navItems = [
   { id: "site-control", icon: SlidersHorizontal, label: "Website Control" },
+  { id: "leads", icon: Inbox, label: "Leads CRM" },
+  { id: "analytics", icon: BarChart3, label: "Analytics" },
   { id: "dashboard", icon: LayoutDashboard, label: "Overview" },
-  { id: "content", icon: FileText, label: "Content & Leads" },
+  { id: "content", icon: FileText, label: "Content & CMS" },
   { id: "projects", icon: BriefcaseBusiness, label: "Projects" },
   { id: "clients", icon: Users, label: "Clients" },
   { id: "team", icon: ShieldCheck, label: "Team" },
   { id: "blogs", icon: FileText, label: "New Blog" },
   { id: "blogList", icon: FileText, label: "Blog List" },
   { id: "users", icon: Users, label: "Admin List" },
-  { id: "security", icon: Lock, label: "Security" },
+  { id: "security", icon: Lock, label: "Security & Logs" },
 ];
 
 const pages = {
   "site-control": WebsiteControl,
+  leads: LeadsCRM,
+  analytics: Analytics,
   dashboard: Dashboard,
   projects: Projects,
   clients: Clients,
