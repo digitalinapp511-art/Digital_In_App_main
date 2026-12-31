@@ -4,6 +4,7 @@ const path = require("path");
 const router = express.Router();
 const Enquiry = require("../model_and_schema/enquiryModel");
 const AnalyticsEvent = require("../model_and_schema/analyticsEventModel");
+const { ErpEmployee } = require("../model_and_schema/erpModels");
 const transporter = require("../config/nodemailerConfig");
 const { requireAdmin } = require("../middleware/authMiddleware");
 const { logAudit } = require("../utils/logAudit");
@@ -72,10 +73,19 @@ router.post("/send-mail", async (req, res) => {
         .replace(/{{message}}/g, escapeHtml(message || "—"))
         .replace(/{{budget}}/g, escapeHtml(budget));
 
-      const recipients = transporter.COMPANY_EMAIL;
+      const salesManagers = await ErpEmployee.find({
+        status: "Active",
+        department: { $in: ["Sales & CRM", "Sales"] },
+        email: { $ne: "" },
+      })
+        .select("email")
+        .lean();
+      const recipients = Array.from(
+        new Set([transporter.COMPANY_EMAIL, ...salesManagers.map((s) => s.email)])
+      ).join(", ");
 
       await transporter.sendMail({
-        from: transporter.getFrom("Digital In App Website"),
+        from: transporter.getFrom("Digital In App Sales CRM"),
         to: recipients,
         replyTo: email,
         subject: `New Enquiry: ${name} — ${service}`,

@@ -95,11 +95,27 @@ function TeamErpPortal() {
 
   const markAttendance = async (mode) => {
     try {
-      await axios.post(`${API}/staff/attendance/check-in`, { mode }, authHeaders());
-      flash(mode === "checkout" ? "Checked out successfully!" : "Checked in for today!");
+      const res = await axios.post(`${API}/staff/attendance/check-in`, { mode }, authHeaders());
+      const item = res.data?.item;
+      if (mode === "break") flash("Break started. Click Resume Work when back.");
+      else if (mode === "resume") flash(`Work resumed! Break logged: ${item?.breakMinutes || 0} min.`);
+      else if (mode === "checkout") flash(`Checked out! Worked ${item?.totalWorkLabel || "today"} (${item?.status}).`);
+      else flash("Checked in! Work started.");
       loadWorkspace(token);
     } catch (err) {
       alert(err?.response?.data?.message || "Could not record attendance.");
+    }
+  };
+
+  const submitTaskForApproval = async (taskId) => {
+    const note = window.prompt("Add a short completion note for your Team Leader (optional):", "Ready for review");
+    if (note === null) return;
+    try {
+      await axios.post(`${API}/staff/tasks/${taskId}/submit-approval`, { note }, authHeaders());
+      flash("Submitted to Team Leader for approval!");
+      loadWorkspace(token);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Could not submit for approval.");
     }
   };
 
@@ -226,19 +242,51 @@ function TeamErpPortal() {
                 onClick={() => markAttendance("checkin")}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
               >
-                <Clock size={14} /> Check In Today
+                <Clock size={14} /> Check In (Work Start)
               </button>
+            ) : att.workStatus === "On Break" ? (
+              <>
+                <span className="rounded-xl bg-amber-500/20 px-3 py-2 text-xs font-semibold text-amber-200">
+                  On Break since {att.breakStart}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => markAttendance("resume")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+                >
+                  Resume Work
+                </button>
+                <button
+                  type="button"
+                  onClick={() => markAttendance("checkout")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500"
+                >
+                  Check Out
+                </button>
+              </>
             ) : !att.checkOut ? (
-              <button
-                type="button"
-                onClick={() => markAttendance("checkout")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500"
-              >
-                <Clock size={14} /> Check Out (In: {att.checkIn})
-              </button>
+              <>
+                <span className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-emerald-300">
+                  In: {att.checkIn} {att.breakMinutes ? `· Break: ${att.breakMinutes}m` : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => markAttendance("break")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-500"
+                >
+                  Break
+                </button>
+                <button
+                  type="button"
+                  onClick={() => markAttendance("checkout")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-500"
+                >
+                  Check Out
+                </button>
+              </>
             ) : (
               <span className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300">
-                ✓ {att.checkIn} – {att.checkOut}
+                ✓ {att.checkIn}–{att.checkOut} · {att.totalWorkLabel || att.status} {att.hrReviewed ? "(HR ✓)" : ""}
               </span>
             )}
             {p.erpRole === "CEO / Founder" && (
@@ -298,16 +346,35 @@ function TeamErpPortal() {
               data.myTasks.map((t) => (
                 <div key={t._id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
                   <div>
-                    <p className="font-display text-sm font-bold text-slate-950">{t.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-display text-sm font-bold text-slate-950">{t.title}</p>
+                      <span className={`rounded-full px-2 py-0.5 font-mono-tech text-[10px] font-semibold ${t.approvalStage === "Correction Required" ? "bg-rose-100 text-rose-800" : t.approvalStage === "Approved" ? "bg-emerald-100 text-emerald-800" : "bg-indigo-50 text-indigo-700"}`}>
+                        {t.approvalStage || "Employee Work"}
+                      </span>
+                    </div>
                     <p className="text-xs text-slate-500">{t.projectTitle || "General"} · {t.department} · Priority: {t.priority}</p>
+                    {t.approvalStage === "Correction Required" && t.approvalNote && (
+                      <p className="mt-1 rounded bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700">
+                        Correction Note: {t.approvalNote}
+                      </p>
+                    )}
                   </div>
-                  <select
-                    value={t.status}
-                    onChange={(e) => updateTaskStatus(t._id, e.target.value)}
-                    className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
-                  >
-                    {["Backlog", "In Progress", "Review", "Done"].map((st) => <option key={st}>{st}</option>)}
-                  </select>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => submitTaskForApproval(t._id)}
+                      className="rounded-lg bg-indigo-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-indigo-500"
+                    >
+                      Submit for Approval →
+                    </button>
+                    <select
+                      value={t.status}
+                      onChange={(e) => updateTaskStatus(t._id, e.target.value)}
+                      className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
+                    >
+                      {["Backlog", "In Progress", "Review", "Done"].map((st) => <option key={st}>{st}</option>)}
+                    </select>
+                  </div>
                 </div>
               ))
             )}

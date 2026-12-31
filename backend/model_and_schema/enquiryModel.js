@@ -53,6 +53,32 @@ const enquirySchema = new mongoose.Schema(
       enum: ["New", "Contacted", "Proposal", "Won", "Lost"],
       default: "New",
     },
+    salesStage: {
+      type: String,
+      enum: [
+        "New Lead",
+        "CRM Entry",
+        "Assigned",
+        "Follow Up",
+        "Future Follow Up",
+        "Meeting",
+        "Quotation",
+        "Revision",
+        "Agreement",
+        "Advance Payment",
+        "Project Created",
+      ],
+      default: "New Lead",
+    },
+    assignedTo: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    advanceAmount: {
+      type: Number,
+      default: 0,
+    },
     notes: {
       type: String,
       default: "",
