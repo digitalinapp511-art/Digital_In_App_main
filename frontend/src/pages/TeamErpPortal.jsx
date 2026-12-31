@@ -13,12 +13,14 @@ import {
   Plus,
   Send,
   ShieldCheck,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
 import API from "../api/api";
 import { formatInr } from "../admin/pages/erp/printInvoice";
 import HrSuite from "../admin/pages/HrSuite";
+import StaffCopilot from "../components/StaffCopilot";
 
 const STAFF_TOKEN_KEY = "dia_staff_erp_token";
 
@@ -292,6 +294,7 @@ function TeamErpPortal() {
     { id: "tasks", label: "My Tasks", icon: Kanban },
     { id: "projects", label: "Projects", icon: Briefcase },
     { id: "leaves", label: "Attendance & Leaves", icon: CalendarDays },
+    { id: "copilot", label: "DIVA Copilot", icon: Sparkles },
     ...(data.deptTasks?.length ? [{ id: "dept", label: "Department Tasks", icon: Users }] : []),
     ...(data.hrSection ? [{ id: "hr", label: "Full HR Admin", icon: Users }] : []),
     ...(data.financeSection ? [{ id: "finance", label: "Finance Desk", icon: FileText }] : []),
@@ -616,6 +619,8 @@ function TeamErpPortal() {
         {tab === "hr" && data.hrSection && (
           <HrSuite authToken={token} />
         )}
+
+        {tab === "copilot" && <StaffCopilot token={token} profile={p} />}
 
         {tab === "finance" && data.financeSection && (
           <div className="rounded-2xl border border-slate-200 bg-white p-6">

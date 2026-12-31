@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2, Save, X } from "lucide-react";
 import { Badge, PageHeader } from "../components/AdminUI";
+import AiBlogDrafter from "../components/AiBlogDrafter";
 import { demoBlogs } from "../data/demoData";
 
 const STORAGE_KEY = "digitalinapp_demo_blogs";
@@ -66,10 +67,12 @@ function Blogs() {
     <div>
       <PageHeader
         title="Blogs"
-        subtitle="Create and manage demo blog posts. Backend API can be connected later."
+        subtitle="Draft & publish SEO blogs directly to MongoDB with DIVA-1 Pro, or manage demo entries below."
         button={showForm ? "Close Form" : "Create Blog"}
         onButtonClick={() => setShowForm((value) => !value)}
       />
+
+      <AiBlogDrafter />
 
       {showForm && (
         <form onSubmit={handleSubmit} className="mb-6 rounded-[28px] border border-purple-100 bg-white p-6 shadow-sm">

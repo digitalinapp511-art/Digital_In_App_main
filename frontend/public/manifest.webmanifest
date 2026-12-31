@@ -1,7 +1,7 @@
 {
-  "name": "Digital In App — Software Engineering, SaaS & AI Solutions",
+  "name": "Digital In App — IT, SaaS & DIVA AI",
   "short_name": "Digital In App",
-  "description": "Custom web applications, mobile apps, ERP systems, DineX Restaurant POS SaaS, and Divine Bhakti AI super-app.",
+  "description": "Custom websites, Flutter apps, ERP/HRMS, DineX POS, Divine Bhakti AI, DIVA AI Studio & free business tools.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#09090B",
@@ -11,12 +11,19 @@
     {
       "src": "/logo.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }
+  ],
+  "shortcuts": [
+    { "name": "DIVA AI Studio", "url": "/ai", "description": "Chat, Live Builder, Vision & Voice AI" },
+    { "name": "Free SEO & GST Tools", "url": "/tools", "description": "Free SEO checker & GST invoice generator" },
+    { "name": "Team ERP Portal", "url": "/erp-login", "description": "Employee & HR workspace" },
+    { "name": "Support Desk", "url": "/support", "description": "Raise or track support tickets" }
   ]
 }
