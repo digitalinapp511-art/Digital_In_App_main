@@ -1,0 +1,642 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import axios from "axios";
+import {
+  BarChart3,
+  Briefcase,
+  Code2,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  Globe,
+  Menu,
+  Mic,
+  MicOff,
+  Paperclip,
+  PenTool,
+  Plus,
+  Search,
+  Send,
+  Sparkles,
+  Trash2,
+  Volume2,
+  X,
+} from "lucide-react";
+import API from "../api/api";
+
+const STORAGE_KEY = "dia_ai_studio_threads_v1";
+
+const MODES = [
+  { id: "general", label: "All-in-One", icon: Sparkles, desc: "Chat in English, Hindi & Hinglish" },
+  { id: "research", label: "Deep Research", icon: Search, desc: "Live web search with citations" },
+  { id: "builder", label: "Live Builder", icon: Globe, desc: "Build & preview live HTML pages" },
+  { id: "code", label: "Code & Debug", icon: Code2, desc: "React, Flutter, Node, SQL & fixes" },
+  { id: "writer", label: "Writer & Copy", icon: PenTool, desc: "Emails, proposals, blogs & ads" },
+  { id: "seo", label: "SEO & AI GEO", icon: Search, desc: "Titles, schema & ranking plans" },
+  { id: "data", label: "Data Analyst", icon: BarChart3, desc: "Analyze CSV, JSON & documents" },
+  { id: "business", label: "IT Consultant", icon: Briefcase, desc: "Quotes, DineX POS & ERP advice" },
+];
+
+const STARTERS = [
+  { mode: "builder", title: "Build a Cafe Landing Page", prompt: "Build a modern responsive landing page for a specialty cafe in Dehradun with menu cards and WhatsApp booking button." },
+  { mode: "research", title: "AI SEO & GEO Trends", prompt: "Research the top SEO and AI Search (GEO) strategies businesses in India should use in 2026 to rank on Google and ChatGPT." },
+  { mode: "code", title: "Flutter + Firebase Auth", prompt: "Write a clean Flutter login screen with email/password validation and error handling." },
+  { mode: "writer", title: "Client Proposal Email", prompt: "Write a persuasive proposal email in professional English for a restaurant interested in DineX POS software." },
+  { mode: "seo", title: "Dehradun IT Keyword Plan", prompt: "Give me 10 high-intent keywords, meta title, and meta description for an IT & software company in Dehradun." },
+  { mode: "business", title: "Estimate Website + App", prompt: "Give me a ballpark budget, timeline, and recommended tech stack for a website + Flutter app with admin panel." },
+];
+
+function extractHtmlBlock(text = "") {
+  const m = /```html\s*([\s\S]*?)```/i.exec(text);
+  return m ? m[1].trim() : "";
+}
+
+function FormattedMessage({ text = "", onPreviewHtml }) {
+  const parts = String(text).split(/(```[\w-]*\n[\s\S]*?```)/g);
+  const copyText = (s) => navigator.clipboard?.writeText(s).catch(() => {});
+
+  return (
+    <div className="space-y-3 text-sm leading-6">
+      {parts.map((part, idx) => {
+        const codeMatch = /^```([\w-]*)\n([\s\S]*?)```$/.exec(part);
+        if (codeMatch) {
+          const lang = (codeMatch[1] || "text").toLowerCase();
+          const code = codeMatch[2];
+          const isHtml = lang === "html" || code.trim().startsWith("<!doctype") || code.trim().startsWith("<html");
+          return (
+            <div key={idx} className="overflow-hidden rounded-xl border border-white/10 bg-[#09090B]">
+              <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] text-slate-400">
+                <span className="font-mono-tech uppercase">{lang}</span>
+                <div className="flex items-center gap-2">
+                  {isHtml && (
+                    <button
+                      type="button"
+                      onClick={() => onPreviewHtml(code)}
+                      className="inline-flex items-center gap-1 rounded bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-indigo-500"
+                    >
+                      <Eye size={11} /> Live Preview
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => copyText(code)}
+                    className="inline-flex items-center gap-1 rounded bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:bg-white/20"
+                  >
+                    <Copy size={11} /> Copy
+                  </button>
+                </div>
+              </div>
+              <pre className="overflow-x-auto p-3.5 font-mono-tech text-xs leading-5 text-indigo-100">
+                <code>{code}</code>
+              </pre>
+            </div>
+          );
+        }
+
+        // Simple readable line formatting (headings, bullets, bold)
+        const lines = part.split("\n");
+        return (
+          <div key={idx} className="space-y-1.5">
+            {lines.map((line, li) => {
+              const trimmed = line.trim();
+              if (!trimmed) return <div key={li} className="h-1" />;
+              if (trimmed.startsWith("### ")) {
+                return <h3 key={li} className="pt-1 font-display text-base font-bold text-white">{trimmed.slice(4)}</h3>;
+              }
+              if (trimmed.startsWith("## ")) {
+                return <h2 key={li} className="pt-1 font-display text-lg font-extrabold text-white">{trimmed.slice(3)}</h2>;
+              }
+              if (trimmed.startsWith("> ")) {
+                return (
+                  <blockquote key={li} className="rounded-r-lg border-l-2 border-indigo-400 bg-indigo-500/10 px-3 py-1.5 text-xs text-indigo-200">
+                    {trimmed.slice(2).replace(/\*\*/g, "")}
+                  </blockquote>
+                );
+              }
+              const renderInline = (str) =>
+                str.split(/(\*\*[^*]+\*\*)/g).map((seg, si) =>
+                  seg.startsWith("**") && seg.endsWith("**") ? (
+                    <strong key={si} className="font-semibold text-white">{seg.slice(2, -2)}</strong>
+                  ) : (
+                    <span key={si}>{seg}</span>
+                  )
+                );
+              if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+                return (
+                  <div key={li} className="flex gap-2 pl-1">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                    <p>{renderInline(trimmed.slice(2))}</p>
+                  </div>
+                );
+              }
+              return <p key={li} className="whitespace-pre-wrap">{renderInline(line)}</p>;
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function makeThread(mode = "general") {
+  return {
+    id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    title: "New Chat",
+    mode,
+    messages: [],
+    updatedAt: Date.now(),
+  };
+}
+
+function AiStudio() {
+  const [threads, setThreads] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(saved) && saved.length ? saved : [makeThread("general")];
+    } catch {
+      return [makeThread("general")];
+    }
+  });
+  const [activeId, setActiveId] = useState(() => threads[0]?.id);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [aiStatus, setAiStatus] = useState({ configured: null, model: "gemini-3.6-flash" });
+  const [previewHtml, setPreviewHtml] = useState("");
+  const [attachment, setAttachment] = useState(null); // { name, text }
+  const [listening, setListening] = useState(false);
+  const endRef = useRef(null);
+  const fileRef = useRef(null);
+  const recogRef = useRef(null);
+
+  const activeThread = threads.find((t) => t.id === activeId) || threads[0];
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(threads.slice(0, 25)));
+  }, [threads]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [activeThread?.messages?.length, busy]);
+
+  useEffect(() => {
+    if (!API) return;
+    axios
+      .get(`${API}/ai/status`)
+      .then((res) => setAiStatus({ configured: Boolean(res.data?.configured), model: res.data?.model || "gemini-3.6-flash" }))
+      .catch(() => {});
+  }, []);
+
+  const newChat = (mode = activeThread?.mode || "general") => {
+    const t = makeThread(mode);
+    setThreads((prev) => [t, ...prev]);
+    setActiveId(t.id);
+    setAttachment(null);
+    setPreviewHtml("");
+    setSidebarOpen(false);
+  };
+
+  const deleteThread = (id) => {
+    setThreads((prev) => {
+      const next = prev.filter((t) => t.id !== id);
+      const ensured = next.length ? next : [makeThread("general")];
+      if (id === activeId) setActiveId(ensured[0].id);
+      return ensured;
+    });
+  };
+
+  const setMode = (mode) => {
+    setThreads((prev) => prev.map((t) => (t.id === activeThread.id ? { ...t, mode } : t)));
+  };
+
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Attach text/CSV/code files under 2 MB.");
+      return;
+    }
+    try {
+      const text = await file.text();
+      setAttachment({ name: file.name, text: text.slice(0, 30000) });
+      setMode("data");
+    } catch {
+      alert("Could not read file text.");
+    }
+    e.target.value = "";
+  };
+
+  const toggleVoice = () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert("Voice input works best in Chrome / Edge.");
+      return;
+    }
+    if (listening && recogRef.current) {
+      recogRef.current.stop();
+      setListening(false);
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    rec.onresult = (ev) => {
+      const transcript = ev.results?.[0]?.[0]?.transcript || "";
+      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+    };
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    recogRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
+
+  const speakText = (text) => {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const clean = String(text || "").replace(/```[\s\S]*?```/g, "code block omitted").replace(/[#*_`]/g, "");
+    const u = new SpeechSynthesisUtterance(clean.slice(0, 1200));
+    u.lang = "en-IN";
+    window.speechSynthesis.speak(u);
+  };
+
+  const downloadHtml = () => {
+    const blob = new Blob([previewHtml], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "digitalinapp-ai-page.html";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const sendMessage = async (customPrompt = "", forcedMode = "") => {
+    const prompt = (customPrompt || input).trim();
+    if (!prompt && !attachment) return;
+    if (busy) return;
+
+    const useMode = forcedMode || activeThread.mode || "general";
+    const userMsg = {
+      role: "user",
+      text: prompt || `Analyze attached file: ${attachment?.name}`,
+      attachmentName: attachment?.name || "",
+    };
+
+    const historyPayload = (activeThread.messages || []).slice(-10).map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === activeThread.id
+          ? {
+              ...t,
+              mode: useMode,
+              title: t.messages.length === 0 ? userMsg.text.slice(0, 42) : t.title,
+              messages: [...t.messages, userMsg],
+              updatedAt: Date.now(),
+            }
+          : t
+      )
+    );
+    setInput("");
+    const sentAtt = attachment;
+    setAttachment(null);
+    setBusy(true);
+
+    try {
+      const res = await axios.post(`${API}/ai/chat`, {
+        message: userMsg.text,
+        mode: useMode,
+        history: historyPayload,
+        attachmentName: sentAtt?.name || "",
+        attachmentText: sentAtt?.text || "",
+      });
+      const replyText = res.data?.reply || "No response received.";
+      const botMsg = {
+        role: "assistant",
+        text: replyText,
+        sources: res.data?.sources || [],
+        model: res.data?.model || "",
+      };
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === activeThread.id
+            ? { ...t, messages: [...t.messages, botMsg], updatedAt: Date.now() }
+            : t
+        )
+      );
+      const html = extractHtmlBlock(replyText);
+      if (html && (useMode === "builder" || html.toLowerCase().includes("<!doctype"))) {
+        setPreviewHtml(html);
+      }
+    } catch (err) {
+      const errText = err?.response?.data?.message || "Unable to connect to AI Studio right now.";
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === activeThread.id
+            ? { ...t, messages: [...t.messages, { role: "assistant", text: `⚠️ ${errText}` }] }
+            : t
+        )
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const currentModeObj = MODES.find((m) => m.id === activeThread?.mode) || MODES[0];
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-[#09090B] text-slate-100">
+      {/* MOBILE BACKDROP */}
+      {sidebarOpen && (
+        <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" />
+      )}
+
+      {/* LEFT SIDEBAR */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-white/10 bg-[#0D0D10] transition-transform lg:static lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-white/10 p-4">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+              <Sparkles size={16} />
+            </span>
+            <div>
+              <p className="font-display text-sm font-extrabold">DigitalInApp AI</p>
+              <p className="font-mono-tech text-[10px] text-indigo-300">All-in-One Studio</p>
+            </div>
+          </div>
+          <button type="button" onClick={() => setSidebarOpen(false)} className="text-slate-400 lg:hidden">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="p-3">
+          <button
+            type="button"
+            onClick={() => newChat()}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-2.5 text-xs font-bold text-slate-950 transition hover:bg-indigo-100"
+          >
+            <Plus size={15} /> New Chat
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-3 pb-3">
+          <p className="px-2 pb-1.5 font-mono-tech text-[10px] uppercase tracking-wider text-slate-500">
+            History
+          </p>
+          <div className="space-y-1">
+            {threads.map((t) => (
+              <div
+                key={t.id}
+                onClick={() => { setActiveId(t.id); setSidebarOpen(false); }}
+                className={`group flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs transition ${
+                  t.id === activeThread.id
+                    ? "bg-indigo-600/20 text-indigo-200"
+                    : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
+                }`}
+              >
+                <span className="truncate">{t.title}</span>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); deleteThread(t.id); }}
+                  className="hidden text-slate-500 hover:text-rose-400 group-hover:block"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="border-t border-white/10 p-3 text-xs">
+          <div className="mb-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px]">
+            <span className={aiStatus.configured ? "text-emerald-400" : "text-amber-300"}>
+              ● {aiStatus.configured ? `Live ${aiStatus.model}` : "Smart Fallback Mode"}
+            </span>
+          </div>
+          <Link
+            to="/"
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-white/10 py-2 text-slate-300 hover:bg-white/[0.06] hover:text-white"
+          >
+            ← Back to Website
+          </Link>
+        </div>
+      </aside>
+
+      {/* MAIN CHAT AREA */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* TOP BAR */}
+        <header className="flex h-14 items-center justify-between border-b border-white/10 px-4">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setSidebarOpen(true)} className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 lg:hidden">
+              <Menu size={18} />
+            </button>
+            <div>
+              <p className="font-display text-sm font-bold text-white">{currentModeObj.label}</p>
+              <p className="hidden text-[11px] text-slate-400 sm:block">{currentModeObj.desc}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {previewHtml && (
+              <button
+                type="button"
+                onClick={() => setPreviewHtml("")}
+                className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+              >
+                Hide Preview
+              </button>
+            )}
+            <Link
+              to="/calculator"
+              className="hidden rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200 sm:inline-block"
+            >
+              Cost Estimator
+            </Link>
+          </div>
+        </header>
+
+        {/* MODE CHIPS */}
+        <div className="flex gap-1.5 overflow-x-auto border-b border-white/10 px-4 py-2.5">
+          {MODES.map((m) => {
+            const Icon = m.icon;
+            const active = activeThread.mode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMode(m.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  active ? "bg-indigo-600 text-white" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.12]"
+                }`}
+              >
+                <Icon size={12} /> {m.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* MESSAGES */}
+        <div className="flex-1 overflow-y-auto px-4 py-6">
+          <div className="mx-auto max-w-3xl space-y-6">
+            {activeThread.messages.length === 0 ? (
+              <div className="py-10 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600/20 text-indigo-300">
+                  <Sparkles size={28} />
+                </div>
+                <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white">
+                  What can I build or research for you?
+                </h1>
+                <p className="mx-auto mt-2 max-w-lg text-sm text-slate-400">
+                  All-in-one AI Studio for Deep Research, Live Webpage Building, Coding, SEO Strategy, Document Analysis &amp; Business Consulting.
+                </p>
+                <div className="mt-8 grid gap-3 text-left sm:grid-cols-2 lg:grid-cols-3">
+                  {STARTERS.map((st) => (
+                    <button
+                      key={st.title}
+                      type="button"
+                      onClick={() => sendMessage(st.prompt, st.mode)}
+                      className="rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-indigo-400/50 hover:bg-white/[0.07]"
+                    >
+                      <p className="font-mono-tech text-[10px] uppercase text-indigo-300">{st.mode}</p>
+                      <p className="mt-1 font-display text-sm font-bold text-white">{st.title}</p>
+                      <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">{st.prompt}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              activeThread.messages.map((m, idx) => (
+                <div key={idx} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className={`max-w-[92%] rounded-2xl px-4 py-3 ${
+                      m.role === "user"
+                        ? "bg-indigo-600 text-white"
+                        : "w-full border border-white/10 bg-white/[0.04] text-slate-200"
+                    }`}
+                  >
+                    {m.role === "user" ? (
+                      <>
+                        {m.attachmentName && (
+                          <p className="mb-1 text-[10px] font-semibold text-indigo-200">📎 {m.attachmentName}</p>
+                        )}
+                        <p className="whitespace-pre-wrap text-sm">{m.text}</p>
+                      </>
+                    ) : (
+                      <>
+                        <FormattedMessage text={m.text} onPreviewHtml={(html) => setPreviewHtml(html)} />
+                        {(m.sources || []).length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-white/10 pt-2.5">
+                            {m.sources.map((s, si) => (
+                              <a
+                                key={si}
+                                href={s.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] text-indigo-200 hover:bg-indigo-600 hover:text-white"
+                              >
+                                <ExternalLink size={10} /> <span className="max-w-[160px] truncate">{s.title}</span>
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                        <div className="mt-2.5 flex items-center gap-3 text-[11px] text-slate-500">
+                          <button type="button" onClick={() => navigator.clipboard?.writeText(m.text)} className="inline-flex items-center gap-1 hover:text-white">
+                            <Copy size={11} /> Copy
+                          </button>
+                          <button type="button" onClick={() => speakText(m.text)} className="inline-flex items-center gap-1 hover:text-white">
+                            <Volume2 size={12} /> Read Aloud
+                          </button>
+                          {m.model && <span className="ml-auto font-mono-tech text-[10px]">{m.model}</span>}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+            {busy && (
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs text-indigo-300">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-indigo-400" />
+                Thinking with {currentModeObj.label}...
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+        </div>
+
+        {/* COMPOSER */}
+        <div className="border-t border-white/10 bg-[#0D0D10] p-4">
+          <div className="mx-auto max-w-3xl">
+            {attachment && (
+              <div className="mb-2 inline-flex items-center gap-2 rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs text-indigo-200">
+                <Paperclip size={12} /> {attachment.name}
+                <button type="button" onClick={() => setAttachment(null)}><X size={12} /></button>
+              </div>
+            )}
+            <div className="flex items-end gap-2 rounded-2xl border border-white/15 bg-black/50 p-2 focus-within:border-indigo-500">
+              <input ref={fileRef} type="file" accept=".txt,.csv,.md,.json,.js,.jsx,.html,.css,.py" onChange={handleFile} className="hidden" />
+              <button type="button" onClick={() => fileRef.current?.click()} title="Attach text/CSV/code file" className="rounded-xl p-2.5 text-slate-400 hover:bg-white/10 hover:text-white">
+                <Paperclip size={17} />
+              </button>
+              <button type="button" onClick={toggleVoice} title="Voice input" className={`rounded-xl p-2.5 transition ${listening ? "bg-rose-600 text-white" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}>
+                {listening ? <MicOff size={17} /> : <Mic size={17} />}
+              </button>
+              <textarea
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                  }
+                }}
+                placeholder={`Ask ${currentModeObj.label} anything (English, Hindi, Hinglish)...`}
+                className="max-h-36 flex-1 resize-none bg-transparent py-2.5 text-sm text-white outline-none placeholder:text-slate-500"
+              />
+              <button
+                type="button"
+                disabled={busy || (!input.trim() && !attachment)}
+                onClick={() => sendMessage()}
+                className="rounded-xl bg-indigo-600 p-2.5 text-white transition hover:bg-indigo-500 disabled:opacity-40"
+              >
+                <Send size={17} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* LIVE ARTIFACT PREVIEW PANEL */}
+      {previewHtml && (
+        <div className="hidden w-[44%] max-w-2xl flex-col border-l border-white/10 bg-white lg:flex">
+          <div className="flex h-14 items-center justify-between border-b border-slate-200 bg-slate-50 px-4 text-slate-900">
+            <span className="font-display text-xs font-bold">Live Webpage Preview</span>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={downloadHtml} className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-2.5 py-1.5 text-[11px] font-semibold text-white">
+                <Download size={12} /> Download HTML
+              </button>
+              <button type="button" onClick={() => setPreviewHtml("")} className="rounded p-1 text-slate-500 hover:bg-slate-200">
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+          <iframe
+            title="AI Live Webpage Preview"
+            srcDoc={previewHtml}
+            sandbox="allow-scripts"
+            className="flex-1 bg-white"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default AiStudio;

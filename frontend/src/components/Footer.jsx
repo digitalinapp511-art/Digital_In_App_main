@@ -55,6 +55,7 @@ function Footer() {
     ["Support Desk", "/support"],
     ["Client Portal", "/portal"],
     ["Cost Estimator", "/calculator"],
+    ["AI Studio", "/ai"],
     ["Careers", "/careers"],
     ["Contact", "/contact"],
   ];

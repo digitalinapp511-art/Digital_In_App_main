@@ -48,6 +48,7 @@ const ROUTES = [
   { path: "/support", changefreq: "monthly", priority: "0.6" },
   { path: "/careers", changefreq: "weekly", priority: "0.75" },
   { path: "/calculator", changefreq: "monthly", priority: "0.85" },
+  { path: "/ai", changefreq: "weekly", priority: "0.9" },
   { path: "/website-development-dehradun", changefreq: "monthly", priority: "0.9" },
   { path: "/flutter-app-development-india", changefreq: "monthly", priority: "0.9" },
   { path: "/erp-software-uttarakhand", changefreq: "monthly", priority: "0.9" },

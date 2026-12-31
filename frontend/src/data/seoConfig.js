@@ -461,6 +461,20 @@ export const ROUTE_SEO = {
       ]),
     ],
   },
+  "/ai": {
+    title: "DigitalInApp AI Studio — Chat, Deep Research, Code & Live Builder",
+    description:
+      "All-in-one AI assistant workspace for live web research with citations, webpage building with live preview, coding, copywriting, SEO strategy, and document analysis.",
+    keywords:
+      "DigitalInApp AI, AI assistant India, AI webpage builder, AI coding assistant, AI research tool, Gemini AI studio Dehradun",
+    canonicalPath: "/ai",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "AI Studio", path: "/ai" },
+      ]),
+    ],
+  },
   "/website-development-dehradun": {
     title: "Best Website Development Company in Dehradun | Digital In App",
     description:
