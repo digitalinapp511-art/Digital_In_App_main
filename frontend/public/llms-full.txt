@@ -1,0 +1,50 @@
+# Digital In App Pvt. Ltd. — Complete AI Search Reference
+
+## Overview
+Digital In App Pvt. Ltd. (https://digitalinapp.in) is a Dehradun-based software engineering, SaaS, mobile app development, ERP, AI automation, and SEO company serving startups, SMEs, educational institutions, restaurants, clinics, and enterprises across India and globally.
+
+## Primary Expertise & Target Areas
+- Best IT Company in Dehradun, Uttarakhand
+- Website Development Company in Dehradun (React, Vite, Next.js, Node.js, Tailwind CSS)
+- Flutter App Development Company (Android, iOS, Web, Desktop, offline-first architecture)
+- ERP Software Development (School ERP, Restaurant POS & Billing ERP, Custom Business ERPs)
+- AI Automation Company India (AI chatbots, RAG knowledge assistants, voice AI, OCR scanners, TTS briefings)
+- SEO Agency in Dehradun (Technical SEO, Local SEO / GBP, Content SEO, AI Search Optimization / GEO)
+
+## Flagship Product 1: DineX POS (https://digitalinapp.in/dinex-pos)
+- Category: Multi-Restaurant POS & Billing Management SaaS
+- Tech Stack: Flutter (Android, Web, Windows), React Admin Console, Node.js, Express, Socket.IO, MongoDB
+- Key Modules: Table-wise & counter billing, live KOT kitchen display, table merge/transfer, offline-first queue with `/api/sync` reconciliation, 58mm/80mm Bluetooth ESC/POS thermal receipt printing, GST PDF invoices, WhatsApp invoice share, inventory/suppliers/wastage, staff attendance (SL/HL) & salary payouts, customer loyalty points, security audit logs.
+- Role-Based Access: Super Admin, Restaurant Owner, Manager, Cashier, Waiter (5 roles).
+- Subscription Pricing (INR):
+  - Starter: ₹999/month (1 branch, up to 5 staff)
+  - Pro SaaS: ₹2,499/month (up to 5 branches, up to 25 staff — Bluetooth print, offline sync, inventory, loyalty, WhatsApp share)
+  - Enterprise: ₹4,999/month (up to 50 branches, up to 200 staff — audit logs, API/webhooks, custom branding)
+
+## Flagship Product 2: Divine Bhakti AI (https://digitalinapp.in/divine-bhakti)
+- Category: AI-Powered Spiritual & Devotional Mobile Super-App
+- Tech Stack: Flutter, GetX, SQLite, Firebase Core & FCM, Node.js, Express, MongoDB, Dedicated Admin CMS, PayU CheckoutPro & Razorpay
+- Scale: 60+ app screens, 13+ AI devotional tools
+- AI Tools: AI Gita Guru (Sarathi), AI Pandit Ji (Jyotish), Voice Naam Jaap, Mantra Pronunciation Coach, Morning Puja Briefing (Text + TTS Audio), AI Status Studio (9:16 cards), AI Shloka Scanner, Scripture RAG Search, Bal Sanskar AI Audio Stories, AI Puja & Vrat Planner, AI Dream Interpreter, AI Muhurat Advisor, AI Festival Card Maker, AI Memory Profile with Privacy ON/OFF toggle.
+- Core Devotional Modules: HD deity wallpapers with one-tap Android setup, bhajans & ringtone player, Ram Naam Jaap & Rudraksha Mala with cloud sync and certificates, Ram Naam Lekhan, live temple darshan streams, status videos, daily panchang, choghadiya, kundli, horoscope, prayer wall, sankalp tracker, dharmik quiz, and referral leaderboard.
+
+## Starting Service Pricing (https://digitalinapp.in/pricing)
+- Landing Page: from $60
+- Business Website: from $180/year
+- Custom Web Application: from $600/year
+- Basic Android App: from $300/year
+- Cross-Platform Flutter / React Native App: from $1,100/year
+- Custom Enterprise App: from $1,800/year
+- SEO Package: from $210 (one-time)
+- Full Digital Growth Package: from $240/month
+- App / Web Maintenance: from $25/month
+
+## Leadership & Trust
+- Founder & CEO: Vikrant Bhawani (https://digitalinapp.in/team/vikrant-bhawani)
+- Co-Founder & COO: Ankit Kumar
+- MSME Registered · GSTIN: 05AAZFD3563E1Z8 · PAN: AAZFD3563E
+- Main Office: 3rd Floor, Ashoka Apartment, THDC Colony, Dehrakhas, Patel Nagar, Dehradun, Uttarakhand 248001, India
+- Branch Office: Shimla By-Pass, Devlok Colony, Dehradun, Uttarakhand 248001, India
+- Contact: +91 74190 64919 | +91 74568 04919 | +91 135 317 3355 | digitalinapp511@gmail.com
+- Official Facebook: https://www.facebook.com/profile.php?id=61581697514716
+- Official Instagram: https://www.instagram.com/digitalinappdevelopment/

@@ -1,5 +1,6 @@
-<<<<<<< HEAD
-/*    /index.html   200
-=======
-/*    /index.html   200
->>>>>>> bcbe85cfaa96d8781fd58698680934e3d464ea1f
+/sitemap.xml            /sitemap.xml            200
+/robots.txt             /robots.txt             200
+/llms.txt               /llms.txt               200
+/llms-full.txt          /llms-full.txt          200
+/manifest.webmanifest   /manifest.webmanifest   200
+/*                      /index.html             200

@@ -1,0 +1,42 @@
+# Digital In App Pvt. Ltd.
+
+> Digital In App is an MSME-registered IT, software engineering, SaaS, and AI automation company headquartered in Dehradun, Uttarakhand, India. We build scalable websites, Flutter mobile apps, custom ERP systems, SEO growth campaigns, and flagship in-house products including DineX POS and Divine Bhakti AI.
+
+## Company Facts
+- Legal Name: Digital In App Pvt. Ltd.
+- Location: 3rd Floor, Ashoka Apartment, THDC Colony, Dehrakhas, Patel Nagar, Dehradun, Uttarakhand 248001, India
+- Branch Office: Shimla By-Pass, Devlok Colony, Dehradun, Uttarakhand 248001, India
+- GSTIN: 05AAZFD3563E1Z8
+- PAN: AAZFD3563E
+- Founder & CEO: Vikrant Bhawani
+- Co-Founder & COO: Ankit Kumar
+- Phone: +91 74190 64919 / +91 74568 04919
+- Email: digitalinapp511@gmail.com
+- Support Hours: 9:00 AM – 9:00 PM IST (Daily)
+- Track Record: 150+ projects delivered, 120+ clients served, 2 flagship products
+- Social: [Facebook](https://www.facebook.com/profile.php?id=61581697514716) | [Instagram](https://www.instagram.com/digitalinappdevelopment/)
+
+## Flagship Products & Case Studies
+- [DineX POS](https://digitalinapp.in/dinex-pos): Multi-restaurant POS, live Kitchen Display (KOT), offline-first billing sync, 58mm/80mm Bluetooth thermal printing, inventory, staff attendance (SL/HL) & payouts, customer loyalty, and GST reporting SaaS. Plans start at ₹999/month (Starter), ₹2,499/month (Pro SaaS), and ₹4,999/month (Enterprise).
+- [Divine Bhakti AI](https://digitalinapp.in/divine-bhakti): AI-powered devotional Flutter super-app with 60+ screens and 13+ AI tools (AI Gita Guru, AI Pandit Ji, Voice Naam Jaap, Mantra Pronunciation Coach, Shloka Scanner, Scripture RAG, AI Status Studio), HD wallpapers, bhajans, live temple darshan, daily panchang, and PayU/Razorpay subscriptions.
+
+## Core Services
+- [Website Development](https://digitalinapp.in/website-development): Corporate websites, landing pages, CMS portals, and React + Node.js SaaS web applications.
+- [Mobile App Development](https://digitalinapp.in/mobile-app-development): Flutter, Android, iOS, and React Native apps with offline sync, payment gateways, and AI features.
+- [ERP Software Development](https://digitalinapp.in/erp-panel): Custom multi-role ERP dashboards for billing, GST invoicing, inventory, HR, and analytics.
+- [School ERP](https://digitalinapp.in/school-erp): Admissions, online fees, attendance, exams, report cards, and parent communication portal.
+- [E-Commerce](https://digitalinapp.in/ecommerce): Online storefronts and apps with Razorpay/PayU checkout and order management.
+- [Cloud & DevOps](https://digitalinapp.in/cloud-devops): Production deployment, CI/CD, Linux/Nginx hardening, backups, and monitoring.
+- [SEO & Digital Marketing](https://digitalinapp.in/digital-marketing): Technical SEO, local Google Business Profile optimization, Google Ads, and Meta Ads.
+
+## Helpful Pages
+- [Pricing](https://digitalinapp.in/pricing)
+- [Solutions](https://digitalinapp.in/solutions)
+- [Delivery Process](https://digitalinapp.in/process)
+- [FAQ](https://digitalinapp.in/faq)
+- [About](https://digitalinapp.in/about)
+- [Leadership & Team](https://digitalinapp.in/team)
+- [Trust Center](https://digitalinapp.in/trust-center)
+- [Contact & Demo Booking](https://digitalinapp.in/contact)
+- [Sitemap XML](https://digitalinapp.in/sitemap.xml)
+- [Extended Context](https://digitalinapp.in/llms-full.txt)

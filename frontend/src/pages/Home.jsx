@@ -9,6 +9,7 @@ const ProcessStrip = lazy(() => import("../components/home/ProcessStrip"));
 const About = lazy(() => import("../components/home/About"));
 const Testimonials = lazy(() => import("../components/home/Testimonials"));
 const OurTeam = lazy(() => import("../components/home/OurTeam"));
+const HomeFaq = lazy(() => import("../components/home/HomeFaq"));
 const Contact = lazy(() => import("../components/home/Contact"));
 const AIChatbot = lazy(() => import("../components/home/AIChatbot"));
 
@@ -47,6 +48,10 @@ function Home() {
 
       <SectionLoader>
         <OurTeam />
+      </SectionLoader>
+
+      <SectionLoader>
+        <HomeFaq />
       </SectionLoader>
 
       <SectionLoader>

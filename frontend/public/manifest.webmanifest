@@ -1,0 +1,22 @@
+{
+  "name": "Digital In App — Software Engineering, SaaS & AI Solutions",
+  "short_name": "Digital In App",
+  "description": "Custom web applications, mobile apps, ERP systems, DineX Restaurant POS SaaS, and Divine Bhakti AI super-app.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

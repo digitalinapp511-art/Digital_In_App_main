@@ -1,0 +1,477 @@
+import { faqs } from "./siteData";
+
+export const SITE_URL = (import.meta.env?.VITE_SITE_URL || "https://digitalinapp.in").replace(/\/+$/, "");
+export const SITE_NAME = "Digital In App";
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/logo.png`;
+
+const FOUNDER_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "@id": `${SITE_URL}/team/vikrant-bhawani#person`,
+  name: "Vikrant Bhawani",
+  jobTitle: "Founder & CEO",
+  url: `${SITE_URL}/team/vikrant-bhawani`,
+  worksFor: { "@id": `${SITE_URL}/#organization` },
+  sameAs: ["https://www.linkedin.com/in/vikrant-bhawani-saini-415980175/"],
+  knowsAbout: [
+    "Software Engineering",
+    "SaaS Architecture",
+    "Flutter App Development",
+    "ERP Systems",
+    "AI Automation",
+  ],
+};
+
+const ORGANIZATION_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": `${SITE_URL}/#organization`,
+  name: "Digital In App Pvt. Ltd.",
+  alternateName: "DigitalInApp",
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo.png`,
+  description:
+    "Best IT company in Dehradun building custom websites, Flutter mobile apps, ERP software, AI automation platforms, DineX POS SaaS, and Divine Bhakti AI super-app.",
+  taxID: "05AAZFD3563E1Z8",
+  founder: { "@id": `${SITE_URL}/team/vikrant-bhawani#person` },
+  contactPoint: {
+    "@type": "ContactPoint",
+    telephone: "+91-7419064919",
+    email: "digitalinapp511@gmail.com",
+    contactType: "sales",
+    areaServed: ["IN", "Global"],
+    availableLanguage: ["English", "Hindi"],
+  },
+  knowsAbout: [
+    "Website Development Company in Dehradun",
+    "Flutter App Development Company",
+    "ERP Software Development",
+    "AI Automation Company India",
+    "SEO Agency in Dehradun",
+    "Restaurant POS Software",
+  ],
+  sameAs: [
+    "https://www.facebook.com/profile.php?id=61581697514716",
+    "https://www.instagram.com/digitalinappdevelopment/",
+  ],
+};
+
+const LOCAL_BUSINESS_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "@id": `${SITE_URL}/#localbusiness`,
+  name: "Digital In App Pvt. Ltd.",
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo.png`,
+  image: `${SITE_URL}/logo.png`,
+  telephone: "+91-7419064919",
+  email: "digitalinapp511@gmail.com",
+  priceRange: "₹₹",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "3rd Floor, Ashoka Apartment, THDC Colony, Dehrakhas, Patel Nagar",
+    addressLocality: "Dehradun",
+    addressRegion: "Uttarakhand",
+    postalCode: "248001",
+    addressCountry: "IN",
+  },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: 30.2896,
+    longitude: 78.0098,
+  },
+  areaServed: [
+    { "@type": "City", name: "Dehradun" },
+    { "@type": "State", name: "Uttarakhand" },
+    { "@type": "Country", name: "India" },
+  ],
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      opens: "09:00",
+      closes: "21:00",
+    },
+  ],
+  parentOrganization: { "@id": `${SITE_URL}/#organization` },
+  sameAs: [
+    "https://www.facebook.com/profile.php?id=61581697514716",
+    "https://www.instagram.com/digitalinappdevelopment/",
+  ],
+};
+
+const FAQ_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a,
+    },
+  })),
+};
+
+const WEBSITE_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${SITE_URL}/#website`,
+  name: SITE_NAME,
+  url: SITE_URL,
+  publisher: { "@id": `${SITE_URL}/#organization` },
+};
+
+const buildBreadcrumb = (items) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: items.map((item, idx) => ({
+    "@type": "ListItem",
+    position: idx + 1,
+    name: item.name,
+    item: `${SITE_URL}${item.path}`,
+  })),
+});
+
+export const DEFAULT_SEO = {
+  title: "Digital In App — Best IT Company in Dehradun | SaaS, Apps & AI",
+  description:
+    "Digital In App is a top website development, Flutter app development, ERP software, AI automation, and SEO agency in Dehradun, India — creators of DineX POS and Divine Bhakti AI.",
+  keywords:
+    "Best IT Company in Dehradun, Website Development Company in Dehradun, Flutter App Development Company, ERP Software Development, AI Automation Company India, SEO Agency in Dehradun, DineX POS, Divine Bhakti App",
+  image: DEFAULT_OG_IMAGE,
+  type: "website",
+  robots: "index, follow",
+  schemas: [ORGANIZATION_SCHEMA, LOCAL_BUSINESS_SCHEMA, WEBSITE_SCHEMA],
+};
+
+export const ROUTE_SEO = {
+  "/": {
+    ...DEFAULT_SEO,
+    canonicalPath: "/",
+    schemas: [ORGANIZATION_SCHEMA, LOCAL_BUSINESS_SCHEMA, WEBSITE_SCHEMA, FAQ_SCHEMA],
+  },
+  "/dinex-pos": {
+    title: "DineX POS — Restaurant POS, KOT & GST Billing SaaS | Digital In App",
+    description:
+      "Multi-restaurant POS & billing SaaS with table-wise & counter billing, live Kitchen Display (KOT), offline sync, 58/80mm Bluetooth thermal printing, inventory & GST reports. Plans from ₹999/month.",
+    keywords:
+      "DineX POS, restaurant POS software India, restaurant billing app, KOT kitchen display, Bluetooth thermal printer POS, offline restaurant POS, multi-branch restaurant SaaS, GST restaurant invoice",
+    canonicalPath: "/dinex-pos",
+    image: `${SITE_URL}/images/dinex-pos-og.png`,
+    type: "product",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "DineX POS",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Android, Web, Windows",
+        description:
+          "Multi-restaurant POS & billing SaaS with table-wise and counter billing, live KOT display, offline sync, 58mm/80mm Bluetooth thermal printing, inventory, staff attendance, and GST reports.",
+        image: `${SITE_URL}/images/dinex-pos-og.png`,
+        url: `${SITE_URL}/dinex-pos`,
+        author: { "@id": `${SITE_URL}/#organization` },
+        offers: [
+          {
+            "@type": "Offer",
+            name: "Starter Plan",
+            price: "999",
+            priceCurrency: "INR",
+            availability: "https://schema.org/InStock",
+          },
+          {
+            "@type": "Offer",
+            name: "Pro SaaS Plan",
+            price: "2499",
+            priceCurrency: "INR",
+            availability: "https://schema.org/InStock",
+          },
+          {
+            "@type": "Offer",
+            name: "Enterprise Plan",
+            price: "4999",
+            priceCurrency: "INR",
+            availability: "https://schema.org/InStock",
+          },
+        ],
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "DineX POS", path: "/dinex-pos" },
+      ]),
+    ],
+  },
+  "/restaurant-pos": {
+    title: "DineX POS — Restaurant POS, KOT & GST Billing SaaS | Digital In App",
+    description:
+      "Multi-restaurant POS & billing SaaS with table-wise & counter billing, live KOT, offline sync, thermal printing & GST reports.",
+    canonicalPath: "/dinex-pos",
+    image: `${SITE_URL}/images/dinex-pos-og.png`,
+    type: "product",
+  },
+  "/divine-bhakti": {
+    title: "Divine Bhakti — AI Devotional App, Jaap, Bhajans & Live Darshan | Digital In App",
+    description:
+      "AI-powered devotional Flutter super-app with 60+ screens and 13+ AI tools: AI Gita Guru, AI Pandit Ji, Voice Naam Jaap, Shloka Scanner, HD wallpapers, bhajans, live temple darshan & daily panchang.",
+    keywords:
+      "Divine Bhakti app, AI bhakti app, Ram Naam Jaap counter, voice naam jaap, AI Gita Guru, AI Pandit Ji, Hindu panchang app, live temple darshan, HD God wallpapers, devotional ringtones, digital rudraksha mala",
+    canonicalPath: "/divine-bhakti",
+    image: `${SITE_URL}/images/divine-bhakti-og.png`,
+    type: "product",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "MobileApplication",
+        name: "Divine Bhakti",
+        applicationCategory: "LifestyleApplication",
+        operatingSystem: "Android, iOS",
+        description:
+          "AI-powered devotional super-app featuring AI Gita Guru, AI Pandit Ji, Voice Naam Jaap, Shloka Scanner, HD deity wallpapers, bhajans, live temple darshan, daily panchang, and scripture library.",
+        image: `${SITE_URL}/images/divine-bhakti-og.png`,
+        url: `${SITE_URL}/divine-bhakti`,
+        author: { "@id": `${SITE_URL}/#organization` },
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "INR",
+        },
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Divine Bhakti", path: "/divine-bhakti" },
+      ]),
+    ],
+  },
+  "/services": {
+    title: "Software Engineering, App & ERP Services | Digital In App",
+    description:
+      "Explore web development, Flutter mobile apps, custom ERP panels, school ERP, e-commerce, cloud DevOps, and digital marketing services.",
+    canonicalPath: "/services",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+      ]),
+    ],
+  },
+  "/website-development": {
+    title: "Website Development Company in Dehradun | Digital In App",
+    description:
+      "Leading website development company in Dehradun building fast, SEO-ready corporate sites, landing pages, CMS portals, and React + Node.js SaaS web applications.",
+    keywords: "Website Development Company in Dehradun, web design Dehradun, React SaaS development India",
+    canonicalPath: "/website-development",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "Website & SaaS Development",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: "IN",
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "Website Development", path: "/website-development" },
+      ]),
+    ],
+  },
+  "/mobile-app-development": {
+    title: "Flutter App Development Company in India | Digital In App",
+    description:
+      "Top Flutter app development company building production Android, iOS, and cross-platform apps with offline sync, PayU/Razorpay, AI tools, and admin panels.",
+    keywords: "Flutter App Development Company, mobile app development Dehradun, Android iOS app development India",
+    canonicalPath: "/mobile-app-development",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "Mobile App Development",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: "IN",
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "Mobile App Development", path: "/mobile-app-development" },
+      ]),
+    ],
+  },
+  "/erp-panel": {
+    title: "ERP Software Development Company in India | Digital In App",
+    description:
+      "Custom ERP software development for billing, GST invoicing, inventory, staff attendance, payouts, and multi-branch operations.",
+    keywords: "ERP Software Development, custom ERP Dehradun, business automation dashboard India",
+    canonicalPath: "/erp-panel",
+  },
+  "/school-erp": {
+    title: "School ERP Software & Parent Mobile App | Digital In App",
+    description:
+      "Complete school & institute ERP for admissions, online fees, attendance, exams, report cards, certificates, and parent communication.",
+    canonicalPath: "/school-erp",
+  },
+  "/ecommerce": {
+    title: "E-Commerce Website & App Development | Digital In App",
+    description:
+      "High-converting e-commerce storefronts and mobile apps with Razorpay/PayU payments, inventory sync, GST invoices, and order tracking.",
+    canonicalPath: "/ecommerce",
+  },
+  "/cloud-devops": {
+    title: "Cloud Deployment, CI/CD & DevOps Services | Digital In App",
+    description:
+      "Production cloud hosting, GitHub Actions CI/CD, Linux/Nginx hardening, automated backups, monitoring, and performance optimization.",
+    canonicalPath: "/cloud-devops",
+  },
+  "/digital-marketing": {
+    title: "SEO Agency in Dehradun & Digital Marketing | Digital In App",
+    description:
+      "Results-driven SEO agency in Dehradun offering Technical SEO, Local Google Business Profile SEO, AI Search Optimization (GEO), Google Ads, and Meta Ads.",
+    keywords: "SEO Agency in Dehradun, AI SEO India, Local SEO Dehradun, digital marketing Dehradun",
+    canonicalPath: "/digital-marketing",
+  },
+  "/solutions": {
+    title: "Industry Software Solutions & Flagship Products | Digital In App",
+    description:
+      "Proven software platforms for restaurants, devotional media, schools, clinics, retail inventory, and SaaS startups.",
+    canonicalPath: "/solutions",
+  },
+  "/pricing": {
+    title: "Pricing — Websites, Mobile Apps, ERP & DineX POS | Digital In App",
+    description:
+      "Transparent starting plans for websites, Flutter mobile apps, custom web applications, digital marketing, and DineX POS SaaS.",
+    canonicalPath: "/pricing",
+  },
+  "/process": {
+    title: "Our Software Delivery Process | Digital In App",
+    description:
+      "Four-stage engineering workflow: Discovery & Scope, UI/UX & Architecture, Sprint Engineering, and Launch & Scale.",
+    canonicalPath: "/process",
+  },
+  "/about": {
+    title: "About Digital In App — Dehradun Software Engineering Studio",
+    description:
+      "Learn about Digital In App Pvt. Ltd., our mission, engineering standards, 150+ delivered projects, and flagship SaaS & AI products.",
+    canonicalPath: "/about",
+  },
+  "/team": {
+    title: "Leadership & Engineering Team | Digital In App",
+    description:
+      "Meet the founders, engineers, designers, and operations specialists behind Digital In App.",
+    canonicalPath: "/team",
+  },
+  "/team/vikrant-bhawani": {
+    title: "Vikrant Bhawani — Founder & CEO | Digital In App",
+    description:
+      "Profile of Vikrant Bhawani, Founder & CEO at Digital In App Pvt. Ltd. — leading SaaS, Flutter, ERP, and AI product delivery.",
+    canonicalPath: "/team/vikrant-bhawani",
+    schemas: [
+      FOUNDER_SCHEMA,
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Team", path: "/team" },
+        { name: "Vikrant Bhawani", path: "/team/vikrant-bhawani" },
+      ]),
+    ],
+  },
+  "/gallery": {
+    title: "Company Gallery & Culture | Digital In App",
+    description: "Moments from our Dehradun office, team events, and grand opening.",
+    canonicalPath: "/gallery",
+  },
+  "/blog": {
+    title: "Engineering Blog — AI, SaaS, ERP & App Insights | Digital In App",
+    description:
+      "Practical insights on AI automation, ERP software, SaaS architecture, Flutter apps, and digital growth.",
+    canonicalPath: "/blog",
+  },
+  "/faq": {
+    title: "Frequently Asked Questions | Digital In App",
+    description:
+      "Answers about our IT company in Dehradun, website & Flutter app development, ERP software, AI automation, SEO services, DineX POS pricing, and support.",
+    canonicalPath: "/faq",
+    schemas: [FAQ_SCHEMA],
+  },
+  "/contact": {
+    title: "Contact Digital In App — Book a Call or Request Demo",
+    description:
+      "Contact Digital In App for custom software projects, DineX POS demos, or Divine Bhakti App inquiries. Call +91 74190 64919.",
+    canonicalPath: "/contact",
+  },
+  "/trust-center": {
+    title: "Trust Center — Security, Privacy & Compliance | Digital In App",
+    description:
+      "Corporate registration, GSTIN, security overview, privacy policy, terms, and support hours at Digital In App.",
+    canonicalPath: "/trust-center",
+  },
+  "/security": {
+    title: "Security Overview | Digital In App",
+    description: "Baseline access control, data protection, and application security practices.",
+    canonicalPath: "/security",
+  },
+  "/privacy": {
+    title: "Privacy Policy | Digital In App",
+    description: "How Digital In App collects, uses, and protects user and client data.",
+    canonicalPath: "/privacy",
+  },
+  "/terms": {
+    title: "Terms & Conditions | Digital In App",
+    description: "Website terms of use and service guidelines for Digital In App.",
+    canonicalPath: "/terms",
+  },
+  "/support": {
+    title: "Support Information | Digital In App",
+    description: "Support channels, hours (9 AM – 9 PM IST), and response expectations.",
+    canonicalPath: "/support",
+  },
+  "/track": {
+    title: "Project Tracking | Digital In App",
+    description: "Private project milestone tracking portal for clients.",
+    robots: "noindex, nofollow",
+    canonicalPath: "/track",
+  },
+  "/admin-login": {
+    title: "Admin Login | Digital In App",
+    robots: "noindex, nofollow",
+    canonicalPath: "/admin-login",
+  },
+};
+
+export function getSeoForPath(pathname = "/") {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : "/";
+
+  if (normalized.startsWith("/admin")) {
+    return {
+      ...DEFAULT_SEO,
+      title: "Admin Dashboard | Digital In App",
+      robots: "noindex, nofollow",
+      canonicalPath: normalized,
+      schemas: [],
+    };
+  }
+
+  if (ROUTE_SEO[normalized]) {
+    return {
+      ...DEFAULT_SEO,
+      ...ROUTE_SEO[normalized],
+    };
+  }
+
+  if (normalized.startsWith("/blog/")) {
+    return {
+      ...DEFAULT_SEO,
+      title: "Article | Digital In App Blog",
+      canonicalPath: normalized,
+      type: "article",
+    };
+  }
+
+  // Unknown route -> 404
+  return {
+    ...DEFAULT_SEO,
+    title: "Page Not Found | Digital In App",
+    description: "The requested page could not be found.",
+    robots: "noindex, nofollow",
+    canonicalPath: normalized,
+    schemas: [],
+  };
+}
