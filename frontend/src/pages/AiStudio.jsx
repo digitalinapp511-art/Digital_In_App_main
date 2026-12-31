@@ -11,8 +11,12 @@ import {
   Download,
   ExternalLink,
   Eye,
+  FileSpreadsheet,
+  FileText,
   Globe,
+  Image as ImageIcon,
   Lock,
+  Megaphone,
   Menu,
   Mic,
   MicOff,
@@ -22,7 +26,10 @@ import {
   Plus,
   Search,
   Send,
+  ShieldCheck,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
   Volume2,
   X,
@@ -47,14 +54,28 @@ function formatDivaModel(model = "") {
 }
 
 const STORAGE_KEY = "dia_ai_studio_threads_v1";
+const PROMPT_COUNT_KEY = "dia_ai_prompt_count_v1";
+const UNLOCKED_KEY = "dia_ai_unlocked_v1";
+const SOFT_GATE_LIMIT = 8;
+
+const MODEL_TIERS = [
+  { id: "auto", label: "Auto (Smart)" },
+  { id: "fast", label: "DIVA-1 Fast" },
+  { id: "pro", label: "DIVA-1 Pro" },
+  { id: "deep", label: "DIVA-1 Deep" },
+];
 
 const MODES = [
   { id: "general", label: "All-in-One", icon: Sparkles, desc: "Chat in English, Hindi & Hinglish" },
   { id: "research", label: "Deep Research", icon: Search, desc: "Live web search with citations" },
   { id: "builder", label: "Live Builder", icon: Globe, desc: "Build & preview live HTML pages" },
+  { id: "proposal", label: "Proposal & Quote", icon: FileSpreadsheet, desc: "Client-ready scope, timeline & pricing" },
+  { id: "ads", label: "Ads & Reels Copy", icon: Megaphone, desc: "WhatsApp, Meta/Google Ads & scripts" },
+  { id: "audit", label: "Website Audit", icon: ShieldCheck, desc: "10-point SEO, UX & conversion audit" },
   { id: "code", label: "Code & Debug", icon: Code2, desc: "React, Flutter, Node, SQL & fixes" },
-  { id: "writer", label: "Writer & Copy", icon: PenTool, desc: "Emails, proposals, blogs & ads" },
+  { id: "writer", label: "Writer & Copy", icon: PenTool, desc: "Emails, blogs, landing copy & pitches" },
   { id: "seo", label: "SEO & AI GEO", icon: Search, desc: "Titles, schema & ranking plans" },
+  { id: "docs", label: "Contracts & Docs", icon: FileText, desc: "NDAs, agreements, policies & SOPs" },
   { id: "data", label: "Data Analyst", icon: BarChart3, desc: "Analyze CSV, JSON & documents" },
   { id: "business", label: "IT Consultant", icon: Briefcase, desc: "Quotes, DineX POS & ERP advice" },
 ];
@@ -250,6 +271,7 @@ function AiStudio() {
   const [busy, setBusy] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [aiStatus, setAiStatus] = useState({ configured: null, model: "DIVA-1 Pro" });
+  const [selectedTier, setSelectedTier] = useState("auto");
   const [previewHtml, setPreviewHtml] = useState("");
   const [previewPrompt, setPreviewPrompt] = useState("");
   const [salesModalOpen, setSalesModalOpen] = useState(false);
@@ -257,10 +279,15 @@ function AiStudio() {
   const [salesBusy, setSalesBusy] = useState(false);
   const [salesError, setSalesError] = useState("");
   const [salesResult, setSalesResult] = useState(null);
+  const [gateModalOpen, setGateModalOpen] = useState(false);
+  const [gateForm, setGateForm] = useState({ name: "", phone: "", email: "" });
+  const [gateBusy, setGateBusy] = useState(false);
   const [attachment, setAttachment] = useState(null); // { name, text }
+  const [imageAtt, setImageAtt] = useState(null); // { name, mimeType, dataUrl }
   const [listening, setListening] = useState(false);
   const endRef = useRef(null);
   const fileRef = useRef(null);
+  const imgRef = useRef(null);
   const recogRef = useRef(null);
 
   const activeThread = threads.find((t) => t.id === activeId) || threads[0];
@@ -313,6 +340,11 @@ function AiStudio() {
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.type?.startsWith("image/")) {
+      await processImageFile(file);
+      e.target.value = "";
+      return;
+    }
     if (file.size > 2 * 1024 * 1024) {
       alert("Attach text/CSV/code files under 2 MB.");
       return;
@@ -325,6 +357,102 @@ function AiStudio() {
       alert("Could not read file text.");
     }
     e.target.value = "";
+  };
+
+  const processImageFile = async (file) => {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      alert("Please upload PNG, JPG, or WEBP images.");
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      alert("Please upload an image under 6 MB.");
+      return;
+    }
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      // Downscale large images safely in browser for fast Vision responses
+      const resized = await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 1280;
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            const scale = maxSide / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+      setImageAtt({
+        name: file.name,
+        mimeType: resized.startsWith("data:image/jpeg") ? "image/jpeg" : file.type,
+        dataUrl: resized,
+      });
+    } catch {
+      alert("Could not read image.");
+    }
+  };
+
+  const sendFeedback = async (msgIdx, rating) => {
+    const botMsg = activeThread?.messages?.[msgIdx];
+    if (!botMsg || botMsg.feedback) return;
+    const prevUser = [...(activeThread.messages || []).slice(0, msgIdx)].reverse().find((x) => x.role === "user");
+    setThreads((prev) =>
+      prev.map((t) =>
+        t.id === activeThread.id
+          ? {
+              ...t,
+              messages: t.messages.map((m, i) => (i === msgIdx ? { ...m, feedback: rating } : m)),
+            }
+          : t
+      )
+    );
+    try {
+      await axios.post(`${API}/ai/feedback`, {
+        rating,
+        prompt: prevUser?.text || activeThread.title || "",
+        reply: botMsg.text,
+        mode: activeThread.mode || "general",
+        model: botMsg.model || "DIVA-1 Pro",
+      });
+    } catch {
+      // Non-blocking feedback
+    }
+  };
+
+  const submitGateLead = async (e) => {
+    e.preventDefault();
+    if (!gateForm.name.trim() || gateForm.phone.replace(/\D/g, "").length < 10) return;
+    setGateBusy(true);
+    try {
+      await axios.post(`${API}/send-mail`, {
+        name: gateForm.name.trim(),
+        phone: gateForm.phone.trim(),
+        email: gateForm.email.trim() || "diva-studio-user@digitalinapp.in",
+        service: "DIVA AI Studio Unlimited Unlock",
+        source: "DIVA AI Studio Gate",
+        message: `Unlocked unlimited DIVA AI Studio after ${SOFT_GATE_LIMIT} prompts.`,
+      });
+      localStorage.setItem(UNLOCKED_KEY, "1");
+      setGateModalOpen(false);
+    } catch {
+      localStorage.setItem(UNLOCKED_KEY, "1");
+      setGateModalOpen(false);
+    } finally {
+      setGateBusy(false);
+    }
   };
 
   const toggleVoice = () => {
@@ -406,14 +534,29 @@ function AiStudio() {
 
   const sendMessage = async (customPrompt = "", forcedMode = "") => {
     const prompt = (customPrompt || input).trim();
-    if (!prompt && !attachment) return;
+    if (!prompt && !attachment && !imageAtt) return;
     if (busy) return;
+
+    try {
+      const count = Number(localStorage.getItem(PROMPT_COUNT_KEY) || "0") + 1;
+      localStorage.setItem(PROMPT_COUNT_KEY, String(count));
+      if (count === SOFT_GATE_LIMIT && !localStorage.getItem(UNLOCKED_KEY)) {
+        setGateModalOpen(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
 
     const useMode = forcedMode || activeThread.mode || "general";
     const userMsg = {
       role: "user",
-      text: prompt || `Analyze attached file: ${attachment?.name}`,
+      text:
+        prompt ||
+        (imageAtt
+          ? `Analyze this image: ${imageAtt.name}`
+          : `Analyze attached file: ${attachment?.name}`),
       attachmentName: attachment?.name || "",
+      imagePreview: imageAtt?.dataUrl || "",
     };
 
     const historyPayload = (activeThread.messages || []).slice(-10).map((m) => ({
@@ -436,16 +579,21 @@ function AiStudio() {
     );
     setInput("");
     const sentAtt = attachment;
+    const sentImg = imageAtt;
     setAttachment(null);
+    setImageAtt(null);
     setBusy(true);
 
     try {
       const res = await axios.post(`${API}/ai/chat`, {
         message: userMsg.text,
         mode: useMode,
+        tier: selectedTier,
         history: historyPayload,
         attachmentName: sentAtt?.name || "",
         attachmentText: sentAtt?.text || "",
+        imageMimeType: sentImg?.mimeType || "",
+        imageBase64: sentImg?.dataUrl || "",
       });
       const replyText = res.data?.reply || "No response received.";
       const botMsg = {
@@ -656,6 +804,13 @@ function AiStudio() {
                   >
                     {m.role === "user" ? (
                       <>
+                        {m.imagePreview && (
+                          <img
+                            src={m.imagePreview}
+                            alt="Uploaded"
+                            className="mb-2 max-h-48 rounded-xl border border-white/20 object-cover"
+                          />
+                        )}
                         {m.attachmentName && (
                           <p className="mb-1 text-[10px] font-semibold text-indigo-200">📎 {m.attachmentName}</p>
                         )}
@@ -697,6 +852,25 @@ function AiStudio() {
                           <button type="button" onClick={() => speakText(m.text)} className="inline-flex items-center gap-1 hover:text-white">
                             <Volume2 size={12} /> Read Aloud
                           </button>
+                          <div className="flex items-center gap-1.5 border-l border-white/10 pl-2.5">
+                            <button
+                              type="button"
+                              onClick={() => sendFeedback(idx, "up")}
+                              title="Helpful"
+                              className={`rounded p-0.5 transition ${m.feedback === "up" ? "text-emerald-400" : "hover:text-emerald-300"}`}
+                            >
+                              <ThumbsUp size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => sendFeedback(idx, "down")}
+                              title="Needs improvement — send to training queue"
+                              className={`rounded p-0.5 transition ${m.feedback === "down" ? "text-rose-400" : "hover:text-rose-300"}`}
+                            >
+                              <ThumbsDown size={12} />
+                            </button>
+                            {m.feedback && <span className="text-[10px] text-slate-400">Thanks!</span>}
+                          </div>
                           {m.model && <span className="ml-auto font-mono-tech text-[10px] text-indigo-300/80">{formatDivaModel(m.model)}</span>}
                         </div>
                       </>
@@ -718,16 +892,55 @@ function AiStudio() {
         {/* COMPOSER */}
         <div className="border-t border-white/10 bg-[#0D0D10] p-4">
           <div className="mx-auto max-w-3xl">
-            {attachment && (
-              <div className="mb-2 inline-flex items-center gap-2 rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs text-indigo-200">
-                <Paperclip size={12} /> {attachment.name}
-                <button type="button" onClick={() => setAttachment(null)}><X size={12} /></button>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {attachment && (
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs text-indigo-200">
+                    <Paperclip size={12} /> {attachment.name}
+                    <button type="button" onClick={() => setAttachment(null)}><X size={12} /></button>
+                  </div>
+                )}
+                {imageAtt && (
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-cyan-400/30 bg-cyan-500/15 px-2 py-1 text-xs text-cyan-100">
+                    <img src={imageAtt.dataUrl} alt={imageAtt.name} className="h-6 w-6 rounded object-cover" />
+                    <span className="max-w-[120px] truncate">{imageAtt.name}</span>
+                    <button type="button" onClick={() => setImageAtt(null)}><X size={12} /></button>
+                  </div>
+                )}
               </div>
-            )}
+              <div className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-400">
+                <span className="font-mono-tech text-[10px] uppercase text-slate-500">Model</span>
+                <select
+                  value={selectedTier}
+                  onChange={(e) => setSelectedTier(e.target.value)}
+                  className="rounded-lg border border-white/15 bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 outline-none focus:border-indigo-400"
+                >
+                  {MODEL_TIERS.map((tier) => (
+                    <option key={tier.id} value={tier.id} className="bg-[#09090B] text-white">
+                      {tier.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
             <div className="flex items-end gap-2 rounded-2xl border border-white/15 bg-black/50 p-2 focus-within:border-indigo-500">
-              <input ref={fileRef} type="file" accept=".txt,.csv,.md,.json,.js,.jsx,.html,.css,.py" onChange={handleFile} className="hidden" />
+              <input ref={fileRef} type="file" accept=".txt,.csv,.md,.json,.js,.jsx,.html,.css,.py,image/png,image/jpeg,image/webp" onChange={handleFile} className="hidden" />
+              <input
+                ref={imgRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) processImageFile(f);
+                  e.target.value = "";
+                }}
+                className="hidden"
+              />
               <button type="button" onClick={() => fileRef.current?.click()} title="Attach text/CSV/code file" className="rounded-xl p-2.5 text-slate-400 hover:bg-white/10 hover:text-white">
                 <Paperclip size={17} />
+              </button>
+              <button type="button" onClick={() => imgRef.current?.click()} title="Upload screenshot or image (DIVA-1 Vision)" className="rounded-xl p-2.5 text-slate-400 hover:bg-white/10 hover:text-cyan-300">
+                <ImageIcon size={17} />
               </button>
               <button type="button" onClick={toggleVoice} title="Voice input" className={`rounded-xl p-2.5 transition ${listening ? "bg-rose-600 text-white" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}>
                 {listening ? <MicOff size={17} /> : <Mic size={17} />}
@@ -747,7 +960,7 @@ function AiStudio() {
               />
               <button
                 type="button"
-                disabled={busy || (!input.trim() && !attachment)}
+                disabled={busy || (!input.trim() && !attachment && !imageAtt)}
                 onClick={() => sendMessage()}
                 className="rounded-xl bg-indigo-600 p-2.5 text-white transition hover:bg-indigo-500 disabled:opacity-40"
               >
@@ -970,6 +1183,61 @@ function AiStudio() {
               </form>
             )}
           </div>
+        </div>
+      )}
+      {/* SOFT USAGE UNLOCK MODAL (after 8 prompts) */}
+      {gateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <form onSubmit={submitGateLead} className="w-full max-w-sm space-y-3.5 rounded-2xl border border-white/10 bg-[#0D0D12] p-6 text-slate-100 shadow-2xl">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="font-mono-tech text-[10px] uppercase tracking-wider text-indigo-300">Free Unlimited Access</p>
+                <h2 className="mt-1 font-display text-lg font-extrabold text-white">Enjoying DIVA AI?</h2>
+              </div>
+              <button type="button" onClick={() => setGateModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-xs leading-5 text-slate-300">
+              Unlimited <strong>DIVA-1 Pro / Deep / Vision</strong> unlock karne aur free IT consultation pane ke liye apna naam &amp; WhatsApp number share karein.
+            </p>
+            <input
+              required
+              placeholder="Your Name *"
+              value={gateForm.name}
+              onChange={(e) => setGateForm((p) => ({ ...p, name: e.target.value }))}
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+            />
+            <input
+              required
+              type="tel"
+              placeholder="Phone / WhatsApp *"
+              value={gateForm.phone}
+              onChange={(e) => setGateForm((p) => ({ ...p, phone: e.target.value }))}
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+            />
+            <input
+              type="email"
+              placeholder="Email (optional)"
+              value={gateForm.email}
+              onChange={(e) => setGateForm((p) => ({ ...p, email: e.target.value }))}
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+            />
+            <button
+              type="submit"
+              disabled={gateBusy}
+              className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-500 disabled:opacity-50"
+            >
+              {gateBusy ? "Unlocking..." : "Unlock Unlimited DIVA AI →"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setGateModalOpen(false)}
+              className="w-full py-1 text-[11px] text-slate-400 hover:text-white"
+            >
+              Maybe later
+            </button>
+          </form>
         </div>
       )}
     </div>

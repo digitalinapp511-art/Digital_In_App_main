@@ -22,7 +22,7 @@ const app = express();
 const transporter = require('./config/nodemailerConfig')
 const cors = require('cors')
 
-app.use(express.json({ limit: '2mb' }))
+app.use(express.json({ limit: '5mb' }))
 app.use(cors());
 
 app.use('/api', dashboardRoute)
