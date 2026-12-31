@@ -182,7 +182,8 @@ function TeamErpPortal() {
           )}
 
           <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-slate-400">
-            <Link to="/admin-login" className="hover:text-white">Founder Admin Login</Link>
+            <Link to="/" className="hover:text-white">← Website</Link>
+            <Link to="/admin-login" className="hover:text-white">Founder Admin</Link>
             <Link to="/portal" className="text-indigo-300 hover:underline">Client Portal</Link>
           </div>
         </div>

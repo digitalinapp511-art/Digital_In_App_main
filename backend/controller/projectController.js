@@ -55,7 +55,8 @@ const addProject = async (req, res) => {
 
 
         const newMail = await transporter.sendMail({
-            from: `"Digital In App™" <${process.env.EMAILID}>`,
+            from: transporter.getFrom("Digital In App"),
+            replyTo: transporter.COMPANY_EMAIL,
             to: newProject.clientEmail,
             subject: 'Project Added - Digital In App',
             html: finalHtml

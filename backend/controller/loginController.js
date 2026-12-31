@@ -326,7 +326,8 @@ const forgotPassword = async (req, res) => {
     );
 
     await transporter.sendMail({
-      from: `"Digital In App Admin" <${process.env.EMAILID}>`,
+      from: transporter.getFrom("Digital In App Admin"),
+      replyTo: transporter.COMPANY_EMAIL,
       to: email,
       subject: "Your Admin Password Reset Code — Digital In App",
       text: `Your 6-digit admin password reset code is: ${otp}\n\nThis code expires in 10 minutes. If you did not request this, please ignore this email.`,

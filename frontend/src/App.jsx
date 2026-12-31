@@ -72,7 +72,6 @@ function WebsiteLayout() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/support" element={<Support />} />
         <Route path="/portal" element={<ClientPortal />} />
-        <Route path="/erp-login" element={<TeamErpPortal />} />
         <Route path="/gallery" element={<Gallery />} />
 
         <Route
@@ -133,6 +132,12 @@ function App() {
       <SeoManager />
 
       <Routes>
+
+        {/* Standalone Team ERP Portal (No website header/footer) */}
+        <Route
+          path="/erp-login"
+          element={<TeamErpPortal />}
+        />
 
         {/* Admin Login */}
         <Route
