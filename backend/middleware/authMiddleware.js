@@ -255,6 +255,89 @@ function requireClient(req, res, next) {
   next();
 }
 
+// ===================================================
+// STAFF / EMPLOYEE RBAC JWT (Isolated from Admin & Client)
+// ===================================================
+const STAFF_SESSION_TTL_SECONDS = 8 * 60 * 60; // 8 hours
+
+function signStaffToken(emp) {
+  const now = Math.floor(Date.now() / 1000);
+  const exp = now + STAFF_SESSION_TTL_SECONDS;
+  const header = base64UrlEncode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const payload = base64UrlEncode(
+    JSON.stringify({
+      sub: String(emp._id),
+      email: emp.email,
+      name: emp.name,
+      department: emp.department,
+      erpRole: emp.erpRole || "Employee",
+      isDeptHead: Boolean(emp.isDeptHead),
+      role: "staff",
+      iat: now,
+      exp,
+    })
+  );
+  const data = `${header}.${payload}`;
+  const sig = crypto
+    .createHmac("sha256", getJwtSecret())
+    .update(data)
+    .digest("base64")
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+  return { token: `${data}.${sig}`, expiresAt: exp * 1000 };
+}
+
+function verifyStaffToken(token) {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [header, payload, signature] = parts;
+  const data = `${header}.${payload}`;
+  const expectedSig = crypto
+    .createHmac("sha256", getJwtSecret())
+    .update(data)
+    .digest("base64")
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+
+  const sigBuf = Buffer.from(signature);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length) return null;
+  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+
+  try {
+    const decoded = JSON.parse(base64UrlDecode(payload));
+    if (!decoded.exp || decoded.exp < Math.floor(Date.now() / 1000)) return null;
+    if (decoded.role !== "staff" || !decoded.sub) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+function requireStaff(req, res, next) {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const decoded = verifyStaffToken(token);
+  if (!decoded) {
+    return res.status(401).json({
+      success: false,
+      message: "Session expired. Please sign in again.",
+    });
+  }
+  req.staff = {
+    id: decoded.sub,
+    email: decoded.email,
+    name: decoded.name,
+    department: decoded.department,
+    erpRole: decoded.erpRole || "Employee",
+    isDeptHead: Boolean(decoded.isDeptHead),
+  };
+  next();
+}
+
 module.exports = {
   signAdminToken,
   verifyAdminToken,
@@ -262,6 +345,9 @@ module.exports = {
   signClientToken,
   verifyClientToken,
   requireClient,
+  signStaffToken,
+  verifyStaffToken,
+  requireStaff,
   sanitizeUser,
   isStrongPassword,
   loginRateLimiter,

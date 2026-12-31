@@ -1,21 +1,68 @@
 const mongoose = require("mongoose");
 
+const DEPARTMENTS = [
+  "Sales & CRM",
+  "HR & Admin",
+  "Development",
+  "Design & UI/UX",
+  "Digital Marketing",
+  "SEO Department",
+  "Finance & Accounts",
+  "Project Management",
+  "Customer Support",
+  "IT & DevOps",
+  // Legacy compatibility
+  "Engineering",
+  "Design",
+  "QA",
+  "Sales",
+  "HR",
+  "Operations",
+  "Management",
+];
+
+const ERP_ROLES = [
+  "CEO / Founder",
+  "Department Head",
+  "Project Manager",
+  "Team Leader",
+  "Employee",
+  "HR Manager",
+  "Accountant",
+];
+
+const PROJECT_STAGES = [
+  "Sales",
+  "Planning & PM",
+  "UI/UX Design",
+  "Development",
+  "QA & Testing",
+  "SEO & Marketing",
+  "Finance & Billing",
+  "Delivered",
+];
+
 const erpEmployeeSchema = new mongoose.Schema(
   {
     empCode: { type: String, trim: true, default: "" },
     name: { type: String, required: true, trim: true },
     role: { type: String, default: "Developer", trim: true },
+    erpRole: { type: String, enum: ERP_ROLES, default: "Employee" },
     department: {
       type: String,
-      enum: ["Engineering", "Design", "QA", "Sales", "HR", "Operations", "Management"],
-      default: "Engineering",
+      enum: DEPARTMENTS,
+      default: "Development",
     },
-    email: { type: String, trim: true, lowercase: true, default: "" },
+    isDeptHead: { type: Boolean, default: false },
+    email: { type: String, trim: true, lowercase: true, default: "", index: true },
     phone: { type: String, trim: true, default: "" },
     salaryMonthly: { type: Number, default: 0 },
     joinDate: { type: String, default: "" },
     upiOrBank: { type: String, trim: true, default: "" },
     status: { type: String, enum: ["Active", "Notice", "Inactive"], default: "Active" },
+    portalEnabled: { type: Boolean, default: false },
+    passwordHash: { type: String, default: "", select: false },
+    lastLoginAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
@@ -83,6 +130,19 @@ const erpProjectSchema = new mongoose.Schema(
     startDate: { type: String, default: "" },
     deadline: { type: String, default: "" },
     progress: { type: Number, default: 0, min: 0, max: 100 },
+    stage: { type: String, enum: PROJECT_STAGES, default: "Planning & PM" },
+    department: { type: String, enum: DEPARTMENTS, default: "Project Management" },
+    workflowHistory: {
+      type: [
+        {
+          stage: { type: String, default: "" },
+          movedBy: { type: String, default: "" },
+          note: { type: String, default: "" },
+          at: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
     manager: { type: String, default: "" },
     techStack: { type: [String], default: [] },
     milestones: { type: [milestoneSchema], default: [] },
@@ -96,7 +156,14 @@ const erpTaskSchema = new mongoose.Schema(
     title: { type: String, required: true, trim: true },
     projectId: { type: String, default: "" },
     projectTitle: { type: String, default: "" },
+    department: { type: String, enum: DEPARTMENTS, default: "Development" },
+    taskType: {
+      type: String,
+      enum: ["Feature", "Bug", "Design", "SEO", "Campaign", "DevOps", "Content", "Support", "Admin", "Sales"],
+      default: "Feature",
+    },
     assignee: { type: String, default: "" },
+    assigneeEmail: { type: String, trim: true, lowercase: true, default: "" },
     priority: { type: String, enum: ["Low", "Medium", "High", "Urgent"], default: "Medium" },
     status: {
       type: String,
@@ -228,7 +295,64 @@ const erpTicketSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const erpLeaveSchema = new mongoose.Schema(
+  {
+    employeeId: { type: String, required: true, index: true },
+    employeeName: { type: String, required: true, trim: true },
+    employeeEmail: { type: String, trim: true, lowercase: true, default: "" },
+    department: { type: String, default: "Development" },
+    fromDate: { type: String, required: true },
+    toDate: { type: String, required: true },
+    days: { type: Number, default: 1 },
+    type: { type: String, enum: ["Casual", "Sick", "Earned", "WFH"], default: "Casual" },
+    reason: { type: String, default: "", trim: true },
+    status: { type: String, enum: ["Pending", "Approved", "Rejected"], default: "Pending" },
+    reviewedBy: { type: String, default: "" },
+  },
+  { timestamps: true }
+);
+
+const erpCampaignSchema = new mongoose.Schema(
+  {
+    department: {
+      type: String,
+      enum: ["Digital Marketing", "SEO Department"],
+      default: "Digital Marketing",
+    },
+    title: { type: String, required: true, trim: true },
+    clientName: { type: String, default: "", trim: true },
+    channel: {
+      type: String,
+      enum: [
+        "Google Ads",
+        "Meta Ads",
+        "Social Media",
+        "On-Page SEO",
+        "Off-Page SEO",
+        "Technical SEO",
+        "Local SEO / GBP",
+        "AI SEO / GEO",
+        "Content Calendar",
+      ],
+      default: "Google Ads",
+    },
+    targetKeyword: { type: String, default: "", trim: true },
+    rankingPos: { type: Number, default: 0 },
+    budget: { type: Number, default: 0 },
+    spent: { type: Number, default: 0 },
+    leadsGenerated: { type: Number, default: 0 },
+    owner: { type: String, default: "" },
+    dueDate: { type: String, default: "" },
+    status: { type: String, enum: ["Planned", "Active", "Paused", "Completed"], default: "Active" },
+    notes: { type: String, default: "" },
+  },
+  { timestamps: true }
+);
+
 module.exports = {
+  DEPARTMENTS,
+  ERP_ROLES,
+  PROJECT_STAGES,
   ErpEmployee: mongoose.model("ErpEmployee", erpEmployeeSchema),
   ErpAttendance: mongoose.model("ErpAttendance", erpAttendanceSchema),
   ErpClient: mongoose.model("ErpClient", erpClientSchema),
@@ -238,4 +362,6 @@ module.exports = {
   ErpExpense: mongoose.model("ErpExpense", erpExpenseSchema),
   ErpAsset: mongoose.model("ErpAsset", erpAssetSchema),
   ErpTicket: mongoose.model("ErpTicket", erpTicketSchema),
+  ErpLeave: mongoose.model("ErpLeave", erpLeaveSchema),
+  ErpCampaign: mongoose.model("ErpCampaign", erpCampaignSchema),
 };

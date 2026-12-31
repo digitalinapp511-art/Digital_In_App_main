@@ -25,6 +25,7 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Support from "./pages/Support";
 import ClientPortal from "./pages/ClientPortal";
+import TeamErpPortal from "./pages/TeamErpPortal";
 import WebsiteDevelopment from "./pages/WebsiteDevelopment";
 import MobileAppDevelopment from "./pages/MobileAppDevelopment";
 import ErpPanel from "./pages/ErpPanel";
@@ -71,6 +72,7 @@ function WebsiteLayout() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/support" element={<Support />} />
         <Route path="/portal" element={<ClientPortal />} />
+        <Route path="/erp-login" element={<TeamErpPortal />} />
         <Route path="/gallery" element={<Gallery />} />
 
         <Route

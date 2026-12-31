@@ -194,6 +194,9 @@ function Footer() {
               <Link to="/portal" className="hover:text-slate-200">
                 Client Portal
               </Link>
+              <Link to="/erp-login" className="hover:text-slate-200">
+                Team ERP
+              </Link>
               <Link to="/trust-center" className="hover:text-slate-200">
                 Trust Center
               </Link>

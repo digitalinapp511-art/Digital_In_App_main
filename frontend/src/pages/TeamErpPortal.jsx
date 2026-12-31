@@ -1,0 +1,461 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import axios from "axios";
+import {
+  Briefcase,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Kanban,
+  Lock,
+  LogOut,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import API from "../api/api";
+import { formatInr } from "../admin/pages/erp/printInvoice";
+
+const STAFF_TOKEN_KEY = "dia_staff_erp_token";
+
+function TeamErpPortal() {
+  const [token, setToken] = useState(() => sessionStorage.getItem(STAFF_TOKEN_KEY) || "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState("tasks");
+  const [leaveForm, setLeaveForm] = useState({
+    fromDate: new Date().toISOString().slice(0, 10),
+    toDate: new Date().toISOString().slice(0, 10),
+    type: "Casual",
+    reason: "",
+  });
+
+  const flash = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3000);
+  };
+
+  const authHeaders = () => ({ headers: { Authorization: `Bearer ${token}` } });
+
+  const loadWorkspace = async (jwt) => {
+    if (!API || !jwt) return;
+    setLoading(true);
+    setError("");
+    try {
+      const res = await axios.get(`${API}/staff/me`, {
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      setData(res.data);
+    } catch {
+      sessionStorage.removeItem(STAFF_TOKEN_KEY);
+      setToken("");
+      setData(null);
+      setError("Session expired. Please sign in again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (token) loadWorkspace(token);
+  }, [token]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (!API) return setError("Backend API not configured.");
+    setBusy(true);
+    try {
+      const res = await axios.post(`${API}/staff/login`, {
+        email: email.trim(),
+        password,
+      });
+      const jwt = res.data?.token;
+      sessionStorage.setItem(STAFF_TOKEN_KEY, jwt);
+      setToken(jwt);
+      setPassword("");
+    } catch (err) {
+      setError(err?.response?.data?.message || "Invalid email or password.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem(STAFF_TOKEN_KEY);
+    setToken("");
+    setData(null);
+  };
+
+  const markAttendance = async (mode) => {
+    try {
+      await axios.post(`${API}/staff/attendance/check-in`, { mode }, authHeaders());
+      flash(mode === "checkout" ? "Checked out successfully!" : "Checked in for today!");
+      loadWorkspace(token);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Could not record attendance.");
+    }
+  };
+
+  const updateTaskStatus = async (taskId, status) => {
+    try {
+      await axios.post(`${API}/staff/tasks/${taskId}/status`, { status }, authHeaders());
+      flash(`Task updated → ${status}`);
+      loadWorkspace(token);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Could not update task.");
+    }
+  };
+
+  const applyLeave = async (e) => {
+    e.preventDefault();
+    try {
+      await axios.post(`${API}/staff/leaves`, leaveForm, authHeaders());
+      setLeaveForm({ ...leaveForm, reason: "" });
+      flash("Leave request submitted & HR notified via email!");
+      loadWorkspace(token);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Could not apply leave.");
+    }
+  };
+
+  if (!token || !data) {
+    return (
+      <main className="min-h-screen bg-[#09090B] px-4 py-20 text-white">
+        <div className="mx-auto max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-8">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-300">
+            <Lock size={22} />
+          </div>
+          <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight">
+            Team ERP Login
+          </h1>
+          <p className="mt-2 text-sm text-slate-400">
+            Role-based workspace for Digital In App employees, leads, HR, and finance.
+          </p>
+
+          {error && (
+            <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+              {error}
+            </div>
+          )}
+
+          {loading ? (
+            <p className="mt-6 text-center text-sm text-slate-400">Loading your department workspace...</p>
+          ) : (
+            <form onSubmit={handleLogin} className="mt-6 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-300">Work Email</label>
+                <input
+                  required
+                  type="email"
+                  className="h-11 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 text-sm text-white outline-none focus:border-indigo-400"
+                  placeholder="name@digitalinapp.in"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-300">Password</label>
+                <input
+                  required
+                  type="password"
+                  className="h-11 w-full rounded-xl border border-white/15 bg-black/40 px-3.5 text-sm text-white outline-none focus:border-indigo-400"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={busy}
+                className="h-11 w-full rounded-xl bg-white text-sm font-semibold text-slate-950 transition hover:bg-indigo-100 disabled:opacity-60"
+              >
+                {busy ? "Signing in..." : "Sign in to Workspace →"}
+              </button>
+            </form>
+          )}
+
+          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-slate-400">
+            <Link to="/admin-login" className="hover:text-white">Founder Admin Login</Link>
+            <Link to="/portal" className="text-indigo-300 hover:underline">Client Portal</Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const p = data.profile;
+  const att = data.todayAttendance;
+  const tabs = [
+    { id: "tasks", label: "My Tasks", icon: Kanban },
+    { id: "projects", label: "Projects", icon: Briefcase },
+    { id: "leaves", label: "Attendance & Leaves", icon: CalendarDays },
+    ...(data.deptTasks?.length ? [{ id: "dept", label: "Department Tasks", icon: Users }] : []),
+    ...(data.hrSection ? [{ id: "hr", label: "HR Desk", icon: Users }] : []),
+    ...(data.financeSection ? [{ id: "finance", label: "Finance Desk", icon: FileText }] : []),
+  ];
+
+  return (
+    <main className="min-h-screen bg-[#FAFAFA] pb-16">
+      <section className="border-b border-white/10 bg-[#09090B] py-8 text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-indigo-500/20 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-indigo-300">
+                {p.erpRole}
+              </span>
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono-tech text-[10px] text-slate-300">
+                {p.department}
+              </span>
+            </div>
+            <h1 className="mt-2 font-display text-2xl font-extrabold">{p.name}</h1>
+            <p className="text-xs text-slate-400">{p.role} · {p.empCode || p.email}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!att ? (
+              <button
+                type="button"
+                onClick={() => markAttendance("checkin")}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+              >
+                <Clock size={14} /> Check In Today
+              </button>
+            ) : !att.checkOut ? (
+              <button
+                type="button"
+                onClick={() => markAttendance("checkout")}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500"
+              >
+                <Clock size={14} /> Check Out (In: {att.checkIn})
+              </button>
+            ) : (
+              <span className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300">
+                ✓ {att.checkIn} – {att.checkOut}
+              </span>
+            )}
+            {p.erpRole === "CEO / Founder" && (
+              <Link
+                to="/admin/erp"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
+              >
+                <ShieldCheck size={14} /> Full Admin ERP
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white hover:bg-white/[0.12]"
+            >
+              <LogOut size={14} /> Logout
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8">
+        {toast && (
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+            <CheckCircle2 size={14} /> {toast}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-1.5">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                  tab === t.id
+                    ? "bg-slate-950 text-white"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <Icon size={13} /> {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {tab === "tasks" && (
+          <div className="space-y-3">
+            <h2 className="font-display text-lg font-bold">My Assigned Tasks ({data.myTasks?.length || 0})</h2>
+            {(data.myTasks || []).length === 0 ? (
+              <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                No tasks assigned directly to you yet.
+              </p>
+            ) : (
+              data.myTasks.map((t) => (
+                <div key={t._id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+                  <div>
+                    <p className="font-display text-sm font-bold text-slate-950">{t.title}</p>
+                    <p className="text-xs text-slate-500">{t.projectTitle || "General"} · {t.department} · Priority: {t.priority}</p>
+                  </div>
+                  <select
+                    value={t.status}
+                    onChange={(e) => updateTaskStatus(t._id, e.target.value)}
+                    className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
+                  >
+                    {["Backlog", "In Progress", "Review", "Done"].map((st) => <option key={st}>{st}</option>)}
+                  </select>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === "projects" && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {(data.assignedProjects || []).map((pr) => (
+              <div key={pr._id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono-tech text-[10px] font-semibold text-indigo-600">{pr.stage || pr.status}</span>
+                  <span className="font-mono-tech text-xs font-bold">{pr.progress || 0}%</span>
+                </div>
+                <h3 className="mt-1 font-display text-base font-bold text-slate-950">{pr.title}</h3>
+                <p className="text-xs text-slate-500">{pr.clientName || "Internal"} · Due {pr.deadline || "TBD"}</p>
+                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pr.progress || 0}%` }} />
+                </div>
+              </div>
+            ))}
+            {!(data.assignedProjects || []).length && (
+              <p className="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                No projects assigned yet.
+              </p>
+            )}
+          </div>
+        )}
+
+        {tab === "dept" && (
+          <div className="space-y-3">
+            <h2 className="font-display text-lg font-bold">{p.department} Team Tasks ({data.deptTasks?.length || 0})</h2>
+            {(data.deptTasks || []).map((t) => (
+              <div key={t._id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+                <div>
+                  <p className="text-sm font-bold text-slate-950">{t.title}</p>
+                  <p className="text-xs text-slate-500">{t.assignee || "Unassigned"} · {t.projectTitle || "—"}</p>
+                </div>
+                <select
+                  value={t.status}
+                  onChange={(e) => updateTaskStatus(t._id, e.target.value)}
+                  className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
+                >
+                  {["Backlog", "In Progress", "Review", "Done"].map((st) => <option key={st}>{st}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "leaves" && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <form onSubmit={applyLeave} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 className="font-display text-base font-bold">Apply for Leave / WFH</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">From Date</label>
+                  <input type="date" required className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm" value={leaveForm.fromDate} onChange={(e) => setLeaveForm({ ...leaveForm, fromDate: e.target.value })} />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">To Date</label>
+                  <input type="date" required className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm" value={leaveForm.toDate} onChange={(e) => setLeaveForm({ ...leaveForm, toDate: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Type</label>
+                <select className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm" value={leaveForm.type} onChange={(e) => setLeaveForm({ ...leaveForm, type: e.target.value })}>
+                  {["Casual", "Sick", "Earned", "WFH"].map((x) => <option key={x}>{x}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Reason *</label>
+                <textarea required rows={3} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" value={leaveForm.reason} onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })} />
+              </div>
+              <button type="submit" className="rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-600">
+                Submit Leave Request
+              </button>
+            </form>
+
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                <h3 className="font-display text-base font-bold">My Leave Requests</h3>
+                <div className="mt-3 space-y-2">
+                  {(data.myLeaves || []).length === 0 ? (
+                    <p className="text-xs text-slate-500">No leave requests yet.</p>
+                  ) : (
+                    data.myLeaves.map((l) => (
+                      <div key={l._id} className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs">
+                        <div>
+                          <p className="font-bold text-slate-900">{l.type} ({l.days}d)</p>
+                          <p className="text-slate-500">{l.fromDate} → {l.toDate}</p>
+                        </div>
+                        <span className="rounded-full bg-white px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold ring-1 ring-slate-200">{l.status}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                <h3 className="font-display text-base font-bold">This Month Attendance ({data.myAttendance?.length || 0})</h3>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {(data.myAttendance || []).map((a) => (
+                    <span key={a._id} className="rounded-md bg-slate-100 px-2 py-1 font-mono-tech text-[10px] font-semibold text-slate-700">
+                      {a.date}: {a.status}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "hr" && data.hrSection && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="font-display text-lg font-bold">HR Overview</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Active Staff: {data.hrSection.totalActive} · Marked Today: {data.hrSection.todayMarked} · Pending Leaves: {data.hrSection.pendingLeaves?.length || 0}
+            </p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {data.hrSection.employees.map((e) => (
+                <div key={e._id} className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
+                  <p className="font-bold text-slate-900">{e.name}</p>
+                  <p className="text-slate-500">{e.department} · {e.erpRole}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === "finance" && data.financeSection && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="font-display text-lg font-bold">Finance Overview (Restricted)</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Invoiced: <strong>{formatInr(data.financeSection.totalInvoiced)}</strong> · Collected:{" "}
+              <strong className="text-emerald-700">{formatInr(data.financeSection.totalCollected)}</strong>
+            </p>
+            <div className="mt-4 space-y-2">
+              {data.financeSection.invoices.map((inv) => (
+                <div key={inv._id} className="flex justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs">
+                  <span className="font-bold">{inv.invoiceNumber} · {inv.clientName}</span>
+                  <span>{formatInr(inv.grandTotal)} ({inv.status})</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+export default TeamErpPortal;
