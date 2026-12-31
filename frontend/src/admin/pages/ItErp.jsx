@@ -945,21 +945,37 @@ function ItErp() {
                 </button>
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
-                {projects.map((p) => (
+                {projects.map((p) => {
+                  const pTasks = tasks.filter(
+                    (t) => String(t.projectId) === String(p._id) || (t.projectTitle && t.projectTitle === p.title)
+                  );
+                  const doneCnt = pTasks.filter((t) => t.status === "Done").length;
+                  const progCnt = pTasks.filter((t) => t.status === "In Progress").length;
+                  const revCnt = pTasks.filter((t) => t.status === "Review").length;
+                  const todoCnt = pTasks.filter((t) => (t.status || "Backlog") === "Backlog").length;
+                  return (
                   <div key={p._id} className="rounded-2xl border border-slate-200 bg-white p-5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-mono-tech text-[10px] font-semibold text-indigo-600">{p.code} · {p.category}</span>
+                        <span className="font-mono-tech text-[10px] font-semibold text-indigo-600">{p.code} · {p.category} · {p.stage || "Planning & PM"}</span>
                         <h3 className="font-display text-lg font-bold text-slate-950">{p.title}</h3>
                         <p className="text-xs text-slate-500">{p.clientName || "Internal"} · Deadline: {p.deadline || "TBD"}</p>
                       </div>
                       <Badge label={p.status} />
                     </div>
+                    {p.description && <p className="mt-2 line-clamp-2 text-xs text-slate-600">{p.description}</p>}
                     <div className="mt-4 flex items-center gap-3">
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
                         <div className="h-full rounded-full bg-indigo-600" style={{ width: `${p.progress || 0}%` }} />
                       </div>
                       <span className="font-mono-tech text-xs font-bold text-slate-700">{p.progress || 0}%</span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-1.5 font-mono-tech text-[10px] font-semibold">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-800">Tasks: {pTasks.length}</span>
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">Done: {doneCnt}</span>
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">In Prog: {progCnt}</span>
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700">Review: {revCnt}</span>
+                      {todoCnt > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">Todo: {todoCnt}</span>}
                     </div>
                     <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-600">
                       <span>Budget: <strong>{formatInr(p.budget)}</strong></span>
@@ -977,7 +993,14 @@ function ItErp() {
                         ))}
                       </div>
                     )}
-                    <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setModal({ type: "projectDetails", data: p })}
+                        className="rounded-md bg-slate-950 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-600"
+                      >
+                        Details &amp; Tasks ({pTasks.length})
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -1012,7 +1035,8 @@ function ItErp() {
                       <button type="button" onClick={() => removeResource("projects", p._id, "project")} className="ml-auto text-rose-600"><Trash2 size={14} /></button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1620,6 +1644,7 @@ function ItErp() {
             <div><label className={labelCls}>Project Manager</label><input className={inputCls} value={form.manager || ""} onChange={(e) => setForm({ ...form, manager: e.target.value })} /></div>
             <div><label className={labelCls}>Client Email (for Reports)</label><input type="email" className={inputCls} placeholder="client@company.com" value={form.clientEmail || ""} onChange={(e) => setForm({ ...form, clientEmail: e.target.value })} /></div>
             <div><label className={labelCls}>Assigned Team Emails (comma separated)</label><input className={inputCls} placeholder="dev@digitalinapp.in, designer@..." value={form.assignedTeamText || ""} onChange={(e) => setForm({ ...form, assignedTeamText: e.target.value })} /></div>
+            <div className="sm:col-span-2"><label className={labelCls}>Project Description / Details</label><textarea rows={3} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" placeholder="Scope, deliverables, links, staging URL..." value={form.description || ""} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
             <div className="sm:col-span-2"><label className={labelCls}>Tech Stack (comma separated)</label><input className={inputCls} value={form.techStack || ""} onChange={(e) => setForm({ ...form, techStack: e.target.value })} /></div>
             <div className="sm:col-span-2"><label className={labelCls}>Milestones (one per line)</label><textarea rows={3} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" value={form.milestonesText || ""} onChange={(e) => setForm({ ...form, milestonesText: e.target.value })} /></div>
           </div>
@@ -1642,6 +1667,83 @@ function ItErp() {
           </button>
         </Modal>
       )}
+
+      {modal?.type === "projectDetails" && modal.data && (() => {
+        const p = projects.find((x) => x._id === modal.data._id) || modal.data;
+        const pTasks = tasks.filter((t) => String(t.projectId) === String(p._id) || (t.projectTitle && t.projectTitle === p.title));
+        const balance = Math.max(0, Number(p.budget || 0) - Number(p.paidAmount || 0));
+        return (
+          <Modal title={`${p.code || "PROJECT"} · ${p.title}`} onClose={() => setModal(null)}>
+            <div className="space-y-5">
+              <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-2">
+                <p><strong>Client:</strong> {p.clientName || "Internal"}</p>
+                <p><strong>Client Email:</strong> {p.clientEmail || "—"}</p>
+                <p><strong>Category:</strong> {p.category}</p>
+                <p><strong>Workflow Stage:</strong> {p.stage || "Planning & PM"}</p>
+                <p><strong>Manager:</strong> {p.manager || "—"}</p>
+                <p><strong>Deadline:</strong> {p.deadline || "TBD"}</p>
+                <p><strong>Budget:</strong> {formatInr(p.budget)} · <strong>Paid:</strong> <span className="text-emerald-700">{formatInr(p.paidAmount)}</span></p>
+                <p><strong>Balance Due:</strong> <span className={balance > 0 ? "font-bold text-rose-600" : "text-emerald-700"}>{formatInr(balance)}</span></p>
+                <p className="sm:col-span-2"><strong>Assigned Team:</strong> {(p.assignedTeam || []).join(", ") || "—"}</p>
+                {(p.techStack || []).length > 0 && <p className="sm:col-span-2"><strong>Tech Stack:</strong> {p.techStack.join(", ")}</p>}
+                {p.description && <p className="sm:col-span-2 whitespace-pre-wrap text-slate-700"><strong>Details:</strong> {p.description}</p>}
+              </div>
+
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-display text-sm font-bold text-slate-950">All Tasks Created on This Project ({pTasks.length})</h4>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm({ title: "", projectId: p._id, projectTitle: p.title, department: "Development", taskType: "Feature", assignee: "", assigneeEmail: "", priority: "Medium", status: "Backlog", dueDate: "", estHours: 4 });
+                      setModal({ type: "task" });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-600"
+                  >
+                    <Plus size={12} /> Add Task
+                  </button>
+                </div>
+                <div className="mt-2 space-y-2">
+                  {pTasks.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-400">No tasks created for this project yet.</p>
+                  ) : (
+                    pTasks.map((t) => (
+                      <div key={t._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                        <div>
+                          <p className="font-bold text-slate-900">{t.title}</p>
+                          <p className="text-[11px] text-slate-500">
+                            {t.assignee || "Unassigned"} · {t.department || "Development"} · {t.priority} · {t.approvalStage || "Employee Work"}
+                          </p>
+                        </div>
+                        <select
+                          value={t.status}
+                          onChange={(e) => submitResource("tasks", { ...t, status: e.target.value }, `Task → ${e.target.value}`)}
+                          className="h-7 rounded-md border border-slate-200 bg-slate-50 px-2 text-[11px] font-semibold"
+                        >
+                          {["Backlog", "In Progress", "Review", "Done"].map((st) => <option key={st}>{st}</option>)}
+                        </select>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {(p.workflowHistory || []).length > 0 && (
+                <div>
+                  <h4 className="font-display text-sm font-bold text-slate-950">Workflow &amp; Client Report History</h4>
+                  <div className="mt-2 space-y-1.5">
+                    {p.workflowHistory.slice().reverse().map((h, i) => (
+                      <div key={i} className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                        <strong className="text-slate-900">{h.stage}</strong> · {h.movedBy} {h.note ? `— ${h.note}` : ""}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </Modal>
+        );
+      })()}
 
       {modal?.type === "task" && (
         <Modal title="Add Sprint Task" onClose={() => setModal(null)}>
