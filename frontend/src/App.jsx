@@ -28,6 +28,9 @@ import ClientPortal from "./pages/ClientPortal";
 import TeamErpPortal from "./pages/TeamErpPortal";
 import AiStudio from "./pages/AiStudio";
 import DivaAi from "./pages/DivaAi";
+import SharedPreview from "./pages/SharedPreview";
+import FreeTools from "./pages/FreeTools";
+import InstallAppPrompt from "./components/InstallAppPrompt";
 import Careers from "./pages/Careers";
 import CostCalculator from "./pages/CostCalculator";
 import LocalSeoPage from "./pages/LocalSeoPage";
@@ -79,6 +82,7 @@ function WebsiteLayout() {
         <Route path="/portal" element={<ClientPortal />} />
         <Route path="/careers" element={<Careers />} />
         <Route path="/calculator" element={<CostCalculator />} />
+        <Route path="/tools" element={<FreeTools />} />
         <Route path="/website-development-dehradun" element={<LocalSeoPage slug="website-development-dehradun" />} />
         <Route path="/flutter-app-development-india" element={<LocalSeoPage slug="flutter-app-development-india" />} />
         <Route path="/erp-software-uttarakhand" element={<LocalSeoPage slug="erp-software-uttarakhand" />} />
@@ -142,6 +146,7 @@ function App() {
     <SiteConfigProvider>
       <ScrollToTop />
       <SeoManager />
+      <InstallAppPrompt />
 
       <Routes>
 
@@ -149,6 +154,12 @@ function App() {
         <Route
           path="/ai"
           element={<AiStudio />}
+        />
+
+        {/* Shareable DIVA AI Website Preview */}
+        <Route
+          path="/preview/:slug"
+          element={<SharedPreview />}
         />
 
         {/* Standalone Team ERP Portal (No website header/footer) */}

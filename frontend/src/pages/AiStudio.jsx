@@ -24,9 +24,11 @@ import {
   Paperclip,
   PenTool,
   Phone,
+  PhoneCall,
   Plus,
   Search,
   Send,
+  Share2,
   ShieldCheck,
   Sparkles,
   ThumbsDown,
@@ -38,6 +40,7 @@ import {
 import { FaWhatsapp } from "react-icons/fa";
 import API from "../api/api";
 import divaLogo from "../assets/diva_ai_logo.jpg";
+import LiveVoiceCallModal from "../components/LiveVoiceCallModal";
 
 const DEFAULT_SALES_PHONE = "+91 74190 64919";
 const DEFAULT_SALES_WA = "917419064919";
@@ -295,6 +298,9 @@ function AiStudio() {
   const [audioAtt, setAudioAtt] = useState(null); // { name, mimeType, dataUrl }
   const [listening, setListening] = useState(false);
   const [voiceLang, setVoiceLang] = useState("en-IN");
+  const [callOpen, setCallOpen] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [sharedUrl, setSharedUrl] = useState("");
   const endRef = useRef(null);
   const fileRef = useRef(null);
   const imgRef = useRef(null);
@@ -548,6 +554,26 @@ function AiStudio() {
     window.speechSynthesis.speak(u);
   };
 
+  const createShareLink = async () => {
+    if (!previewHtml || shareBusy) return;
+    setShareBusy(true);
+    try {
+      const res = await axios.post(`${API}/ai/previews`, {
+        html: previewHtml,
+        prompt: previewPrompt || activeThread?.title || "",
+      });
+      const url = res.data?.previewUrl || "";
+      if (url) {
+        setSharedUrl(url);
+        navigator.clipboard?.writeText(url).catch(() => {});
+      }
+    } catch {
+      alert("Could not create share link right now.");
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
   const openSalesDownloadModal = (html = "", promptText = "") => {
     if (html) setPreviewHtml(html);
     if (promptText) setPreviewPrompt(promptText);
@@ -788,6 +814,14 @@ function AiStudio() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCallOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/20 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30 hover:bg-emerald-600 hover:text-white"
+              title="Hands-free live voice conversation with DIVA AI"
+            >
+              <PhoneCall size={13} /> <span className="hidden sm:inline">Live Call</span>
+            </button>
             {previewHtml && (
               <button
                 type="button"
@@ -1088,6 +1122,15 @@ function AiStudio() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                disabled={shareBusy}
+                onClick={createShareLink}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                title="Generate shareable preview link"
+              >
+                <Share2 size={12} /> {shareBusy ? "Saving..." : "Share"}
+              </button>
+              <button
+                type="button"
                 onClick={() => openSalesDownloadModal(previewHtml, previewPrompt)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm hover:bg-indigo-500"
               >
@@ -1098,6 +1141,22 @@ function AiStudio() {
               </button>
             </div>
           </div>
+          {sharedUrl && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-[11px] text-emerald-900">
+              <span className="truncate">
+                <strong>Shareable link copied:</strong>{" "}
+                <a href={sharedUrl} target="_blank" rel="noopener noreferrer" className="underline">{sharedUrl}</a>
+              </span>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`Check out my website preview built with DIVA AI: ${sharedUrl}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 font-bold text-emerald-700 hover:underline"
+              >
+                <FaWhatsapp size={12} /> WhatsApp
+              </a>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50 px-4 py-2 text-[11px] text-indigo-900">
             <span>
               <strong>Like this design?</strong> Download full source files, domain &amp; hosting setup by connecting with our Sales Lead.
@@ -1349,6 +1408,7 @@ function AiStudio() {
           </form>
         </div>
       )}
+      <LiveVoiceCallModal open={callOpen} onClose={() => setCallOpen(false)} voiceLang={voiceLang} />
     </div>
   );
 }

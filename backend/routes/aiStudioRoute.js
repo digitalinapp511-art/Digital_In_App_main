@@ -1,15 +1,17 @@
 const express = require("express");
 const router = express.Router();
+const crypto = require("crypto");
 const DivaKnowledge = require("../model_and_schema/divaKnowledgeModel");
 const DivaFeedback = require("../model_and_schema/divaFeedbackModel");
+const DivaPreview = require("../model_and_schema/divaPreviewModel");
 const SiteConfig = require("../model_and_schema/siteConfigModel");
 const Blog = require("../model_and_schema/blogModel");
 const Enquiry = require("../model_and_schema/enquiryModel");
 const AnalyticsEvent = require("../model_and_schema/analyticsEventModel");
-const { ErpEmployee } = require("../model_and_schema/erpModels");
+const { ErpEmployee, ErpProject, ErpTask } = require("../model_and_schema/erpModels");
 const { HrVacancy } = require("../model_and_schema/hrModels");
 const transporter = require("../config/nodemailerConfig");
-const { requireAdmin } = require("../middleware/authMiddleware");
+const { requireAdmin, requireStaff } = require("../middleware/authMiddleware");
 const { logAudit } = require("../utils/logAudit");
 
 const DEFAULT_SALES_PHONE = "+91 74190 64919";
@@ -742,6 +744,264 @@ router.put("/ai/training", requireAdmin, async (req, res) => {
       message: "DIVA AI Knowledge Base saved & live immediately!",
       data: kb,
     });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ===================================================
+// PUBLIC: SHAREABLE WEBSITE PREVIEW LINKS (/preview/:slug)
+// ===================================================
+router.post("/ai/previews", aiRateLimit, async (req, res) => {
+  try {
+    const html = String(req.body?.html || "").trim().slice(0, 180000);
+    const prompt = String(req.body?.prompt || "").trim().slice(0, 800);
+    if (!html || html.length < 40) {
+      return res.status(400).json({ success: false, message: "No website HTML provided to share." });
+    }
+    const title = extractHtmlTitle(html);
+    const slug = `diva-${crypto.randomBytes(4).toString("hex")}`;
+    await DivaPreview.create({ slug, title, prompt, html, views: 0 });
+    return res.status(200).json({
+      success: true,
+      slug,
+      title,
+      previewUrl: `https://digitalinapp.in/preview/${slug}`,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "Could not create shareable preview link." });
+  }
+});
+
+router.get("/ai/previews/:slug", async (req, res) => {
+  try {
+    const slug = String(req.params.slug || "").trim().toLowerCase();
+    if (!/^[a-z0-9-]{4,40}$/.test(slug)) {
+      return res.status(404).json({ success: false, message: "Preview link not found." });
+    }
+    const preview = await DivaPreview.findOneAndUpdate(
+      { slug },
+      { $inc: { views: 1 } },
+      { new: true }
+    ).lean();
+    if (!preview) {
+      return res.status(404).json({ success: false, message: "Preview link expired or not found." });
+    }
+    return res.status(200).json({
+      success: true,
+      preview: {
+        slug: preview.slug,
+        title: preview.title,
+        prompt: preview.prompt,
+        html: preview.html,
+        views: preview.views,
+        createdAt: preview.createdAt,
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "Unable to load preview." });
+  }
+});
+
+// ===================================================
+// ADMIN: WEEKLY AI BLOG AUTO-DRAFTER & 1-CLICK PUBLISH
+// ===================================================
+router.post("/ai/blog-draft", requireAdmin, async (req, res) => {
+  try {
+    const topic = String(req.body?.topic || "").trim().slice(0, 200);
+    const keyword = String(req.body?.keyword || topic).trim().slice(0, 140);
+    const category = String(req.body?.category || "AI").trim().slice(0, 60);
+    const publish = Boolean(req.body?.publish);
+
+    if (!topic) {
+      return res.status(400).json({ success: false, message: "Please enter a blog topic." });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(503).json({ success: false, message: "AI engine is currently offline." });
+    }
+
+    const model = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const promptText = `Write a high-ranking, original, helpful SEO & AI-Search (GEO) blog article for Digital In App Pvt. Ltd. (IT, SaaS, Flutter Apps, ERP & AI company in Dehradun, India — https://digitalinapp.in).
+
+Topic: ${topic}
+Primary Keyword: ${keyword}
+Category: ${category}
+
+Return ONLY valid JSON (no markdown fences) with exact keys:
+{
+  "title": "SEO title under 65 chars containing the keyword",
+  "slug": "lowercase-hyphen-url-slug",
+  "shortDescription": "Compelling meta description 135-158 chars",
+  "readTime": 6,
+  "tags": ["tag1", "tag2", "tag3", "tag4"],
+  "content": "Full 900-1200 word Markdown article with H2/H3 headings, practical steps, bullet lists, comparison table, 4 concise FAQs at the end, and a subtle CTA mentioning Digital In App (+91 74190 64919 | https://digitalinapp.in/contact)."
+}`;
+
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: promptText }] }],
+        generationConfig: {
+          temperature: 0.65,
+          maxOutputTokens: 6144,
+          responseMimeType: "application/json",
+          ...(model.startsWith("gemini-3") ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
+        },
+      }),
+    });
+
+    if (!resp.ok) {
+      const errBody = await resp.text().catch(() => "");
+      return res.status(502).json({ success: false, message: `AI draft failed (${resp.status}): ${errBody.slice(0, 120)}` });
+    }
+
+    const data = await resp.json();
+    const raw = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+    const cleaned = raw.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+    let draft;
+    try {
+      draft = JSON.parse(cleaned);
+    } catch {
+      return res.status(502).json({ success: false, message: "AI returned invalid blog JSON. Please retry." });
+    }
+
+    const safeSlug =
+      String(draft.slug || draft.title || topic)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 80) || `blog-${Date.now()}`;
+
+    const normalized = {
+      title: String(draft.title || topic).trim().slice(0, 160),
+      slug: safeSlug,
+      category,
+      shortDescription: String(draft.shortDescription || "").trim().slice(0, 260),
+      content: String(draft.content || "").trim(),
+      readTime: Number(draft.readTime) || 6,
+      tags: Array.isArray(draft.tags) ? draft.tags.slice(0, 8).map((t) => String(t).trim()).filter(Boolean) : [],
+      author: "Digital In App Editorial",
+    };
+
+    if (publish) {
+      const existing = await Blog.findOne({ slug: normalized.slug }).lean();
+      const finalSlug = existing ? `${normalized.slug}-${String(Date.now()).slice(-4)}` : normalized.slug;
+      const saved = await Blog.create({
+        ...normalized,
+        slug: finalSlug,
+        status: "published",
+        publishDate: new Date(),
+      });
+      await logAudit({
+        actor: req.admin.email,
+        action: "AI_BLOG_PUBLISHED",
+        details: saved.title,
+        req,
+      });
+      return res.status(200).json({ success: true, published: true, blog: saved, draft: { ...normalized, slug: finalSlug } });
+    }
+
+    return res.status(200).json({ success: true, published: false, draft: normalized });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ===================================================
+// STAFF ERP: DIVA INTERNAL COPILOT (/erp-login)
+// ===================================================
+router.post("/staff/copilot", requireStaff, aiRateLimit, async (req, res) => {
+  try {
+    const message = String(req.body?.message || "").trim().slice(0, 4000);
+    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+    if (!message) {
+      return res.status(400).json({ success: false, message: "Please enter a question or task." });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(200).json({
+        success: true,
+        reply: "DIVA Staff Copilot is momentarily offline. Please try again shortly.",
+        model: "DIVA-1 Core",
+      });
+    }
+
+    const [myTasks, myProjects] = await Promise.all([
+      ErpTask.find({
+        $or: [{ assigneeEmail: req.staff.email }, { assignee: req.staff.name }],
+        status: { $ne: "Done" },
+      })
+        .select("title status priority dueDate")
+        .limit(10)
+        .lean()
+        .catch(() => []),
+      ErpProject.find({
+        $or: [{ assignedTeamEmails: req.staff.email }, { manager: req.staff.name }],
+      })
+        .select("title stage status deadline")
+        .limit(8)
+        .lean()
+        .catch(() => []),
+    ]);
+
+    const staffContext = [
+      `Logged-in Staff: ${req.staff.name} | Role: ${req.staff.erpRole} | Department: ${req.staff.department}`,
+      myTasks.length
+        ? `Open Tasks (${myTasks.length}): ${myTasks.map((t) => `${t.title} [${t.status}, ${t.priority}]`).join("; ")}`
+        : "Open Tasks: none assigned",
+      myProjects.length
+        ? `Active Projects (${myProjects.length}): ${myProjects.map((p) => `${p.title} [${p.stage}]`).join("; ")}`
+        : "Active Projects: none",
+    ].join("\n");
+
+    const systemPrompt = `You are DIVA Staff Copilot — the internal AI productivity assistant for Digital In App Pvt. Ltd. team members inside the ERP portal. Help employees break down tasks, debug code, write client daily status emails, draft HR job descriptions, or prepare sales follow-up scripts concisely in English/Hindi/Hinglish matching their language. Never invent salaries or confidential financial numbers.\n\n### Current Employee Context\n${staffContext}`;
+
+    const model = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const contents = [
+      ...history
+        .filter((h) => h && h.text)
+        .map((h) => ({
+          role: h.role === "assistant" || h.role === "model" ? "model" : "user",
+          parts: [{ text: String(h.text).slice(0, 3000) }],
+        })),
+      { role: "user", parts: [{ text: message }] },
+    ];
+
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: {
+          temperature: 0.45,
+          maxOutputTokens: 3072,
+          ...(model.startsWith("gemini-3") ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}),
+        },
+      }),
+    });
+
+    if (!resp.ok) {
+      return res.status(502).json({ success: false, message: "DIVA Copilot is busy. Please retry." });
+    }
+    const data = await resp.json();
+    const reply =
+      (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim() ||
+      "Could not generate a reply.";
+
+    return res.status(200).json({ success: true, reply, model: "DIVA-1 Copilot" });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

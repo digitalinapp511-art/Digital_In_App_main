@@ -461,6 +461,20 @@ export const ROUTE_SEO = {
       ]),
     ],
   },
+  "/tools": {
+    title: "Free SEO & AI-GEO Checker + GST Invoice Generator | Digital In App",
+    description:
+      "Use free online business tools by Digital In App — scan any website's Technical SEO & AI Search (JSON-LD) score live or generate printable GST invoices.",
+    keywords:
+      "free SEO checker India, AI SEO audit tool, free GST invoice generator, printable GST bill online, Digital In App tools",
+    canonicalPath: "/tools",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Free Tools", path: "/tools" },
+      ]),
+    ],
+  },
   "/ai": {
     title: "DIVA AI Studio — Digital Intelligent Virtual Assistant | Digital In App",
     description:
@@ -657,10 +671,10 @@ export const ROUTE_SEO = {
 export function getSeoForPath(pathname = "/") {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : "/";
 
-  if (normalized.startsWith("/admin")) {
+  if (normalized.startsWith("/admin") || normalized.startsWith("/preview/")) {
     return {
       ...DEFAULT_SEO,
-      title: "Admin Dashboard | Digital In App",
+      title: normalized.startsWith("/preview/") ? "DIVA AI Live Preview | Digital In App" : "Admin Dashboard | Digital In App",
       robots: "noindex, nofollow",
       canonicalPath: normalized,
       schemas: [],
