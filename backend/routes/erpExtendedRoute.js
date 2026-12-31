@@ -203,8 +203,13 @@ router.get("/staff/me", requireStaff, async (req, res) => {
       });
 
     // Strict RBAC sections — salary/finance hidden from regular employees
+    const isHrAllowed =
+      role === "HR Manager" ||
+      role === "CEO / Founder" ||
+      (Boolean(emp.isDeptHead) && dept === "HR & Admin");
+
     let hrSection = null;
-    if (role === "HR Manager" || role === "CEO / Founder") {
+    if (isHrAllowed) {
       const [employees, pendingLeaves, todayAtt] = await Promise.all([
         ErpEmployee.find({ status: { $ne: "Inactive" } }).select("-passwordHash").lean(),
         ErpLeave.find({ status: "Pending" }).sort({ createdAt: -1 }).lean(),

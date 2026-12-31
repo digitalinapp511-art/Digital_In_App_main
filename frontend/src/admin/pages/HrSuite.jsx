@@ -72,7 +72,7 @@ function Modal({ title, onClose, children }) {
   );
 }
 
-function HrSuite() {
+function HrSuite({ authToken = "" } = {}) {
   const [tab, setTab] = useState("dashboard");
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
@@ -98,7 +98,9 @@ function HrSuite() {
     }
   });
 
-  const headers = () => ({ headers: getAuthHeaders() });
+  const headers = () => ({
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : getAuthHeaders(),
+  });
   const flash = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(""), 3000);

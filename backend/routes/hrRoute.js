@@ -14,11 +14,55 @@ const {
 } = require("../model_and_schema/hrModels");
 const { ErpEmployee, ErpAttendance, ErpLeave, ErpAsset } = require("../model_and_schema/erpModels");
 const transporter = require("../config/nodemailerConfig");
-const { requireAdmin } = require("../middleware/authMiddleware");
+const {
+  verifyAdminToken,
+  verifyStaffToken,
+} = require("../middleware/authMiddleware");
 const { logAudit } = require("../utils/logAudit");
 
-// All HR management endpoints are Admin/HR protected
-router.use("/hr", requireAdmin);
+// Allow approved Admin JWT OR Staff JWT with HR Manager / CEO / HR Head role
+function requireAdminOrHr(req, res, next) {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+
+  const adminDecoded = verifyAdminToken(token);
+  if (adminDecoded) {
+    req.admin = {
+      id: adminDecoded.sub,
+      email: adminDecoded.email,
+      fullName: adminDecoded.fullName,
+      role: "admin",
+    };
+    return next();
+  }
+
+  const staffDecoded = verifyStaffToken(token);
+  if (staffDecoded) {
+    const role = staffDecoded.erpRole || "Employee";
+    const isHrHead = Boolean(staffDecoded.isDeptHead) && ["HR & Admin", "HR"].includes(staffDecoded.department);
+    if (role === "HR Manager" || role === "CEO / Founder" || isHrHead) {
+      req.admin = {
+        id: staffDecoded.sub,
+        email: staffDecoded.email,
+        fullName: staffDecoded.name,
+        role: "hr-staff",
+      };
+      return next();
+    }
+    return res.status(403).json({
+      success: false,
+      message: "Access restricted to HR Manager or Founder Admin.",
+    });
+  }
+
+  return res.status(401).json({
+    success: false,
+    message: "Unauthorized. Please sign in as Admin or HR Manager.",
+  });
+}
+
+// All HR management endpoints require Admin or HR Manager JWT
+router.use("/hr", requireAdminOrHr);
 
 // Live HR Manager Dashboard Overview
 router.get("/hr/overview", async (req, res) => {
