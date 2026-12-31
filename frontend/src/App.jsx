@@ -87,6 +87,10 @@ function WebsiteLayout() {
         <Route path="/flutter-app-development-india" element={<LocalSeoPage slug="flutter-app-development-india" />} />
         <Route path="/erp-software-uttarakhand" element={<LocalSeoPage slug="erp-software-uttarakhand" />} />
         <Route path="/seo-agency-dehradun" element={<LocalSeoPage slug="seo-agency-dehradun" />} />
+        <Route path="/it-company-noida-ncr" element={<LocalSeoPage slug="it-company-noida-ncr" />} />
+        <Route path="/website-development-haridwar" element={<LocalSeoPage slug="website-development-haridwar" />} />
+        <Route path="/website-development-mussoorie" element={<LocalSeoPage slug="website-development-mussoorie" />} />
+        <Route path="/website-development-rishikesh" element={<LocalSeoPage slug="website-development-rishikesh" />} />
         <Route path="/gallery" element={<Gallery />} />
 
         <Route

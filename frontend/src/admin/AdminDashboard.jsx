@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  TrendingUp,
   Users,
   X,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import WebsiteControl from "./pages/WebsiteControl";
 import ItErp from "./pages/ItErp";
 import HrSuite from "./pages/HrSuite";
 import DivaAiTraining from "./pages/DivaAiTraining";
+import SeoAutomation from "./pages/SeoAutomation";
 import LeadsCRM from "./pages/LeadsCRM";
 import Analytics from "./pages/Analytics";
 import Dashboard from "./pages/Dashboard";
@@ -49,6 +51,7 @@ const navItems = [
   { id: "erp", icon: Building2, label: "IT Company ERP" },
   { id: "hr", icon: Users, label: "HR Management" },
   { id: "diva-training", icon: Sparkles, label: "DIVA AI Training" },
+  { id: "seo-automation", icon: TrendingUp, label: "SEO Automation" },
   { id: "leads", icon: Inbox, label: "Leads CRM" },
   { id: "analytics", icon: BarChart3, label: "Analytics" },
   { id: "dashboard", icon: LayoutDashboard, label: "Overview" },
@@ -68,6 +71,7 @@ const pages = {
   erp: ItErp,
   hr: HrSuite,
   "diva-training": DivaAiTraining,
+  "seo-automation": SeoAutomation,
   leads: LeadsCRM,
   analytics: Analytics,
   dashboard: Dashboard,
