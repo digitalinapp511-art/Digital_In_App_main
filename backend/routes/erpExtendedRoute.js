@@ -170,21 +170,37 @@ router.get("/staff/me", requireStaff, async (req, res) => {
       ? allTasks.filter((t) => role === "CEO / Founder" || normalizeDept(t.department) === dept)
       : [];
 
-    const assignedProjects = allProjects.filter((p) => {
-      if (role === "CEO / Founder" || role === "Project Manager") return true;
-      if (isLeader && normalizeDept(p.department) === dept) return true;
-      if (p.manager && p.manager.toLowerCase().includes(nameLower)) return true;
-      if (
-        Array.isArray(p.assignedTeam) &&
-        p.assignedTeam.some((member) => {
-          const m = String(member || "").trim().toLowerCase();
-          return m && (m === emailLower || m === nameLower);
-        })
-      ) {
-        return true;
-      }
-      return myTasks.some((t) => t.projectTitle && t.projectTitle === p.title);
-    });
+    const assignedProjects = allProjects
+      .filter((p) => {
+        if (role === "CEO / Founder" || role === "Project Manager") return true;
+        if (isLeader && normalizeDept(p.department) === dept) return true;
+        if (p.manager && p.manager.toLowerCase().includes(nameLower)) return true;
+        if (
+          Array.isArray(p.assignedTeam) &&
+          p.assignedTeam.some((member) => {
+            const m = String(member || "").trim().toLowerCase();
+            return m && (m === emailLower || m === nameLower);
+          })
+        ) {
+          return true;
+        }
+        return myTasks.some((t) => t.projectTitle && t.projectTitle === p.title);
+      })
+      .map((p) => {
+        const pid = String(p._id);
+        const pTasks = allTasks.filter((t) => String(t.projectId) === pid || (t.projectTitle && t.projectTitle === p.title));
+        return {
+          ...p,
+          tasks: pTasks,
+          taskStats: {
+            total: pTasks.length,
+            backlog: pTasks.filter((t) => (t.status || "Backlog") === "Backlog").length,
+            inProgress: pTasks.filter((t) => t.status === "In Progress").length,
+            review: pTasks.filter((t) => t.status === "Review").length,
+            done: pTasks.filter((t) => t.status === "Done").length,
+          },
+        };
+      });
 
     // Strict RBAC sections — salary/finance hidden from regular employees
     let hrSection = null;

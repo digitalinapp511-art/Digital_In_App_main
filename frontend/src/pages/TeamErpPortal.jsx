@@ -428,41 +428,66 @@ function TeamErpPortal() {
 
         {tab === "projects" && (
           <div className="grid gap-4 md:grid-cols-2">
-            {(data.assignedProjects || []).map((pr) => (
-              <div key={pr._id} className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-tech text-[10px] font-semibold text-indigo-600">{pr.stage || pr.status}</span>
-                  <span className="font-mono-tech text-xs font-bold">{pr.progress || 0}%</span>
+            {(data.assignedProjects || []).map((pr) => {
+              const st = pr.taskStats || { total: (pr.tasks || []).length, done: 0, inProgress: 0, review: 0, backlog: 0 };
+              return (
+                <div key={pr._id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[10px] font-semibold text-indigo-600">
+                      {pr.code ? `${pr.code} · ` : ""}{pr.stage || pr.status}
+                    </span>
+                    <span className="font-mono-tech text-xs font-bold">{pr.progress || 0}%</span>
+                  </div>
+                  <h3 className="mt-1 font-display text-base font-bold text-slate-950">{pr.title}</h3>
+                  <p className="text-xs text-slate-500">
+                    {pr.clientName || "Internal"} · {pr.category || "Project"} · Due {pr.deadline || "TBD"}
+                  </p>
+                  {pr.description && (
+                    <p className="mt-1.5 line-clamp-2 text-xs text-slate-600">{pr.description}</p>
+                  )}
+                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pr.progress || 0}%` }} />
+                  </div>
+                  {/* Task count badges */}
+                  <div className="mt-3 flex flex-wrap gap-1.5 font-mono-tech text-[10px] font-semibold">
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">Tasks: {st.total}</span>
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">Done: {st.done}</span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">In Prog: {st.inProgress}</span>
+                    <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700">Review: {st.review}</span>
+                    {st.backlog > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">Todo: {st.backlog}</span>}
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setProjModal({ type: "details", project: pr })}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-100"
+                    >
+                      Details &amp; Tasks ({st.total})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaskForm({ title: "", priority: "Medium", dueDate: "", description: "" });
+                        setProjModal({ type: "task", project: pr });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-600"
+                    >
+                      <Plus size={12} /> Create Task
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReportForm({ clientEmail: pr.clientEmail || "", summary: "", nextStep: "" });
+                        setProjModal({ type: "report", project: pr });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                    >
+                      <Send size={12} /> Send Client Report
+                    </button>
+                  </div>
                 </div>
-                <h3 className="mt-1 font-display text-base font-bold text-slate-950">{pr.title}</h3>
-                <p className="text-xs text-slate-500">{pr.clientName || "Internal"} · Due {pr.deadline || "TBD"}</p>
-                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pr.progress || 0}%` }} />
-                </div>
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTaskForm({ title: "", priority: "Medium", dueDate: "", description: "" });
-                      setProjModal({ type: "task", project: pr });
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-600"
-                  >
-                    <Plus size={12} /> Create Task
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReportForm({ clientEmail: pr.clientEmail || "", summary: "", nextStep: "" });
-                      setProjModal({ type: "report", project: pr });
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
-                  >
-                    <Send size={12} /> Send Client Report
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
             {!(data.assignedProjects || []).length && (
               <p className="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
                 No projects assigned yet.
@@ -589,6 +614,108 @@ function TeamErpPortal() {
           </div>
         )}
       </div>
+
+      {/* MODALS: PROJECT DETAILS & TASKS */}
+      {projModal?.type === "details" && (() => {
+        const pr = (data.assignedProjects || []).find((x) => x._id === projModal.project._id) || projModal.project;
+        const pTasks = pr.tasks || [];
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+            <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <span className="font-mono-tech text-[10px] font-bold uppercase text-indigo-600">
+                    {pr.code || "PROJECT"} · {pr.category || "Web App"} · {pr.stage || pr.status}
+                  </span>
+                  <h3 className="mt-1 font-display text-xl font-extrabold text-slate-950">{pr.title}</h3>
+                </div>
+                <button type="button" onClick={() => setProjModal(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
+              </div>
+
+              <div className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-2">
+                <p><strong>Client:</strong> {pr.clientName || "Internal"}</p>
+                <p><strong>Client Email:</strong> {pr.clientEmail || "—"}</p>
+                <p><strong>Manager:</strong> {pr.manager || "—"}</p>
+                <p><strong>Deadline:</strong> {pr.deadline || "TBD"}</p>
+                <p><strong>Progress:</strong> {pr.progress || 0}% ({pr.status})</p>
+                <p><strong>Assigned Team:</strong> {(pr.assignedTeam || []).join(", ") || "—"}</p>
+                {(pr.techStack || []).length > 0 && (
+                  <p className="sm:col-span-2"><strong>Tech Stack:</strong> {pr.techStack.join(", ")}</p>
+                )}
+                {pr.description && (
+                  <p className="sm:col-span-2 whitespace-pre-wrap text-slate-700"><strong>Details:</strong> {pr.description}</p>
+                )}
+              </div>
+
+              {(pr.milestones || []).length > 0 && (
+                <div className="mt-5">
+                  <h4 className="font-display text-sm font-bold text-slate-950">Milestones</h4>
+                  <ul className="mt-2 space-y-1">
+                    {pr.milestones.map((m, i) => (
+                      <li key={i} className="flex items-center gap-2 text-xs text-slate-700">
+                        <CheckCircle2 size={14} className={m.done ? "text-emerald-600" : "text-slate-300"} />
+                        <span className={m.done ? "line-through text-slate-400" : ""}>{m.title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="mt-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-display text-sm font-bold text-slate-950">All Tasks on This Project ({pTasks.length})</h4>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setTaskForm({ title: "", priority: "Medium", dueDate: "", description: "" }); setProjModal({ type: "task", project: pr }); }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-white"
+                    >
+                      <Plus size={12} /> Add Task
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setReportForm({ clientEmail: pr.clientEmail || "", summary: "", nextStep: "" }); setProjModal({ type: "report", project: pr }); }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white"
+                    >
+                      <Send size={12} /> Send Report
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-2 space-y-2">
+                  {pTasks.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-400">No tasks created yet on this project.</p>
+                  ) : (
+                    pTasks.map((t) => (
+                      <div key={t._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                        <div>
+                          <p className="font-bold text-slate-900">{t.title}</p>
+                          <p className="text-[11px] text-slate-500">
+                            {t.assignee || "Unassigned"} · {t.priority} · {t.approvalStage || "Employee Work"} {t.dueDate ? `· Due ${t.dueDate}` : ""}
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-slate-700">{t.status}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {(pr.workflowHistory || []).length > 0 && (
+                <div className="mt-5">
+                  <h4 className="font-display text-sm font-bold text-slate-950">Activity &amp; Report History</h4>
+                  <div className="mt-2 space-y-1.5">
+                    {pr.workflowHistory.slice().reverse().map((h, i) => (
+                      <div key={i} className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                        <strong className="text-slate-900">{h.stage}</strong> · {h.movedBy} {h.note ? `— ${h.note}` : ""}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* MODALS: CREATE PROJECT TASK & SEND CLIENT REPORT */}
       {projModal?.type === "task" && (
