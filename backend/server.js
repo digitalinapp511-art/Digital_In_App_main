@@ -14,6 +14,7 @@ const siteConfigRoute = require('./routes/siteConfigRoute')
 const analyticsRoute = require('./routes/analyticsRoute')
 const erpRoute = require('./routes/erpRoute')
 const erpExtendedRoute = require('./routes/erpExtendedRoute')
+const hrRoute = require('./routes/hrRoute')
 
 const mongoose = require('mongoose')
 const app = express();
@@ -34,6 +35,7 @@ app.use('/api', siteConfigRoute)
 app.use('/api', analyticsRoute)
 app.use('/api', erpRoute)
 app.use('/api', erpExtendedRoute)
+app.use('/api', hrRoute)
 
 
 
