@@ -246,19 +246,35 @@ export const processSteps = [
 
 export const faqs = [
   {
-    q: "What kind of services do you provide?",
-    a: "We provide website development, mobile app development, ERP systems, admin dashboards, cloud deployment and UI/UX design services.",
+    q: "Why is Digital In App considered a leading IT company in Dehradun?",
+    a: "Digital In App Pvt. Ltd. is an MSME-registered software engineering studio in Patel Nagar, Dehradun with 150+ delivered projects and 120+ clients served. Alongside custom client work, we engineer and run our own flagship products — DineX Restaurant POS SaaS and the Divine Bhakti AI super-app.",
   },
   {
-    q: "How much time does a project usually take?",
-    a: "It depends on the scope. A basic website may take 1 to 3 weeks, while custom apps and ERP solutions can take several weeks or more.",
+    q: "What services do you offer as a website development company in Dehradun?",
+    a: "We design and build corporate websites, high-converting landing pages, CMS portals, e-commerce storefronts, and custom full-stack SaaS web applications using React, Vite, Next.js, Node.js, and MongoDB — all mobile-responsive, fast, and SEO-ready.",
   },
   {
-    q: "Do you also provide support after project delivery?",
-    a: "Yes, we provide post-launch support, maintenance, updates and guidance based on your project requirements.",
+    q: "Do you work as a Flutter app development company for Android and iOS?",
+    a: "Yes. We build cross-platform Flutter, React Native, and native Kotlin apps with offline-first sync, Bluetooth thermal printer integration, PayU & Razorpay subscriptions, Firebase push notifications, and connected admin web panels.",
   },
   {
-    q: "Can you redesign or upgrade an existing website?",
-    a: "Yes, we can redesign your current website, improve UI/UX, increase performance and add new features.",
+    q: "What does your ERP software development include?",
+    a: "Our custom ERP software covers role-based access control, GST invoicing, billing, inventory & supplier management, HR attendance & salary payouts, multi-branch isolation, audit logs, and P&L dashboards — including our ready-to-deploy School ERP and DineX POS SaaS.",
+  },
+  {
+    q: "How can Digital In App help as an AI automation company in India?",
+    a: "We integrate practical AI into mobile and web products, including RAG scripture and document assistants, voice-powered workflows (speech-to-text & TTS briefings), AI chatbots, OCR shloka/document scanners, and automated business processes.",
+  },
+  {
+    q: "What is included in your SEO agency services in Dehradun?",
+    a: "Our SEO and growth retainers combine On-Page SEO, Technical SEO (XML sitemaps, schema markup, Core Web Vitals), Local SEO (Google Business Profile optimization), Content SEO, and AI Search Optimization (llms.txt, OAI-SearchBot & Gemini/Perplexity readiness).",
+  },
+  {
+    q: "What are the pricing plans for DineX Restaurant POS SaaS?",
+    a: "DineX POS offers three transparent monthly plans: Starter at ₹999/month (1 branch, up to 5 staff), Pro SaaS at ₹2,499/month (up to 5 branches, Bluetooth printing, offline sync, inventory & loyalty), and Enterprise at ₹4,999/month (up to 50 branches, audit logs, API/webhooks & custom branding).",
+  },
+  {
+    q: "Do you provide post-launch support and maintenance?",
+    a: "Yes. We provide 9:00 AM – 9:00 PM IST direct support along with optional 24/7 monitoring, bug fixes, security updates, and continuous feature improvements after deployment.",
   },
 ];

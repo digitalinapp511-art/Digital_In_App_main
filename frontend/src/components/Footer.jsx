@@ -1,10 +1,6 @@
 import {
   FaFacebookF,
-  FaTwitter,
   FaInstagram,
-  FaLinkedinIn,
-  FaYoutube,
-  FaSkype,
   FaWhatsapp,
 } from "react-icons/fa";
 import { MdOutlineMail, MdOutlinePhoneInTalk } from "react-icons/md";
@@ -17,18 +13,8 @@ const getIcon = (icon) => {
   switch (icon) {
     case "facebook":
       return <FaFacebookF size={14} />;
-    case "twitter":
-      return <FaTwitter size={14} />;
     case "instagram":
       return <FaInstagram size={14} />;
-    case "linkedin":
-      return <FaLinkedinIn size={14} />;
-    case "youtube":
-      return <FaYoutube size={14} />;
-    case "skype":
-      return <FaSkype size={14} />;
-    case "whatsapp":
-      return <FaWhatsapp size={14} />;
     default:
       return null;
   }
