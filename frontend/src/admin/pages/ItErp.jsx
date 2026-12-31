@@ -16,6 +16,7 @@ import {
   Printer,
   RefreshCw,
   Send,
+  Star,
   Trash2,
   TrendingUp,
   Users,
@@ -25,6 +26,29 @@ import {
 import API from "../../api/api";
 import { getAuthHeaders } from "../auth";
 import { formatInr, printGstInvoice } from "./erp/printInvoice";
+import { printQuotation, printSalarySlip } from "./erp/printDocs";
+
+const CANNED_REPLIES = [
+  { label: "Investigating", text: "Hi, thank you for reporting this. Our engineering team is actively investigating the issue and will share an update shortly." },
+  { label: "Need Info", text: "Could you please share a screenshot or exact steps to reproduce (device/browser/branch) so we can fix this quickly?" },
+  { label: "Fix Deployed", text: "Good news! We have deployed the fix to production. Please refresh/restart and confirm if everything works smoothly now." },
+  { label: "Billing Resolved", text: "Your billing/renewal query has been resolved and updated on our end. You can download your GST invoice anytime at digitalinapp.in/portal." },
+];
+
+function getTicketSla(t) {
+  if (!t) return null;
+  if (t.status === "Resolved" || t.status === "Closed") return { label: "SLA Done", cls: "bg-emerald-50 text-emerald-700" };
+  if (t.firstResponseAt) return { label: "Replied", cls: "bg-indigo-50 text-indigo-700" };
+  const hoursMap = { Critical: 2, High: 4, Medium: 12, Low: 24 };
+  const due = t.slaDueAt
+    ? new Date(t.slaDueAt).getTime()
+    : new Date(t.createdAt || Date.now()).getTime() + (hoursMap[t.priority] || 12) * 3600000;
+  const diff = due - Date.now();
+  if (diff <= 0) return { label: "SLA Breached", cls: "bg-rose-100 text-rose-800 ring-1 ring-rose-300" };
+  const mins = Math.max(1, Math.round(diff / 60000));
+  const txt = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+  return { label: `SLA ${txt}`, cls: "bg-amber-50 text-amber-800 ring-1 ring-amber-200" };
+}
 
 const TABS = [
   { id: "overview", label: "Dashboard", icon: LayoutDashboard },
@@ -350,7 +374,7 @@ function ItErp() {
                   ["Active Projects", s.activeProjects ?? 0, Briefcase, "text-sky-600 bg-sky-50"],
                   ["Open Sprint Tasks", s.openTasks ?? 0, Kanban, "text-purple-600 bg-purple-50"],
                   ["Active Employees", s.activeEmployees ?? 0, Users, "text-slate-700 bg-slate-100"],
-                  ["Open Tickets / Renewals", `${s.openTickets ?? 0} / ${s.expiringAssetsCount ?? 0}`, AlertTriangle, "text-rose-600 bg-rose-50"],
+                  ["Open Tickets / SLA Breached", `${s.openTickets ?? 0} / ${s.slaBreachedCount ?? 0}`, AlertTriangle, (s.slaBreachedCount ?? 0) > 0 ? "text-rose-700 bg-rose-100" : "text-rose-600 bg-rose-50"],
                 ].map(([label, val, Icon, cls]) => (
                   <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5">
                     <div className="flex items-center justify-between">
@@ -474,6 +498,16 @@ function ItErp() {
                         className="rounded-md bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"
                       >
                         + Invoice
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm({ clientName: c.companyName, projectTitle: "", validTill: "15 Days", gstPercent: 18, notes: "Includes UI/UX, development, QA testing & 30-day launch support.", items: [{ description: "Custom Software Development", qty: 1, rate: 0 }] });
+                          setModal({ type: "quotation" });
+                        }}
+                        className="rounded-md bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-700"
+                      >
+                        + Quote
                       </button>
                       <button type="button" onClick={() => { setForm(c); setModal({ type: "client" }); }} className="rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Edit</button>
                       <button type="button" onClick={() => removeResource("clients", c._id, "client")} className="ml-auto text-rose-600"><Trash2 size={14} /></button>
@@ -701,10 +735,19 @@ function ItErp() {
                 {payroll && (
                   <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-xs">
                     {payroll.breakdown.map((row) => (
-                      <div key={row.employeeId} className="flex flex-wrap items-center justify-between rounded-lg bg-slate-50 px-3.5 py-2">
+                      <div key={row.employeeId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3.5 py-2">
                         <span className="font-bold text-slate-900">{row.name} ({row.role})</span>
                         <span className="text-slate-500">P:{row.present} H:{row.halfDays} L:{row.leaves} A:{row.absent}</span>
-                        <span className="font-bold text-emerald-700">Net: {formatInr(row.netPay)}</span>
+                        <div className="flex items-center gap-3">
+                          <span className="font-bold text-emerald-700">Net: {formatInr(row.netPay)}</span>
+                          <button
+                            type="button"
+                            onClick={() => printSalarySlip(row, payroll.month)}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            <Printer size={11} /> Payslip PDF
+                          </button>
+                        </div>
                       </div>
                     ))}
                     <p className="pt-2 text-right font-display text-sm font-extrabold text-slate-950">
@@ -856,6 +899,7 @@ function ItErp() {
               <div className="space-y-3">
                 {tickets.map((t) => {
                   const replyCount = (t.replies || []).length;
+                  const sla = getTicketSla(t);
                   return (
                     <div key={t._id} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-start">
                       <div className="min-w-0 flex-1">
@@ -863,9 +907,19 @@ function ItErp() {
                           <span className="font-mono-tech text-[11px] font-bold text-indigo-700">{t.ticketNumber}</span>
                           <Badge label={t.priority} />
                           <Badge label={t.status} />
+                          {sla && (
+                            <span className={`inline-flex rounded-full px-2 py-0.5 font-mono-tech text-[10px] font-semibold ${sla.cls}`}>
+                              {sla.label}
+                            </span>
+                          )}
                           <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-slate-600">
                             <MessageSquare size={10} /> {replyCount}
                           </span>
+                          {t.csatRating && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
+                              <Star size={10} className="fill-amber-400 text-amber-400" /> {t.csatRating}/5
+                            </span>
+                          )}
                         </div>
                         <h3 className="mt-1.5 font-display text-base font-bold text-slate-950">{t.subject}</h3>
                         <p className="text-xs text-slate-500">
@@ -1087,6 +1141,21 @@ function ItErp() {
                           {r.createdAt ? ` · ${new Date(r.createdAt).toLocaleString("en-IN")}` : ""}
                         </p>
                         <p className="whitespace-pre-wrap">{r.message}</p>
+                        {(r.attachments || []).length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {r.attachments.map((att, ai) => (
+                              <a
+                                key={`${att.url}-${ai}`}
+                                href={att.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`rounded px-2 py-1 text-[10px] font-semibold underline ${isAdmin ? "bg-indigo-500 text-white" : "bg-slate-100 text-indigo-700"}`}
+                              >
+                                📎 {att.name || "Attachment"}
+                              </a>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -1095,6 +1164,21 @@ function ItErp() {
             </div>
 
             <div className="space-y-3 border-t border-slate-100 pt-3">
+              <div>
+                <p className="mb-1.5 text-[11px] font-semibold text-slate-500">1-Click Canned Replies</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {CANNED_REPLIES.map((cr) => (
+                    <button
+                      key={cr.label}
+                      type="button"
+                      onClick={() => setReplyText(cr.text)}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      + {cr.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div>
                 <label className={labelCls}>Update Status with Reply</label>
                 <select className={inputCls} value={replyStatus} onChange={(e) => setReplyStatus(e.target.value)}>
@@ -1131,6 +1215,37 @@ function ItErp() {
               </div>
             </div>
           </div>
+        </Modal>
+      )}
+
+      {modal?.type === "quotation" && (
+        <Modal title="Generate Branded Quotation PDF" onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={labelCls}>Client Name *</label><input className={inputCls} value={form.clientName || ""} onChange={(e) => setForm({ ...form, clientName: e.target.value })} /></div>
+            <div><label className={labelCls}>Project / Scope</label><input className={inputCls} value={form.projectTitle || ""} onChange={(e) => setForm({ ...form, projectTitle: e.target.value })} /></div>
+            <div><label className={labelCls}>Valid Till</label><input className={inputCls} value={form.validTill || "15 Days"} onChange={(e) => setForm({ ...form, validTill: e.target.value })} /></div>
+            <div><label className={labelCls}>GST %</label><select className={inputCls} value={form.gstPercent ?? 18} onChange={(e) => setForm({ ...form, gstPercent: Number(e.target.value) })}><option value={18}>18% GST</option><option value={12}>12% GST</option><option value={0}>0% (Exempt)</option></select></div>
+          </div>
+          <div className="mt-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <label className={labelCls}>Deliverables / Line Items</label>
+              <button type="button" onClick={() => setForm({ ...form, items: [...(form.items || []), { description: "", qty: 1, rate: 0 }] })} className="text-xs font-semibold text-indigo-600">+ Add Row</button>
+            </div>
+            {(form.items || []).map((it, idx) => (
+              <div key={idx} className="grid grid-cols-[1fr_70px_110px] gap-2">
+                <input placeholder="Service / Deliverable" className={inputCls} value={it.description} onChange={(e) => { const next = [...form.items]; next[idx] = { ...it, description: e.target.value }; setForm({ ...form, items: next }); }} />
+                <input type="number" placeholder="Qty" className={inputCls} value={it.qty} onChange={(e) => { const next = [...form.items]; next[idx] = { ...it, qty: Number(e.target.value) }; setForm({ ...form, items: next }); }} />
+                <input type="number" placeholder="Rate ₹" className={inputCls} value={it.rate} onChange={(e) => { const next = [...form.items]; next[idx] = { ...it, rate: Number(e.target.value) }; setForm({ ...form, items: next }); }} />
+              </div>
+            ))}
+          </div>
+          <div className="mt-3">
+            <label className={labelCls}>Terms &amp; Timeline</label>
+            <textarea rows={2} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          </div>
+          <button type="button" onClick={() => { printQuotation(form); setModal(null); }} className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">
+            <Printer size={14} /> Open Printable Quotation PDF
+          </button>
         </Modal>
       )}
     </div>

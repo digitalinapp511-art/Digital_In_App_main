@@ -49,6 +49,7 @@ function Footer() {
     ["About Us", "/about"],
     ["Our Team", "/team"],
     ["Support Desk", "/support"],
+    ["Client Portal", "/portal"],
     ["Contact", "/contact"],
   ];
 
@@ -189,6 +190,9 @@ function Footer() {
               </Link>
               <Link to="/support" className="hover:text-slate-200">
                 Support Desk
+              </Link>
+              <Link to="/portal" className="hover:text-slate-200">
+                Client Portal
               </Link>
               <Link to="/trust-center" className="hover:text-slate-200">
                 Trust Center

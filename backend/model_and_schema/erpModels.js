@@ -183,11 +183,21 @@ const erpAssetSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const attachmentSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true, trim: true },
+    name: { type: String, default: "attachment", trim: true },
+    mimeType: { type: String, default: "", trim: true },
+  },
+  { _id: false }
+);
+
 const ticketReplySchema = new mongoose.Schema(
   {
     sender: { type: String, required: true, trim: true },
     role: { type: String, enum: ["client", "admin"], default: "client" },
     message: { type: String, required: true, trim: true },
+    attachments: { type: [attachmentSchema], default: [] },
     createdAt: { type: Date, default: Date.now },
   },
   { _id: false }
@@ -197,7 +207,7 @@ const erpTicketSchema = new mongoose.Schema(
   {
     ticketNumber: { type: String, trim: true, default: "", index: true },
     clientName: { type: String, required: true, trim: true },
-    clientEmail: { type: String, default: "", trim: true, lowercase: true },
+    clientEmail: { type: String, default: "", trim: true, lowercase: true, index: true },
     projectTitle: { type: String, default: "" },
     subject: { type: String, required: true, trim: true },
     priority: { type: String, enum: ["Low", "Medium", "High", "Critical"], default: "Medium" },
@@ -208,7 +218,12 @@ const erpTicketSchema = new mongoose.Schema(
     },
     assignee: { type: String, default: "" },
     description: { type: String, default: "" },
+    attachments: { type: [attachmentSchema], default: [] },
     replies: { type: [ticketReplySchema], default: [] },
+    slaDueAt: { type: Date, default: null },
+    firstResponseAt: { type: Date, default: null },
+    csatRating: { type: Number, min: 1, max: 5, default: null },
+    csatComment: { type: String, default: "", trim: true },
   },
   { timestamps: true }
 );
