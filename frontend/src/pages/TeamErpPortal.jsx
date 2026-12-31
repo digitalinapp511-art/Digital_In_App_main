@@ -38,9 +38,10 @@ function TeamErpPortal() {
     type: "Casual",
     reason: "",
   });
-  const [projModal, setProjModal] = useState(null); // { type: 'task' | 'report', project }
-  const [taskForm, setTaskForm] = useState({ title: "", priority: "Medium", dueDate: "", description: "" });
+  const [projModal, setProjModal] = useState(null); // { type: 'details' | 'task' | 'report', project }
+  const [taskForm, setTaskForm] = useState({ title: "", priority: "Medium", dueDate: "", description: "", assignee: "", assigneeEmail: "" });
   const [reportForm, setReportForm] = useState({ clientEmail: "", summary: "", nextStep: "" });
+  const [teamList, setTeamList] = useState([]);
   const [modalBusy, setModalBusy] = useState(false);
 
   const flash = (msg) => {
@@ -59,6 +60,10 @@ function TeamErpPortal() {
         headers: { Authorization: `Bearer ${jwt}` },
       });
       setData(res.data);
+      const avail = await axios
+        .get(`${API}/staff/team-availability`, { headers: { Authorization: `Bearer ${jwt}` } })
+        .catch(() => ({ data: { team: [] } }));
+      setTeamList(avail.data?.team || []);
     } catch {
       sessionStorage.removeItem(STAFF_TOKEN_KEY);
       setToken("");
@@ -155,13 +160,38 @@ function TeamErpPortal() {
     try {
       await axios.post(`${API}/staff/projects/${projModal.project._id}/tasks`, taskForm, authHeaders());
       setProjModal(null);
-      setTaskForm({ title: "", priority: "Medium", dueDate: "", description: "" });
-      flash("Task created inside project!");
+      setTaskForm({ title: "", priority: "Medium", dueDate: "", description: "", assignee: "", assigneeEmail: "" });
+      flash("Task created & assigned employee notified by email!");
       loadWorkspace(token);
     } catch (err) {
       alert(err?.response?.data?.message || "Could not create task.");
     } finally {
       setModalBusy(false);
+    }
+  };
+
+  const reviewTeamTask = async (taskId, action) => {
+    let note = "";
+    if (action === "reject") {
+      note = window.prompt("Correction feedback for employee (emailed automatically):", "Please fix and resubmit.");
+      if (note === null) return;
+    }
+    try {
+      const res = await axios.post(`${API}/staff/tasks/${taskId}/review`, { action, note }, authHeaders());
+      flash(action === "reject" ? "Sent for Correction & employee emailed!" : `Approved → ${res.data?.item?.approvalStage}`);
+      loadWorkspace(token);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Review failed.");
+    }
+  };
+
+  const submitProjectToPm = async (projectId) => {
+    try {
+      const res = await axios.post(`${API}/staff/projects/${projectId}/submit-pm`, {}, authHeaders());
+      flash(res.data?.message || "Submitted to PM & Client Review!");
+      loadWorkspace(token);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Cannot submit yet.");
     }
   };
 
@@ -663,15 +693,34 @@ function TeamErpPortal() {
 
               <div className="mt-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="font-display text-sm font-bold text-slate-950">All Tasks on This Project ({pTasks.length})</h4>
-                  <div className="flex gap-2">
+                  <div>
+                    <h4 className="font-display text-sm font-bold text-slate-950">All Tasks on This Project ({pTasks.length})</h4>
+                    <p className="text-[11px] text-slate-500">
+                      All Tasks Completed?{" "}
+                      <strong className={pTasks.length > 0 && pTasks.every((t) => t.status === "Done") ? "text-emerald-700" : "text-amber-700"}>
+                        {pTasks.length > 0 && pTasks.every((t) => t.status === "Done")
+                          ? "Yes ✓ Ready to Submit to PM"
+                          : `No (${pTasks.filter((t) => t.status !== "Done").length} pending)`}
+                      </strong>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => { setTaskForm({ title: "", priority: "Medium", dueDate: "", description: "" }); setProjModal({ type: "task", project: pr }); }}
+                      onClick={() => { setTaskForm({ title: "", priority: "Medium", dueDate: "", description: "", assignee: "", assigneeEmail: "" }); setProjModal({ type: "task", project: pr }); }}
                       className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-white"
                     >
-                      <Plus size={12} /> Add Task
+                      <Plus size={12} /> Add / Assign Task
                     </button>
+                    {pTasks.length > 0 && pTasks.every((t) => t.status === "Done") && (
+                      <button
+                        type="button"
+                        onClick={() => submitProjectToPm(pr._id)}
+                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                      >
+                        Submit to PM &amp; Client →
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => { setReportForm({ clientEmail: pr.clientEmail || "", summary: "", nextStep: "" }); setProjModal({ type: "report", project: pr }); }}
@@ -685,17 +734,28 @@ function TeamErpPortal() {
                   {pTasks.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-400">No tasks created yet on this project.</p>
                   ) : (
-                    pTasks.map((t) => (
-                      <div key={t._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs">
-                        <div>
-                          <p className="font-bold text-slate-900">{t.title}</p>
-                          <p className="text-[11px] text-slate-500">
-                            {t.assignee || "Unassigned"} · {t.priority} · {t.approvalStage || "Employee Work"} {t.dueDate ? `· Due ${t.dueDate}` : ""}
-                          </p>
+                    pTasks.map((t) => {
+                      const canReview = ["CEO / Founder", "Department Head", "Project Manager", "Team Leader"].includes(p.erpRole) || p.isDeptHead;
+                      return (
+                        <div key={t._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                          <div>
+                            <p className="font-bold text-slate-900">{t.title}</p>
+                            <p className="text-[11px] text-slate-500">
+                              {t.assignee || "Unassigned"} · {t.priority} · {t.approvalStage || "Employee Work"} {t.dueDate ? `· Due ${t.dueDate}` : ""}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {canReview && t.status !== "Done" && (
+                              <>
+                                <button type="button" onClick={() => reviewTeamTask(t._id, "approve")} className="rounded bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white">Approve</button>
+                                <button type="button" onClick={() => reviewTeamTask(t._id, "reject")} className="rounded bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-700">Correction</button>
+                              </>
+                            )}
+                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-slate-700">{t.status}</span>
+                          </div>
                         </div>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-slate-700">{t.status}</span>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -733,6 +793,30 @@ function TeamErpPortal() {
                 <label className="mb-1 block text-xs font-semibold text-slate-700">Task Title *</label>
                 <input required className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm" placeholder="e.g., Integrate payment webhook" value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} />
               </div>
+              {teamList.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Assign To (Team Availability &amp; Skills)</label>
+                  <select
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium"
+                    value={taskForm.assigneeEmail || ""}
+                    onChange={(e) => {
+                      const picked = teamList.find((m) => m.email === e.target.value);
+                      setTaskForm({
+                        ...taskForm,
+                        assignee: picked ? picked.name : "",
+                        assigneeEmail: picked ? picked.email : "",
+                      });
+                    }}
+                  >
+                    <option value="">Assign to myself ({p.name})</option>
+                    {teamList.map((m) => (
+                      <option key={m._id} value={m.email}>
+                        {m.name} ({m.department}) · {m.openTasks} open · {m.todayStatus} {m.skills?.length ? `· [${m.skills.join(", ")}]` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">Priority</label>

@@ -385,7 +385,7 @@ async function checkStaffProjectAccess(staff, projectId) {
   return hasTask ? project : false;
 }
 
-// Employee creates a task inside their assigned project
+// Employee / Dept Manager creates & assigns a task inside their assigned project (auto-emails assignee!)
 router.post("/staff/projects/:id/tasks", requireStaff, async (req, res) => {
   try {
     const project = await checkStaffProjectAccess(req.staff, req.params.id);
@@ -399,15 +399,18 @@ router.post("/staff/projects/:id/tasks", requireStaff, async (req, res) => {
     const priority = allowedPriority.includes(req.body?.priority) ? req.body.priority : "Medium";
     const dueDate = String(req.body?.dueDate || "").trim();
     const description = String(req.body?.description || "").trim().slice(0, 1500);
+    const assignee = String(req.body?.assignee || req.staff.name).trim().slice(0, 120);
+    const assigneeEmail = String(req.body?.assigneeEmail || req.staff.email).trim().toLowerCase().slice(0, 160);
+    const department = String(req.body?.department || normalizeDept(req.staff.department)).trim();
 
     const task = await ErpTask.create({
       title,
       projectId: String(project._id),
       projectTitle: project.title,
-      department: normalizeDept(req.staff.department),
+      department: normalizeDept(department),
       taskType: "Feature",
-      assignee: req.staff.name,
-      assigneeEmail: req.staff.email,
+      assignee,
+      assigneeEmail,
       priority,
       status: "Backlog",
       dueDate,
@@ -415,15 +418,178 @@ router.post("/staff/projects/:id/tasks", requireStaff, async (req, res) => {
       approvalStage: "Employee Work",
     });
 
+    // Ensure assigned employee email is tracked on project.assignedTeam
+    if (assigneeEmail && !(project.assignedTeam || []).includes(assigneeEmail)) {
+      project.assignedTeam = [...(project.assignedTeam || []), assigneeEmail];
+      await project.save();
+    }
+
+    // Employee Notification Email
+    if (assigneeEmail) {
+      transporter
+        .sendMail({
+          from: transporter.getFrom("Digital In App ERP"),
+          replyTo: transporter.COMPANY_EMAIL,
+          to: assigneeEmail,
+          subject: `[New Task Assigned] ${title} (${priority}) — ${project.title}`,
+          text: `Hi ${assignee},\n\nYou have been assigned a new task on project "${project.title}":\nTask: ${title}\nPriority: ${priority}\nDeadline: ${dueDate || "TBD"}\n\nOpen your workspace: https://digitalinapp.in/erp-login`,
+        })
+        .catch(() => {});
+    }
+
     logAudit({
       actor: req.staff.email,
       action: "STAFF_TASK_CREATED",
-      details: `${project.title}: ${title}`,
+      details: `${project.title}: ${title} → ${assigneeEmail}`,
       req,
     });
     return res.status(201).json({ success: true, item: task });
   } catch (err) {
     return res.status(500).json({ success: false, message: "Unable to create task." });
+  }
+});
+
+// Check Team Availability & Skills (for Department Manager / PM / TL)
+router.get("/staff/team-availability", requireStaff, async (req, res) => {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const [employees, tasks, attendance] = await Promise.all([
+      ErpEmployee.find({ status: "Active" }).select("-passwordHash").lean(),
+      ErpTask.find({ status: { $ne: "Done" } }).select("assignee assigneeEmail status").lean(),
+      ErpAttendance.find({ date: today }).select("employeeId status workStatus").lean(),
+    ]);
+    const list = employees.map((e) => {
+      const em = String(e.email || "").toLowerCase();
+      const nm = String(e.name || "").toLowerCase();
+      const openTasks = tasks.filter(
+        (t) =>
+          (t.assigneeEmail && t.assigneeEmail.toLowerCase() === em) ||
+          (t.assignee && t.assignee.toLowerCase().includes(nm))
+      ).length;
+      const att = attendance.find((a) => String(a.employeeId) === String(e._id));
+      return {
+        _id: e._id,
+        name: e.name,
+        email: e.email,
+        role: e.role,
+        erpRole: e.erpRole || "Employee",
+        department: normalizeDept(e.department),
+        skills: e.skills || [],
+        openTasks,
+        todayStatus: att ? `${att.status} (${att.workStatus || "Marked"})` : "Not Marked",
+      };
+    });
+    return res.status(200).json({ success: true, team: list });
+  } catch {
+    return res.status(500).json({ success: false, message: "Unable to load team availability." });
+  }
+});
+
+// Team Leader / Dept Manager Review & Approval inside /erp-login
+router.post("/staff/tasks/:id/review", requireStaff, async (req, res) => {
+  try {
+    const role = req.staff.erpRole || "Employee";
+    const allowedRoles = ["CEO / Founder", "Department Head", "Project Manager", "Team Leader"];
+    if (!allowedRoles.includes(role) && !req.staff.isDeptHead) {
+      return res.status(403).json({ success: false, message: "Only Team Leaders / Managers can approve or reject tasks." });
+    }
+    const task = await ErpTask.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: "Task not found." });
+
+    const action = req.body?.action === "reject" ? "reject" : "approve";
+    const note = String(req.body?.note || "").trim().slice(0, 400);
+
+    if (action === "reject") {
+      task.approvalStage = "Correction Required";
+      task.status = "In Progress";
+      task.approvalNote = note || "Needs correction before approval.";
+    } else {
+      const nextMap = {
+        "Employee Work": "Team Leader Review",
+        "Correction Required": "Team Leader Review",
+        "Team Leader Review": "Dept Head Review",
+        "Dept Head Review": "Approved",
+        "PM Review": "Approved",
+        "Client Approval": "Approved",
+        Approved: "Approved",
+      };
+      const next = nextMap[task.approvalStage || "Team Leader Review"] || "Approved";
+      task.approvalStage = next;
+      task.status = next === "Approved" ? "Done" : "Review";
+      task.approvalNote = note || `Approved by ${req.staff.name}`;
+    }
+
+    task.approvalHistory.push({
+      stage: task.approvalStage,
+      action: action === "reject" ? "Rejected — Send for Correction" : "Approved",
+      by: `${req.staff.name} (${role})`,
+      note: task.approvalNote,
+    });
+    await task.save();
+
+    if (action === "reject" && task.assigneeEmail) {
+      transporter
+        .sendMail({
+          from: transporter.getFrom("Digital In App ERP"),
+          to: task.assigneeEmail,
+          subject: `[Send for Correction] ${task.title}`,
+          text: `Hi ${task.assignee || "Team"},\n\nTask "${task.title}" needs correction.\nReviewed by: ${req.staff.name}\nNote: ${task.approvalNote}\n\nOpen workspace: https://digitalinapp.in/erp-login`,
+        })
+        .catch(() => {});
+    }
+
+    return res.status(200).json({ success: true, item: task });
+  } catch {
+    return res.status(500).json({ success: false, message: "Review action failed." });
+  }
+});
+
+// All Tasks Completed? → Submit Project to PM & Client Review & Approval
+router.post("/staff/projects/:id/submit-pm", requireStaff, async (req, res) => {
+  try {
+    const project = await checkStaffProjectAccess(req.staff, req.params.id);
+    if (project === null) return res.status(404).json({ success: false, message: "Project not found." });
+    if (project === false) return res.status(403).json({ success: false, message: "You are not assigned to this project." });
+
+    const pTasks = await ErpTask.find({
+      $or: [{ projectId: String(project._id) }, { projectTitle: project.title }],
+    }).lean();
+    const pending = pTasks.filter((t) => t.status !== "Done").length;
+    if (!pTasks.length || pending > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot submit yet: ${pending} task(s) still incomplete (Total: ${pTasks.length}).`,
+      });
+    }
+
+    project.clientApprovalStatus = "In Review";
+    project.status = "Review";
+    project.stage = "QA & Testing";
+    project.workflowHistory.push({
+      stage: "Submitted to PM & Client Review",
+      movedBy: req.staff.name,
+      note: `All ${pTasks.length} tasks completed!`,
+    });
+    await project.save();
+
+    const targets = [transporter.COMPANY_EMAIL, project.clientEmail].filter(Boolean).join(", ");
+    transporter
+      .sendMail({
+        from: transporter.getFrom("Digital In App"),
+        to: targets,
+        replyTo: transporter.COMPANY_EMAIL,
+        subject: `[Ready for Client Review] ${project.title}`,
+        html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+          <h2 style="margin:0 0 8px;color:#09090b;">Project Ready for Review &amp; Approval</h2>
+          <p style="font-size:14px;color:#475569;">All <strong>${pTasks.length}</strong> tasks on <strong>${project.title}</strong> are completed and submitted by ${req.staff.name}.</p>
+          <p style="margin-top:16px;"><a href="https://digitalinapp.in/portal" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;">Review &amp; Approve in Client Portal</a></p>
+        </div>`,
+      })
+      .catch(() => {});
+
+    return res.status(200).json({ success: true, item: project, message: "Submitted to PM & Client Review!" });
+  } catch {
+    return res.status(500).json({ success: false, message: "Unable to submit project." });
   }
 });
 
@@ -1140,6 +1306,68 @@ router.post("/erp/projects/:id/notify-team", async (req, res) => {
       text: `You have been assigned to project "${project.title}" for ${project.clientName || "Digital In App"}.\nDeadline: ${project.deadline || "TBD"}\nOpen your Team ERP Workspace: https://digitalinapp.in/erp-login`,
     });
     return res.status(200).json({ success: true, notified: recipients.length });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin records Client Review Decision (Approve → Project Completed & CEO Report | Revision → Auto-create Revision Task)
+router.post("/erp/projects/:id/client-review", async (req, res) => {
+  try {
+    const project = await ErpProject.findById(req.params.id);
+    if (!project) return res.status(404).json({ success: false, message: "Project not found." });
+    const decision = req.body?.decision === "revision" ? "revision" : "approve";
+    const feedback = String(req.body?.feedback || "").trim().slice(0, 1000);
+
+    if (decision === "approve") {
+      project.clientApprovalStatus = "Approved";
+      project.clientFeedback = feedback || "Approved";
+      project.status = "Completed";
+      project.stage = "Delivered";
+      project.progress = 100;
+      project.workflowHistory.push({
+        stage: "Project Completed (CEO Dashboard Report)",
+        movedBy: req.admin.fullName || req.admin.email,
+        note: project.clientFeedback,
+      });
+      await project.save();
+
+      transporter
+        .sendMail({
+          from: transporter.getFrom("Digital In App CEO Report"),
+          to: transporter.COMPANY_EMAIL,
+          subject: `[Project Completed] ${project.title}`,
+          text: `Project "${project.title}" has been approved by client and marked Completed.\nFeedback: ${project.clientFeedback}`,
+        })
+        .catch(() => {});
+
+      return res.status(200).json({ success: true, message: "Project Completed & CEO report logged!", project });
+    }
+
+    project.clientApprovalStatus = "Revision Requested";
+    project.clientFeedback = feedback || "Revisions requested";
+    project.status = "Active";
+    project.stage = "Development";
+    project.workflowHistory.push({
+      stage: "Create Revision Tasks",
+      movedBy: req.admin.fullName || req.admin.email,
+      note: project.clientFeedback,
+    });
+    await project.save();
+
+    const revTask = await ErpTask.create({
+      title: `Revision: ${feedback ? feedback.slice(0, 90) : "Client revision updates"}`,
+      projectId: String(project._id),
+      projectTitle: project.title,
+      department: project.department || "Development",
+      taskType: "Feature",
+      priority: "High",
+      status: "Backlog",
+      approvalStage: "Employee Work",
+      description: project.clientFeedback,
+    });
+
+    return res.status(200).json({ success: true, message: "Revision task created!", project, revTask });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

@@ -96,6 +96,27 @@ function ClientPortal() {
     setNotice("");
   };
 
+  const handleProjectReview = async (projectId, decision) => {
+    const feedback = window.prompt(
+      decision === "approve"
+        ? "Optional final feedback / testimonial:"
+        : "Please describe the revision changes needed:",
+      ""
+    );
+    if (feedback === null) return;
+    try {
+      const res = await axios.post(
+        `${API}/portal/projects/${projectId}/review`,
+        { decision, feedback },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      alert(res.data?.message || "Saved!");
+      loadPortal(token);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Unable to submit review.");
+    }
+  };
+
   if (!token || !data) {
     return (
       <main className="min-h-screen bg-[#09090B] px-4 py-20 text-white">
@@ -281,6 +302,27 @@ function ClientPortal() {
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {p.clientApprovalStatus === "In Review" && (
+                    <div className="mt-3 flex flex-wrap gap-2 rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+                      <p className="w-full text-[11px] font-semibold text-indigo-900">
+                        Ready for your review &amp; approval:
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleProjectReview(p._id, "approve")}
+                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                      >
+                        Approve Project ✓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleProjectReview(p._id, "revision")}
+                        className="rounded-lg bg-amber-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-500"
+                      >
+                        Request Revision
+                      </button>
+                    </div>
                   )}
                 </div>
               ))
