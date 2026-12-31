@@ -100,6 +100,8 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /admin-login
+Disallow: /erp-login
+Disallow: /portal
 Disallow: /track
 
 # Google Search
@@ -107,6 +109,8 @@ User-agent: Googlebot
 Allow: /
 Disallow: /admin
 Disallow: /admin-login
+Disallow: /erp-login
+Disallow: /portal
 Disallow: /track
 
 # Bing Search
@@ -114,6 +118,8 @@ User-agent: Bingbot
 Allow: /
 Disallow: /admin
 Disallow: /admin-login
+Disallow: /erp-login
+Disallow: /portal
 Disallow: /track
 
 # OpenAI Search & ChatGPT
@@ -121,18 +127,24 @@ User-agent: OAI-SearchBot
 Allow: /
 Disallow: /admin
 Disallow: /admin-login
+Disallow: /erp-login
+Disallow: /portal
 Disallow: /track
 
 User-agent: GPTBot
 Allow: /
 Disallow: /admin
 Disallow: /admin-login
+Disallow: /erp-login
+Disallow: /portal
 Disallow: /track
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /admin
 Disallow: /admin-login
+Disallow: /erp-login
+Disallow: /portal
 Disallow: /track
 
 # Google AI (Gemini / AI Overviews)
@@ -140,6 +152,8 @@ User-agent: Google-Extended
 Allow: /
 Disallow: /admin
 Disallow: /admin-login
+Disallow: /erp-login
+Disallow: /portal
 Disallow: /track
 
 # Perplexity AI
@@ -147,6 +161,8 @@ User-agent: PerplexityBot
 Allow: /
 Disallow: /admin
 Disallow: /admin-login
+Disallow: /erp-login
+Disallow: /portal
 Disallow: /track
 
 # Anthropic Claude
@@ -154,6 +170,8 @@ User-agent: ClaudeBot
 Allow: /
 Disallow: /admin
 Disallow: /admin-login
+Disallow: /erp-login
+Disallow: /portal
 Disallow: /track
 
 # Sitemap & AI Discovery

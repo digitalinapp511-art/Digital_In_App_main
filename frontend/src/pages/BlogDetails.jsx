@@ -34,7 +34,19 @@ const BlogDetails = () => {
       console.log("SINGLE BLOG:", response.data);
 
       if (response.data.success) {
-        setBlog(response.data.blog);
+        const fetched = response.data.blog;
+        setBlog(fetched);
+        if (fetched?.title) {
+          document.title = `${fetched.title} | Digital In App Blog`;
+          const descText = (fetched.excerpt || fetched.summary || fetched.description || fetched.title)
+            .toString()
+            .replace(/<[^>]+>/g, "")
+            .slice(0, 160);
+          let descEl = document.head.querySelector('meta[name="description"]');
+          if (descEl) descEl.setAttribute("content", descText);
+          let ogTitle = document.head.querySelector('meta[property="og:title"]');
+          if (ogTitle) ogTitle.setAttribute("content", `${fetched.title} | Digital In App Blog`);
+        }
       } else {
         setBlog(null);
         setError(response.data.message || "Blog not found");
