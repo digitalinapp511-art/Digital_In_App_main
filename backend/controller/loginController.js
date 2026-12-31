@@ -1,5 +1,8 @@
+const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const signupModel = require("../model_and_schema/signupModel");
+const PasswordReset = require("../model_and_schema/passwordResetModel");
+const transporter = require("../config/nodemailerConfig");
 const {
   signAdminToken,
   sanitizeUser,
@@ -9,6 +12,16 @@ const {
 } = require("../middleware/authMiddleware");
 
 const BCRYPT_ROUNDS = 12;
+const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 1 minute
+const OTP_MAX_ATTEMPTS = 5;
+
+function hashOtp(email, otp) {
+  return crypto
+    .createHash("sha256")
+    .update(`${email}::${String(otp).trim()}`)
+    .digest("hex");
+}
 
 const login = async (req, res) => {
   try {
@@ -263,11 +276,182 @@ const adminDelete = async (req, res) => {
   }
 };
 
+const forgotPassword = async (req, res) => {
+  try {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    if (!email || !email.includes("@")) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid admin email address.",
+      });
+    }
+
+    const ownerEmail = (process.env.EMAILID || "").trim().toLowerCase();
+    const user = await signupModel.findOne({ email });
+    const isEligibleAdmin = Boolean(user && user.role === "admin");
+    const isOwnerBootstrap = Boolean(ownerEmail && email === ownerEmail);
+
+    // Always respond neutrally to prevent email enumeration
+    const neutralMsg =
+      "If this is a registered admin email, a 6-digit verification code has been sent to your inbox.";
+
+    if (!isEligibleAdmin && !isOwnerBootstrap) {
+      return res.status(200).json({ success: true, message: neutralMsg });
+    }
+
+    const existing = await PasswordReset.findOne({ email });
+    if (existing && Date.now() - new Date(existing.lastSentAt).getTime() < OTP_RESEND_COOLDOWN_MS) {
+      return res.status(429).json({
+        success: false,
+        message: "Please wait 60 seconds before requesting another code.",
+      });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const otpHash = hashOtp(email, otp);
+
+    await PasswordReset.findOneAndUpdate(
+      { email },
+      {
+        email,
+        otpHash,
+        attempts: 0,
+        expiresAt: new Date(Date.now() + OTP_TTL_MS),
+        lastSentAt: new Date(),
+      },
+      { upsert: true, new: true }
+    );
+
+    await transporter.sendMail({
+      from: `"Digital In App Admin" <${process.env.EMAILID}>`,
+      to: email,
+      subject: "Your Admin Password Reset Code — Digital In App",
+      text: `Your 6-digit admin password reset code is: ${otp}\n\nThis code expires in 10 minutes. If you did not request this, please ignore this email.`,
+      html: `
+        <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+          <h2 style="margin:0 0 8px;color:#09090b;">Digital In App — Admin Reset</h2>
+          <p style="color:#475569;font-size:14px;line-height:1.6;">Use this 6-digit code to reset your Admin CMS password. It expires in <strong>10 minutes</strong>.</p>
+          <div style="margin:20px 0;padding:16px;background:#09090b;color:#ffffff;font-size:28px;font-weight:800;letter-spacing:8px;text-align:center;border-radius:10px;">
+            ${otp}
+          </div>
+          <p style="color:#64748b;font-size:12px;">If you did not request this code, ignore this email safely.</p>
+        </div>
+      `,
+    });
+
+    return res.status(200).json({ success: true, message: neutralMsg });
+  } catch (error) {
+    console.error("Forgot password error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to send reset code right now. Please try again shortly.",
+    });
+  }
+};
+
+const resetPassword = async (req, res) => {
+  try {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const otp = typeof req.body?.otp === "string" ? req.body.otp.trim() : "";
+    const newPassword = typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+
+    if (!email || !otp || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Email, 6-digit code, and new password are required.",
+      });
+    }
+
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Password must be at least 10 characters with uppercase, lowercase, a number, and a special character.",
+      });
+    }
+
+    const record = await PasswordReset.findOne({ email });
+    if (!record || record.expiresAt.getTime() < Date.now()) {
+      return res.status(400).json({
+        success: false,
+        message: "Verification code expired or invalid. Please request a new code.",
+      });
+    }
+
+    if (record.attempts >= OTP_MAX_ATTEMPTS) {
+      await PasswordReset.deleteOne({ email });
+      return res.status(429).json({
+        success: false,
+        message: "Too many wrong codes. Please request a new verification code.",
+      });
+    }
+
+    const providedHash = Buffer.from(hashOtp(email, otp));
+    const storedHash = Buffer.from(record.otpHash);
+    const validOtp =
+      providedHash.length === storedHash.length &&
+      crypto.timingSafeEqual(providedHash, storedHash);
+
+    if (!validOtp) {
+      record.attempts += 1;
+      await record.save();
+      const left = Math.max(0, OTP_MAX_ATTEMPTS - record.attempts);
+      return res.status(401).json({
+        success: false,
+        message: left > 0 ? `Invalid code. ${left} attempt(s) left.` : "Too many wrong codes. Request a new one.",
+      });
+    }
+
+    const ownerEmail = (process.env.EMAILID || "").trim().toLowerCase();
+    const hashed = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    let user = await signupModel.findOne({ email });
+
+    if (user) {
+      user.password = hashed;
+      if (ownerEmail && email === ownerEmail) {
+        user.role = "admin";
+        user.status = "approval";
+      }
+      await user.save();
+    } else if (ownerEmail && email === ownerEmail) {
+      user = await signupModel.create({
+        fullName: "Digital In App Admin",
+        email,
+        password: hashed,
+        role: "admin",
+        status: "approval",
+      });
+    } else {
+      await PasswordReset.deleteOne({ email });
+      return res.status(403).json({
+        success: false,
+        message: "Account not eligible for admin reset.",
+      });
+    }
+
+    await PasswordReset.deleteOne({ email });
+    clearLoginAttempts(req);
+
+    return res.status(200).json({
+      success: true,
+      message: "Password reset successful. You can now sign in with your new strong password.",
+    });
+  } catch (error) {
+    console.error("Reset password error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reset password right now.",
+    });
+  }
+};
+
 module.exports = {
   login,
   verifySession,
   register,
   changePassword,
+  forgotPassword,
+  resetPassword,
   getAdmin,
   adminUpdate,
   adminDelete,
