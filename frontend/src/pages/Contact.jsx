@@ -149,7 +149,7 @@ function Contact() {
               </a>
 
               <a
-                href="https://calendar.app.google/DTek8gGctaBMv7RD8"
+                href="https://calendar.app.google/d926y4ic96RjNsGT7"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"

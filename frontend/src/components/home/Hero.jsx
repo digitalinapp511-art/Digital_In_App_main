@@ -57,7 +57,7 @@ const Hero = () => {
 
             <div className="mt-9 flex flex-wrap items-center gap-3.5">
               <a
-                href="https://calendar.app.google/DTek8gGctaBMv7RD8"
+                href="https://calendar.app.google/d926y4ic96RjNsGT7"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-indigo-100"
