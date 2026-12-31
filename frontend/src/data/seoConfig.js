@@ -1,4 +1,5 @@
 import { faqs } from "./siteData";
+import { LOCAL_SEO_PAGES } from "../pages/LocalSeoPage";
 
 export const SITE_URL = (import.meta.env?.VITE_SITE_URL || "https://digitalinapp.in").replace(/\/+$/, "");
 export const SITE_NAME = "Digital In App";
@@ -419,9 +420,184 @@ export const ROUTE_SEO = {
     canonicalPath: "/terms",
   },
   "/support": {
-    title: "Support Information | Digital In App",
-    description: "Support channels, hours (9 AM – 9 PM IST), and response expectations.",
+    title: "Support Desk — Raise & Track Tickets | Digital In App",
+    description:
+      "Raise a technical support ticket with screenshot/PDF attachments, track live SLA status, browse self-help guides for DineX POS & Divine Bhakti, and rate our engineering support.",
+    keywords:
+      "Digital In App support desk, DineX POS support, raise support ticket, track ticket SLA, website maintenance support Dehradun",
     canonicalPath: "/support",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Support Desk", path: "/support" },
+      ]),
+    ],
+  },
+  "/careers": {
+    title: "Careers at Digital In App — IT Jobs in Dehradun & Hybrid",
+    description:
+      "Join Digital In App Pvt. Ltd. in Dehradun. Explore live openings for React, Node.js, Flutter developers, UI/UX designers, SEO experts, and sales roles — apply online.",
+    keywords:
+      "IT jobs in Dehradun, software developer jobs Dehradun, Flutter developer job Uttarakhand, SEO jobs Dehradun, Digital In App careers",
+    canonicalPath: "/careers",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Careers", path: "/careers" },
+      ]),
+    ],
+  },
+  "/calculator": {
+    title: "Project Cost Calculator — Website, App & ERP Estimate | Digital In App",
+    description:
+      "Instant software cost & timeline estimator for business websites, e-commerce, Flutter mobile apps, custom ERP, DineX POS, and SEO retainers in India.",
+    keywords:
+      "website cost calculator India, Flutter app development cost India, ERP software cost calculator, IT project budget estimator Dehradun",
+    canonicalPath: "/calculator",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Cost Estimator", path: "/calculator" },
+      ]),
+    ],
+  },
+  "/website-development-dehradun": {
+    title: "Best Website Development Company in Dehradun | Digital In App",
+    description:
+      "Top website development company in Dehradun building fast React, Next.js & SEO-ready business websites, e-commerce & SaaS apps with GST billing. Plans from ₹18,000.",
+    keywords:
+      "Website Development Company in Dehradun, Best Web Design Dehradun, React developer Dehradun, business website cost Dehradun",
+    canonicalPath: "/website-development-dehradun",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "Website Development in Dehradun",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: [{ "@type": "City", name: "Dehradun" }, { "@type": "State", name: "Uttarakhand" }],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: (LOCAL_SEO_PAGES["website-development-dehradun"]?.faqs || []).map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "Website Development Dehradun", path: "/website-development-dehradun" },
+      ]),
+    ],
+  },
+  "/flutter-app-development-india": {
+    title: "Flutter App Development Company India — Android & iOS | Digital In App",
+    description:
+      "Senior Flutter app development company in India building fast, offline-first Android & iOS apps with Firebase, Razorpay/UPI, and Gemini AI. Creators of Divine Bhakti AI.",
+    keywords:
+      "Flutter App Development Company India, Android iOS app development Dehradun, hire Flutter developer India, cross-platform mobile app",
+    canonicalPath: "/flutter-app-development-india",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "Flutter App Development India",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: { "@type": "Country", name: "India" },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: (LOCAL_SEO_PAGES["flutter-app-development-india"]?.faqs || []).map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "Flutter App Development India", path: "/flutter-app-development-india" },
+      ]),
+    ],
+  },
+  "/erp-software-uttarakhand": {
+    title: "Custom ERP Software Development in Uttarakhand | Digital In App",
+    description:
+      "Custom RBAC ERP software for IT companies, schools, restaurants & retail in Uttarakhand — HR, payroll, GST invoicing, inventory, CRM & client portals.",
+    keywords:
+      "ERP Software Development Uttarakhand, custom ERP Dehradun, HR payroll software India, GST billing ERP software",
+    canonicalPath: "/erp-software-uttarakhand",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "Custom ERP Software Development",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: [{ "@type": "State", name: "Uttarakhand" }, { "@type": "Country", name: "India" }],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: (LOCAL_SEO_PAGES["erp-software-uttarakhand"]?.faqs || []).map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "ERP Software Uttarakhand", path: "/erp-software-uttarakhand" },
+      ]),
+    ],
+  },
+  "/seo-agency-dehradun": {
+    title: "SEO & AI Search (GEO) Agency in Dehradun | Digital In App",
+    description:
+      "Top SEO agency in Dehradun for Technical SEO, Local Google Business Profile rankings, Core Web Vitals & AI Search Optimization (ChatGPT, Gemini & Perplexity).",
+    keywords:
+      "SEO Agency in Dehradun, AI SEO India, GEO optimization, Local SEO Dehradun, Google Business Profile optimization Uttarakhand",
+    canonicalPath: "/seo-agency-dehradun",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: "SEO & AI Search Optimization in Dehradun",
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: [{ "@type": "City", name: "Dehradun" }, { "@type": "Country", name: "India" }],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: (LOCAL_SEO_PAGES["seo-agency-dehradun"]?.faqs || []).map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      },
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: "SEO Agency Dehradun", path: "/seo-agency-dehradun" },
+      ]),
+    ],
+  },
+  "/portal": {
+    title: "Client Portal — Projects, Invoices & Support | Digital In App",
+    description: "Private passwordless client portal for active projects, GST tax invoices, UPI payments, and support tickets.",
+    robots: "noindex, nofollow",
+    canonicalPath: "/portal",
+    schemas: [],
+  },
+  "/erp-login": {
+    title: "Team ERP Login — Digital In App Staff Portal",
+    description: "Private role-based employee ERP workspace for Digital In App team members.",
+    robots: "noindex, nofollow",
+    canonicalPath: "/erp-login",
+    schemas: [],
   },
   "/track": {
     title: "Project Tracking | Digital In App",
