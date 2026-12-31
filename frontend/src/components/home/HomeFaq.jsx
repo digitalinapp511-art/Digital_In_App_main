@@ -1,9 +1,11 @@
 import { memo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { faqs } from "../../data/siteData";
+import { useSiteConfig } from "../../context/SiteConfigContext";
 
 const HomeFaq = memo(() => {
+  const { config } = useSiteConfig();
+  const faqList = config.faqs || [];
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
@@ -32,7 +34,7 @@ const HomeFaq = memo(() => {
         </div>
 
         <div className="mt-10 space-y-3">
-          {faqs.map((item, idx) => {
+          {faqList.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
               <div

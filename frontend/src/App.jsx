@@ -4,6 +4,7 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
 import SeoManager from "./components/SeoManager";
+import { SiteConfigProvider } from "./context/SiteConfigContext";
 
 // Website Pages
 import Home from "./pages/Home";
@@ -123,7 +124,7 @@ function WebsiteLayout() {
 // ===============================
 function App() {
   return (
-    <>
+    <SiteConfigProvider>
       <ScrollToTop />
       <SeoManager />
 
@@ -152,7 +153,7 @@ function App() {
         />
 
       </Routes>
-    </>
+    </SiteConfigProvider>
   );
 }
 

@@ -1,8 +1,12 @@
 import { memo } from "react";
 import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
+import { useSiteConfig } from "../../context/SiteConfigContext";
 
 const Contact = memo(() => {
+  const { config } = useSiteConfig();
+  const c = config.contact;
+  const phone1Href = `tel:${(c.phonePrimary || "+917419064919").replace(/\s+/g, "")}`;
   return (
     <section id="contact" className="border-t border-slate-200/80 bg-white py-20 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -22,7 +26,7 @@ const Contact = memo(() => {
 
             <div className="mt-8 space-y-4">
               <a
-                href="tel:+917419064919"
+                href={phone1Href}
                 className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-[#FAFAFA] p-4 transition hover:border-indigo-300 hover:bg-white"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-white">
@@ -33,13 +37,13 @@ const Contact = memo(() => {
                     Phone
                   </p>
                   <p className="text-sm font-semibold text-slate-900">
-                    +91 74190 64919 · +91 74568 04919
+                    {c.phonePrimary} · {c.phoneSecondary}
                   </p>
                 </div>
               </a>
 
               <a
-                href="mailto:digitalinapp511@gmail.com"
+                href={`mailto:${c.email}`}
                 className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-[#FAFAFA] p-4 transition hover:border-indigo-300 hover:bg-white"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-white">
@@ -50,7 +54,7 @@ const Contact = memo(() => {
                     Email
                   </p>
                   <p className="text-sm font-semibold text-slate-900">
-                    digitalinapp511@gmail.com
+                    {c.email}
                   </p>
                 </div>
               </a>
@@ -64,15 +68,14 @@ const Contact = memo(() => {
                     Headquarters
                   </p>
                   <p className="text-sm font-medium leading-6 text-slate-700">
-                    THDC Colony, Dehrakhas, Patel Nagar, Dehradun, Uttarakhand
-                    248001
+                    {c.mainOffice}
                   </p>
                 </div>
               </div>
             </div>
 
             <a
-              href="https://wa.me/917419064919"
+              href={c.whatsapp}
               target="_blank"
               rel="noreferrer"
               className="mt-6 inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"

@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from "react";
 import { FaWhatsapp } from "react-icons/fa";
 import { Phone, Calendar } from "lucide-react";
+import { useSiteConfig } from "../context/SiteConfigContext";
 
 const Hero = lazy(() => import("../components/home/Hero"));
 const FlagshipProducts = lazy(() => import("../components/home/FlagshipProducts"));
@@ -20,43 +21,62 @@ const SectionLoader = ({ children }) => (
 );
 
 function Home() {
+  const { config } = useSiteConfig();
+  const vis = config.visibility || {};
+
   return (
     <main className="overflow-x-hidden bg-[#FAFAFA] text-slate-900">
       <SectionLoader>
         <Hero />
       </SectionLoader>
 
-      <SectionLoader>
-        <FlagshipProducts />
-      </SectionLoader>
+      {vis.flagshipProducts !== false && (
+        <SectionLoader>
+          <FlagshipProducts />
+        </SectionLoader>
+      )}
 
-      <SectionLoader>
-        <Services />
-      </SectionLoader>
+      {vis.services !== false && (
+        <SectionLoader>
+          <Services />
+        </SectionLoader>
+      )}
 
-      <SectionLoader>
-        <ProcessStrip />
-      </SectionLoader>
+      {vis.process !== false && (
+        <SectionLoader>
+          <ProcessStrip />
+        </SectionLoader>
+      )}
 
-      <SectionLoader>
-        <About />
-      </SectionLoader>
+      {vis.about !== false && (
+        <SectionLoader>
+          <About />
+        </SectionLoader>
+      )}
 
-      <SectionLoader>
-        <Testimonials />
-      </SectionLoader>
+      {vis.testimonials !== false && (
+        <SectionLoader>
+          <Testimonials />
+        </SectionLoader>
+      )}
 
-      <SectionLoader>
-        <OurTeam />
-      </SectionLoader>
+      {vis.team !== false && (
+        <SectionLoader>
+          <OurTeam />
+        </SectionLoader>
+      )}
 
-      <SectionLoader>
-        <HomeFaq />
-      </SectionLoader>
+      {vis.faq !== false && (
+        <SectionLoader>
+          <HomeFaq />
+        </SectionLoader>
+      )}
 
-      <SectionLoader>
-        <Contact />
-      </SectionLoader>
+      {vis.contact !== false && (
+        <SectionLoader>
+          <Contact />
+        </SectionLoader>
+      )}
 
       <SectionLoader>
         <AIChatbot />
@@ -65,7 +85,7 @@ function Home() {
       {/* CLEAN MOBILE QUICK ACTION BAR */}
       <div className="fixed bottom-3 left-1/2 z-40 flex w-[92%] max-w-sm -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur md:hidden">
         <a
-          href="tel:+917419064919"
+          href={`tel:${(config.contact.phonePrimary || "+917419064919").replace(/\s+/g, "")}`}
           className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-slate-950 text-xs font-semibold text-white"
         >
           <Phone size={13} />
@@ -73,7 +93,7 @@ function Home() {
         </a>
 
         <a
-          href="https://wa.me/917419064919"
+          href={config.contact.whatsapp}
           target="_blank"
           rel="noreferrer"
           className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-600 text-xs font-semibold text-white"
@@ -83,7 +103,7 @@ function Home() {
         </a>
 
         <a
-          href="https://calendar.app.google/d926y4ic96RjNsGT7"
+          href={config.contact.calendarUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-slate-100 text-xs font-semibold text-slate-900"

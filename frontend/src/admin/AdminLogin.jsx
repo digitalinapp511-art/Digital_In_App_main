@@ -1,141 +1,156 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock, Mail, ShieldCheck } from "lucide-react";
-import axios from 'axios'
-import API from "../api/api"
+import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
+import axios from "axios";
+import API from "../api/api";
+import { setAdminSession } from "./auth";
+import logoImg from "../assets/logo.png";
 
 function AdminLogin() {
   const navigate = useNavigate();
-
-  const [formData, setFormData] = useState({
-    email: '',
-    password: ''
-  })
-
+  const [formData, setFormData] = useState({ email: "", password: "" });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-
-
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
-    if (!formData.email || !formData.password) {
-      return setError('Fill login Details')
+
+    const email = formData.email.trim().toLowerCase();
+    const password = formData.password;
+
+    if (!email || !password) {
+      return setError("Please enter both email and password.");
     }
+
+    if (!API) {
+      return setError(
+        "Secure authentication backend is not connected. Configure VITE_API_URL to sign in."
+      );
+    }
+
+    setLoading(true);
     try {
-      const res = await axios.post(
-       ` ${API}/login`,
-        formData
-      );
+      const res = await axios.post(`${API}/login`, { email, password });
+      const user = res.data?.user || res.data?.findLoginUser;
+      const token = res.data?.token;
+      const expiresAt = res.data?.expiresAt;
 
-      console.log(res.data);
-      const adminUser = res.data.findLoginUser
-      if (res.data.findLoginUser.status !== "approval") {
-        alert("You are not an approved user");
-        return navigate("/admin-login");
+      if (!token || !user) {
+        return setError("Invalid authentication response from server.");
       }
 
-      if (res.data.findLoginUser.role === "admin" && res.data.findLoginUser.status === "approval") {
-        localStorage.setItem(
-          "digitalinapp_admin_token",
-          JSON.stringify(adminUser)
+      if (user.status !== "approval" || user.role !== "admin") {
+        return setError("Access denied. Approved admin account required.");
+      }
+
+      setAdminSession({ token, expiresAt, user });
+      navigate("/admin", { replace: true });
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 429) {
+        setError(
+          err?.response?.data?.message ||
+            "Too many failed attempts. Please wait 15 minutes and try again."
         );
-        navigate("/admin");
-
+      } else {
+        setError(err?.response?.data?.message || "Invalid email or password.");
       }
-
-      else {
-        alert('Your Not admin user !!')
-        return navigate("/");
-
-      }
-    } catch (error) {
-      console.log(error)
-      console.log(
-        error.response?.data?.message || "Something went wrong"
-      );
-
-      setError(
-        error?.response?.data?.message
-      );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <section className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#070417] px-4">
-      {/* Background */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(168,85,247,0.45),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(236,72,153,0.35),transparent_35%),linear-gradient(135deg,#070417,#12082e,#1b0b3f)]" />
+    <section className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#09090B] px-4">
+      <div className="pointer-events-none absolute inset-0 bg-tech-grid-dark opacity-70" />
+      <div className="pointer-events-none absolute left-1/3 top-0 h-96 w-96 rounded-full bg-indigo-600/20 blur-[140px]" />
 
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] bg-[size:48px_48px] opacity-30" />
-
-      <div className="relative w-full max-w-md rounded-[32px] border border-white/10 bg-white/10 p-6 shadow-2xl shadow-purple-950/40 backdrop-blur-2xl sm:p-8">
+      <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#111115] p-7 shadow-2xl sm:p-9">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-purple-700 shadow-xl">
-            <ShieldCheck size={34} />
-          </div>
-
-          <h1 className="text-3xl font-black text-white">Admin Login</h1>
-          <p className="mt-2 text-sm text-purple-100">
-            Login to manage Digital In App website.
+          <img
+            src={logoImg}
+            alt="Digital In App"
+            className="mx-auto mb-4 h-12 w-12 rounded-xl bg-white p-1 object-contain"
+          />
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-white">
+            Admin CMS Login
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-400">
+            Protected sign-in for Digital In App administrators.
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} autoComplete="off" className="space-y-4">
           <div>
-            <label className="mb-2 block text-sm font-bold text-white">
-              Email Address
+            <label className="mb-1.5 block text-xs font-semibold text-slate-300">
+              Admin Email
             </label>
-
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-white">
-              <Mail size={18} className="text-purple-200" />
+            <div className="flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-white focus-within:border-indigo-400">
+              <Mail size={16} className="text-slate-400" />
               <input
                 type="email"
                 name="email"
+                autoComplete="username"
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="admin@digitalinapp.in"
-                className="w-full bg-transparent text-sm outline-none placeholder:text-purple-200"
+                className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-bold text-white">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-300">
               Password
             </label>
-
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-white">
-              <Lock size={18} className="text-purple-200" />
+            <div className="flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-white focus-within:border-indigo-400">
+              <Lock size={16} className="text-slate-400" />
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 name="password"
+                autoComplete="current-password"
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="Enter password"
-                className="w-full bg-transparent text-sm outline-none placeholder:text-purple-200"
+                placeholder="Enter strong password"
+                className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="text-slate-400 transition hover:text-white"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
             </div>
           </div>
 
           {error && (
-            <p className="rounded-2xl bg-red-500/15 px-4 py-3 text-sm font-semibold text-red-200">
+            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200">
               {error}
             </p>
           )}
 
           <button
             type="submit"
-            className="cursor-pointer w-full rounded-2xl bg-white px-6 py-3 text-sm font-black text-slate-950 shadow-xl transition hover:bg-purple-100"
+            disabled={loading}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-indigo-100 disabled:opacity-60"
           >
-            Login
+            {loading ? "Verifying..." : "Sign in Securely"}
+            <ArrowRight size={15} />
           </button>
         </form>
+
+        <div className="mt-6 flex items-center justify-center gap-2 border-t border-white/10 pt-5 text-[11px] text-slate-500">
+          <ShieldCheck size={14} className="text-emerald-400" />
+          <span>Signed JWT · Rate-Limited · Auto Idle Logout</span>
+        </div>
       </div>
     </section>
   );

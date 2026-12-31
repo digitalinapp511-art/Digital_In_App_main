@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { faqs } from "../data/siteData";
+import { useSiteConfig } from "../context/SiteConfigContext";
 
 function Faq() {
+  const { config } = useSiteConfig();
+  const faqs = config.faqs || [];
   const [openIndex, setOpenIndex] = useState(0);
 
   return (

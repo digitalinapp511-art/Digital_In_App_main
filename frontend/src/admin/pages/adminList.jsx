@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import API from "../../api/api";
+import { getAuthHeaders } from "../auth";
 
 const AdminList = () => {
     const [admins, setAdmins] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showForm, setShowForm] = useState(false);
-console.log(API)
     const [formData, setFormData] = useState({
         fullName: "",
         email: "",
@@ -20,8 +20,13 @@ console.log(API)
         try {
             setLoading(true);
 
+            if (!API) {
+                setLoading(false);
+                return;
+            }
             const res = await axios.get(
-               `${API}/admin/all`
+               `${API}/admin/all`,
+               { headers: getAuthHeaders() }
             );
 
             setAdmins(res.data.allAdmin || []);
@@ -53,7 +58,8 @@ console.log(API)
         try {
             const res = await axios.post(
                `${API}/admin/add`,
-                formData
+                formData,
+                { headers: getAuthHeaders() }
             );
 
             alert(res.data.message || "Admin added successfully");
@@ -97,7 +103,8 @@ console.log(API)
                 `${API}/admin/update/${id}`,
                 {
                     status: newStatus,
-                }
+                },
+                { headers: getAuthHeaders() }
             );
 
             alert(res.data.message);
@@ -131,7 +138,8 @@ console.log(API)
 
         try {
             const res = await axios.delete(
-                `${API}/admin/delete/${id}`
+                `${API}/admin/delete/${id}`,
+                { headers: getAuthHeaders() }
             );
 
             alert(res.data.message || "Admin deleted successfully");

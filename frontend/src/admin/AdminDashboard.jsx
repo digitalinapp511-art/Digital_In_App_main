@@ -1,22 +1,22 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  BarChart3,
-  Bell,
   BriefcaseBusiness,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   FileText,
   LayoutDashboard,
   Lock,
   LogOut,
   Menu,
-  Search,
   ShieldCheck,
+  SlidersHorizontal,
   Users,
   X,
 } from "lucide-react";
 
+import WebsiteControl from "./pages/WebsiteControl";
 import Dashboard from "./pages/Dashboard";
 import Projects from "./pages/Projects";
 import Clients from "./pages/Clients";
@@ -25,23 +25,26 @@ import Content from "./pages/Content";
 import Blogs from "./pages/Blogs";
 import BlogList from "./pages/BlogList";
 import Security from "./pages/Security";
-import AdminList from "./pages/adminList"
+import AdminList from "./pages/adminList";
 import { Avatar } from "./components/AdminUI";
+import { clearAdminSession, getAdminSession, IDLE_TIMEOUT_MS } from "./auth";
+import logoImg from "../assets/logo.png";
 
 const navItems = [
-  { id: "dashboard", icon: LayoutDashboard, label: "Dashboard" },
+  { id: "site-control", icon: SlidersHorizontal, label: "Website Control" },
+  { id: "dashboard", icon: LayoutDashboard, label: "Overview" },
+  { id: "content", icon: FileText, label: "Content & Leads" },
   { id: "projects", icon: BriefcaseBusiness, label: "Projects" },
   { id: "clients", icon: Users, label: "Clients" },
   { id: "team", icon: ShieldCheck, label: "Team" },
-  { id: "content", icon: FileText, label: "Content" },
-  { id: "blogs", icon: FileText, label: "Blogs" },
+  { id: "blogs", icon: FileText, label: "New Blog" },
   { id: "blogList", icon: FileText, label: "Blog List" },
-  { id: "users", icon: FileText, label: "Admin List" },
-
+  { id: "users", icon: Users, label: "Admin List" },
   { id: "security", icon: Lock, label: "Security" },
 ];
 
 const pages = {
+  "site-control": WebsiteControl,
   dashboard: Dashboard,
   projects: Projects,
   clients: Clients,
@@ -50,14 +53,27 @@ const pages = {
   blogs: Blogs,
   blogList: BlogList,
   security: Security,
-  users: AdminList
+  users: AdminList,
 };
 
+function readAdminUser() {
+  const session = getAdminSession();
+  const user = session?.user;
+  return user && typeof user === "object"
+    ? { fullName: user.fullName || user.name || "Admin", email: user.email || "" }
+    : { fullName: "Admin", email: "" };
+}
+
 function AdminDashboard() {
+  const loginUser = readAdminUser();
+  const initials = (loginUser.fullName || "A")
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-  const loginUser = JSON.parse(localStorage.getItem("digitalinapp_admin_token"));
-
-  console.log(loginUser)
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
@@ -65,96 +81,168 @@ function AdminDashboard() {
 
   const active = useMemo(() => {
     const segment = location.pathname.split("/")[2];
-    return pages[segment] ? segment : "dashboard";
+    return pages[segment] ? segment : "site-control";
   }, [location.pathname]);
 
   const Page = pages[active];
 
   const goTo = (id) => {
-    navigate(id === "dashboard" ? "/admin" : `/admin/${id}`);
+    navigate(id === "site-control" ? "/admin" : `/admin/${id}`);
     setMobileSidebar(false);
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("digitalinapp_admin_token");
+    clearAdminSession();
     navigate("/admin-login", { replace: true });
   };
 
+  // Auto-logout after 30 minutes of inactivity
+  useEffect(() => {
+    let timer = setTimeout(handleLogout, IDLE_TIMEOUT_MS);
+    const resetTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(handleLogout, IDLE_TIMEOUT_MS);
+    };
+    const events = ["mousedown", "keydown", "scroll", "touchstart"];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    return () => {
+      clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, []);
+
   return (
-    <section className="min-h-screen bg-[#faf7ff]">
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-purple-100 bg-white/90 px-4 py-4 shadow-sm backdrop-blur-xl lg:hidden">
-        <div>
-          <h1 className="text-xl font-black text-slate-950">DigitalInApp</h1>
-          <p className="text-xs font-bold text-purple-600">Admin Panel</p>
+    <section className="min-h-screen bg-[#FAFAFA] text-slate-900">
+      {/* MOBILE HEADER */}
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="flex items-center gap-2.5">
+          <img src={logoImg} alt="Digital In App" className="h-8 w-8 rounded-lg object-contain" />
+          <div>
+            <h1 className="font-display text-sm font-extrabold text-slate-950">DigitalInApp</h1>
+            <p className="font-mono-tech text-[10px] uppercase tracking-wider text-indigo-600">
+              Admin CMS
+            </p>
+          </div>
         </div>
-        <button onClick={() => setMobileSidebar(true)} className="rounded-2xl bg-slate-950 p-2 text-white">
-          <Menu size={22} />
+        <button
+          type="button"
+          onClick={() => setMobileSidebar(true)}
+          className="rounded-lg bg-slate-950 p-2 text-white"
+        >
+          <Menu size={18} />
         </button>
       </header>
 
-      {mobileSidebar && <div onClick={() => setMobileSidebar(false)} className="fixed inset-0 z-40 bg-black/40 lg:hidden" />}
+      {mobileSidebar && (
+        <div
+          onClick={() => setMobileSidebar(false)}
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+        />
+      )}
 
-      <aside className={`fixed left-0 top-0 z-50 h-full bg-[#090416] text-white transition-all duration-300 lg:translate-x-0 ${collapsed ? "lg:w-20" : "lg:w-72"} ${mobileSidebar ? "w-72 translate-x-0" : "w-72 -translate-x-full"}`}>
+      {/* SIDEBAR */}
+      <aside
+        className={`fixed left-0 top-0 z-50 h-full border-r border-slate-800 bg-[#09090B] text-white transition-all duration-300 lg:translate-x-0 ${
+          collapsed ? "lg:w-20" : "lg:w-64"
+        } ${mobileSidebar ? "w-64 translate-x-0" : "w-64 -translate-x-full"}`}
+      >
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
-            <button onClick={() => goTo("dashboard")} className="flex items-center gap-3 text-left">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 font-black">D</div>
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
+            <button
+              type="button"
+              onClick={() => goTo("site-control")}
+              className="flex items-center gap-2.5 text-left"
+            >
+              <img
+                src={logoImg}
+                alt="Digital In App"
+                className="h-9 w-9 shrink-0 rounded-lg bg-white p-0.5 object-contain"
+              />
               {!collapsed && (
                 <div>
-                  <h2 className="font-black">DigitalInApp</h2>
-                  <p className="text-xs font-bold text-purple-200">Admin Dashboard</p>
+                  <h2 className="font-display text-sm font-extrabold text-white">
+                    Digital<span className="text-indigo-400">In</span>App
+                  </h2>
+                  <p className="font-mono-tech text-[10px] uppercase tracking-wider text-slate-400">
+                    Admin CMS
+                  </p>
                 </div>
               )}
             </button>
-            <button onClick={() => setMobileSidebar(false)} className="rounded-xl bg-white/10 p-2 lg:hidden"><X size={18} /></button>
+            <button
+              type="button"
+              onClick={() => setMobileSidebar(false)}
+              className="rounded-lg bg-white/10 p-1.5 lg:hidden"
+            >
+              <X size={16} />
+            </button>
           </div>
 
-          <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-5">
+          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             {navItems.map((item) => {
               const Icon = item.icon;
+              const isActive = active === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => goTo(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition ${active === item.id ? "bg-white text-purple-700 shadow-lg" : "text-purple-100 hover:bg-white/10"}`}
+                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition ${
+                    isActive
+                      ? "bg-indigo-600 text-white"
+                      : "text-slate-400 hover:bg-white/[0.06] hover:text-white"
+                  }`}
                 >
-                  <Icon size={19} />
+                  <Icon size={17} className="shrink-0" />
                   {!collapsed && <span>{item.label}</span>}
                 </button>
               );
             })}
           </nav>
 
-          <div className="space-y-3 border-t border-white/10 p-3">
-            <button onClick={() => setCollapsed(!collapsed)} className="hidden w-full items-center justify-center gap-2 rounded-2xl border border-white/10 px-4 py-3 text-sm font-black text-purple-100 transition hover:bg-white/10 lg:flex">
-              {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+          <div className="space-y-2 border-t border-white/10 p-3">
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/[0.06] hover:text-white"
+            >
+              <ExternalLink size={14} />
+              {!collapsed && "Open Website"}
+            </a>
+            <button
+              type="button"
+              onClick={() => setCollapsed(!collapsed)}
+              className="hidden w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white lg:flex"
+            >
+              {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
               {!collapsed && "Collapse"}
             </button>
-            <button onClick={handleLogout} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-500 px-4 py-3 text-sm font-black text-white transition hover:bg-red-600">
-              <LogOut size={18} />
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-rose-600/90 px-3 py-2 text-xs font-semibold text-white transition hover:bg-rose-500"
+            >
+              <LogOut size={14} />
               {!collapsed && "Logout"}
             </button>
           </div>
         </div>
       </aside>
 
-      <main className={`transition-all duration-300 ${collapsed ? "lg:ml-20" : "lg:ml-72"}`}>
-        <div className="sticky top-0 z-30 hidden border-b border-purple-100 bg-white/90 px-6 py-4 shadow-sm backdrop-blur-xl lg:block">
+      {/* MAIN CONTENT */}
+      <main className={`transition-all duration-300 ${collapsed ? "lg:ml-20" : "lg:ml-64"}`}>
+        <div className="sticky top-0 z-30 hidden border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur lg:block">
           <div className="flex items-center justify-between">
-            <div className="relative w-full max-w-md">
-              <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input placeholder="Search projects, clients, tasks..." className="w-full rounded-full border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-semibold outline-none focus:border-purple-400 focus:bg-white" />
-            </div>
-            <div className="flex items-center gap-4">
-              <button className="relative rounded-2xl bg-purple-100 p-3 text-purple-700">
-                <Bell size={19} />
-                <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
-              </button>
-              <div className="flex items-center gap-3 rounded-full bg-slate-50 px-4 py-2">
-                <Avatar initials={loginUser.fullName.split(" ").map(word => word[0]).join("").toUpperCase()} />
-                <div>
-                  <p className="text-sm font-black text-slate-950">{loginUser.fullName}</p>
-                  <p className="text-xs font-bold text-slate-500">Super Admin</p>
+            <p className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-slate-500">
+              {navItems.find((i) => i.id === active)?.label || "Admin"}
+            </p>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
+                <Avatar initials={initials} />
+                <div className="pr-1">
+                  <p className="text-xs font-bold text-slate-950">{loginUser.fullName}</p>
+                  <p className="text-[10px] text-slate-500">Administrator</p>
                 </div>
               </div>
             </div>

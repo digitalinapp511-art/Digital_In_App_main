@@ -3,6 +3,7 @@ import axios from "axios";
 import { ArrowRight, Mail, MapPin, Phone, Calendar, CheckCircle2, AlertCircle } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import API from "../api/api";
+import { useSiteConfig } from "../context/SiteConfigContext";
 
 const initialForm = {
   name: "",
@@ -15,6 +16,8 @@ const initialForm = {
 };
 
 function Contact() {
+  const { config } = useSiteConfig();
+  const c = config.contact;
   const [formData, setFormData] = useState(initialForm);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState({ type: "", message: "" });
@@ -83,7 +86,7 @@ function Contact() {
           {/* LEFT INFO */}
           <div className="space-y-4">
             <a
-              href="tel:+917419064919"
+              href={`tel:${(c.phonePrimary || "+917419064919").replace(/\s+/g, "")}`}
               className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-white">
@@ -94,14 +97,14 @@ function Contact() {
                   Phone &amp; Landline
                 </p>
                 <p className="mt-1 text-sm font-semibold text-slate-950">
-                  +91 74190 64919 · +91 74568 04919
+                  {c.phonePrimary} · {c.phoneSecondary}
                 </p>
-                <p className="text-xs text-slate-500">Landline: +91 135 317 3355</p>
+                <p className="text-xs text-slate-500">Landline: {c.landline}</p>
               </div>
             </a>
 
             <a
-              href="mailto:digitalinapp511@gmail.com"
+              href={`mailto:${c.email}`}
               className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-white">
@@ -112,9 +115,9 @@ function Contact() {
                   Email
                 </p>
                 <p className="mt-1 text-sm font-semibold text-slate-950">
-                  digitalinapp511@gmail.com
+                  {c.email}
                 </p>
-                <p className="text-xs text-slate-500">Support: 9:00 AM – 9:00 PM IST</p>
+                <p className="text-xs text-slate-500">Support: {c.supportHours}</p>
               </div>
             </a>
 
@@ -127,19 +130,17 @@ function Contact() {
                   Offices (Dehradun, Uttarakhand)
                 </p>
                 <p className="mt-1 text-sm leading-6 text-slate-700">
-                  <strong>Main:</strong> 3rd Floor, Ashoka Apartment, THDC Colony,
-                  Dehrakhas, Patel Nagar, Dehradun 248001
+                  <strong>Main:</strong> {c.mainOffice}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-slate-700">
-                  <strong>Branch:</strong> Shimla By-Pass, Devlok Colony,
-                  Dehradun 248001
+                  <strong>Branch:</strong> {c.branchOffice}
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
               <a
-                href="https://wa.me/917419064919"
+                href={c.whatsapp}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
@@ -149,7 +150,7 @@ function Contact() {
               </a>
 
               <a
-                href="https://calendar.app.google/d926y4ic96RjNsGT7"
+                href={c.calendarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"

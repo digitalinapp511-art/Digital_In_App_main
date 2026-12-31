@@ -25,6 +25,7 @@ import {
   Phone,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
+import { useSiteConfig } from "../context/SiteConfigContext";
 
 const productItems = [
   {
@@ -64,6 +65,7 @@ const moreMenu = [
 ];
 
 function Navbar() {
+  const { config } = useSiteConfig();
   const [open, setOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
   const [mobileSection, setMobileSection] = useState(null);
@@ -102,6 +104,14 @@ function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+      {config.brand?.announcementEnabled && config.brand?.announcementText && (
+        <Link
+          to={config.brand.announcementLink || "/contact"}
+          className="block bg-[#09090B] px-4 py-2 text-center text-xs font-medium text-white transition hover:bg-indigo-700"
+        >
+          {config.brand.announcementText} →
+        </Link>
+      )}
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* BRAND */}
         <Link
@@ -119,7 +129,7 @@ function Navbar() {
               Digital<span className="text-indigo-600">In</span>App
             </span>
             <span className="mt-0.5 block font-mono-tech text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">
-              IT &amp; SaaS Studio
+              {config.brand?.tagline || "IT & SaaS Studio"}
             </span>
           </div>
         </Link>
@@ -208,7 +218,7 @@ function Navbar() {
         {/* RIGHT ACTIONS */}
         <div className="hidden items-center gap-2.5 lg:flex">
           <a
-            href="https://calendar.app.google/d926y4ic96RjNsGT7"
+            href={config.contact.calendarUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={closeMenus}
@@ -456,13 +466,13 @@ function Navbar() {
 
             <div className="mt-4 grid gap-2 border-t border-slate-200 pt-4">
               <a
-                href="tel:+917419064919"
+                href={`tel:${(config.contact.phonePrimary || "+917419064919").replace(/\s+/g, "")}`}
                 className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-800"
               >
-                <Phone size={15} /> +91 74190 64919
+                <Phone size={15} /> {config.contact.phonePrimary}
               </a>
               <a
-                href="https://wa.me/917419064919"
+                href={config.contact.whatsapp}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white"
