@@ -20,6 +20,7 @@ import {
   Shield,
   Tags,
   Images,
+  LifeBuoy,
   UtensilsCrossed,
   Sparkles,
   Phone,
@@ -61,6 +62,7 @@ const moreMenu = [
   { icon: Tags, title: "Pricing", desc: "Transparent tiers", path: "/pricing" },
   { icon: PenTool, title: "Blog", desc: "Engineering notes", path: "/blog" },
   { icon: Shield, title: "Trust Center", desc: "Security & privacy", path: "/trust-center" },
+  { icon: LifeBuoy, title: "Support Desk", desc: "Raise & track tickets", path: "/support" },
   { icon: Images, title: "Gallery", desc: "Team & culture", path: "/gallery" },
 ];
 
@@ -455,6 +457,13 @@ function Navbar() {
               className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
             >
               Solutions
+            </Link>
+            <Link
+              to="/support"
+              onClick={() => setOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              Support Desk
             </Link>
             <Link
               to="/contact"
