@@ -320,10 +320,11 @@ router.post("/staff/leaves", requireStaff, async (req, res) => {
     });
 
     // Email automation: notify Founder / HR
-    const ownerEmail = process.env.ADMIN_OWNER_EMAIL || "digitalinapp511@gmail.com";
+    const ownerEmail = transporter.COMPANY_EMAIL;
     transporter
       .sendMail({
-        from: `"Digital In App ERP" <${process.env.EMAILID}>`,
+        from: transporter.getFrom("Digital In App ERP"),
+        replyTo: req.staff.email || transporter.COMPANY_EMAIL,
         to: ownerEmail,
         subject: `[Leave Request] ${req.staff.name} (${type}, ${days}d)`,
         text: `Employee: ${req.staff.name} (${req.staff.department})\nDates: ${fromDate} to ${toDate} (${days} day(s))\nType: ${type}\nReason: ${reason}\n\nReview in /admin/erp → HR & Payroll.`,
@@ -613,11 +614,12 @@ router.post("/erp/automations/run-alerts", async (req, res) => {
     );
     const openTickets = tickets.filter((t) => t.status === "Open" || t.status === "In Progress");
 
-    const ownerEmail = process.env.ADMIN_OWNER_EMAIL || "digitalinapp511@gmail.com";
+    const ownerEmail = transporter.COMPANY_EMAIL;
     let emailed = false;
     try {
       await transporter.sendMail({
-        from: `"Digital In App ERP" <${process.env.EMAILID}>`,
+        from: transporter.getFrom("Digital In App ERP"),
+        replyTo: transporter.COMPANY_EMAIL,
         to: ownerEmail,
         subject: `[ERP Daily Digest] ${expiringAssets.length} Renewals · ${overdueInvoices.length} Overdue · ${pendingLeaves.length} Leaves`,
         html: `<div style="font-family:Inter,Arial,sans-serif;max-width:540px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
@@ -677,7 +679,8 @@ router.put("/erp/leaves/:id", async (req, res) => {
     if (leave.employeeEmail) {
       transporter
         .sendMail({
-          from: `"Digital In App HR" <${process.env.EMAILID}>`,
+          from: transporter.getFrom("Digital In App HR"),
+          replyTo: transporter.COMPANY_EMAIL,
           to: leave.employeeEmail,
           subject: `[Leave ${status}] ${leave.type} (${leave.fromDate} → ${leave.toDate})`,
           text: `Hi ${leave.employeeName},\n\nYour ${leave.type} leave request (${leave.fromDate} to ${leave.toDate}) has been ${status} by ${leave.reviewedBy}.`,

@@ -214,9 +214,10 @@ router.post("/support/tickets", ticketCreateLimiter, async (req, res) => {
 
     // Send confirmation emails (fail-safe so ticket creation always succeeds)
     try {
-      const ownerEmail = process.env.ADMIN_OWNER_EMAIL || "digitalinapp511@gmail.com";
+      const ownerEmail = transporter.COMPANY_EMAIL;
       await transporter.sendMail({
-        from: `"Digital In App Support" <${process.env.EMAILID}>`,
+        from: transporter.getFrom("Digital In App Support"),
+        replyTo: transporter.COMPANY_EMAIL,
         to: clientEmail,
         subject: `[${ticketNumber}] Support Ticket Received — ${subject}`,
         html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
@@ -232,7 +233,7 @@ router.post("/support/tickets", ticketCreateLimiter, async (req, res) => {
         </div>`,
       });
       await transporter.sendMail({
-        from: `"Digital In App Support" <${process.env.EMAILID}>`,
+        from: transporter.getFrom("Digital In App Support"),
         to: ownerEmail,
         replyTo: clientEmail,
         subject: `[${ticketNumber}] New ${priority} Ticket: ${subject}`,
@@ -393,7 +394,8 @@ router.post("/portal/request-otp", portalOtpLimiter, async (req, res) => {
     });
 
     await transporter.sendMail({
-      from: `"Digital In App Portal" <${process.env.EMAILID}>`,
+      from: transporter.getFrom("Digital In App Portal"),
+      replyTo: transporter.COMPANY_EMAIL,
       to: email,
       subject: "Your Client Portal Login Code — Digital In App",
       html: `<div style="font-family:Inter,Arial,sans-serif;max-width:460px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
@@ -868,7 +870,8 @@ router.post("/erp/tickets/:id/reply", async (req, res) => {
       const isResolved = ticket.status === "Resolved" || ticket.status === "Closed";
       transporter
         .sendMail({
-          from: `"Digital In App Support" <${process.env.EMAILID}>`,
+          from: transporter.getFrom("Digital In App Support"),
+          replyTo: transporter.COMPANY_EMAIL,
           to: ticket.clientEmail,
           subject: `[${ticket.ticketNumber}] ${isResolved ? "Resolved" : "New Reply"} — ${ticket.subject}`,
           html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">

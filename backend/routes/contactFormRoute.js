@@ -72,17 +72,10 @@ router.post("/send-mail", async (req, res) => {
         .replace(/{{message}}/g, escapeHtml(message || "—"))
         .replace(/{{budget}}/g, escapeHtml(budget));
 
-      const recipients = Array.from(
-        new Set(
-          [
-            process.env.ADMIN_OWNER_EMAIL || "digitalinapp511@gmail.com",
-            process.env.EMAILID,
-          ].filter(Boolean)
-        )
-      ).join(", ");
+      const recipients = transporter.COMPANY_EMAIL;
 
       await transporter.sendMail({
-        from: process.env.EMAILID,
+        from: transporter.getFrom("Digital In App Website"),
         to: recipients,
         replyTo: email,
         subject: `New Enquiry: ${name} — ${service}`,
