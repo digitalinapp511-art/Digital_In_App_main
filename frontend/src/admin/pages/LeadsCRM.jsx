@@ -96,6 +96,17 @@ function LeadsCRM() {
     }
   };
 
+  const convertToClient = async (lead) => {
+    if (!window.confirm(`Convert "${lead.username}" into an active ERP Client and mark lead Won?`)) return;
+    try {
+      await axios.post(`${API}/erp/clients/from-lead/${lead._id}`, {}, { headers: getAuthHeaders() });
+      setLeads((prev) => prev.map((l) => (l._id === lead._id ? { ...l, status: "Won" } : l)));
+      alert("Converted to ERP Client! View in IT Company ERP → Clients.");
+    } catch (err) {
+      alert(err?.response?.data?.message || "Failed to convert lead.");
+    }
+  };
+
   const deleteLead = async (id) => {
     if (!window.confirm("Delete this lead permanently?")) return;
     try {
@@ -307,6 +318,17 @@ function LeadsCRM() {
 
                   {/* ACTIONS */}
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {status !== "Won" && (
+                      <button
+                        type="button"
+                        onClick={() => convertToClient(lead)}
+                        className="inline-flex h-9 items-center rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-500"
+                        title="Convert lead to ERP Client"
+                      >
+                        → ERP Client
+                      </button>
+                    )}
+
                     <select
                       value={status}
                       onChange={(e) => updateLead(lead._id, { status: e.target.value })}

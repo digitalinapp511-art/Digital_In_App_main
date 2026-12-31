@@ -12,6 +12,7 @@ const loginRoute = require('./routes/loginRoute')
 const dashboardRoute = require('./routes/dashboardRoute')
 const siteConfigRoute = require('./routes/siteConfigRoute')
 const analyticsRoute = require('./routes/analyticsRoute')
+const erpRoute = require('./routes/erpRoute')
 
 const mongoose = require('mongoose')
 const app = express();
@@ -30,6 +31,7 @@ app.use('/api', clientRoute)
 app.use('/api', loginRoute)
 app.use('/api', siteConfigRoute)
 app.use('/api', analyticsRoute)
+app.use('/api', erpRoute)
 
 
 

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   BriefcaseBusiness,
+  Building2,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 
 import WebsiteControl from "./pages/WebsiteControl";
+import ItErp from "./pages/ItErp";
 import LeadsCRM from "./pages/LeadsCRM";
 import Analytics from "./pages/Analytics";
 import Dashboard from "./pages/Dashboard";
@@ -36,6 +38,7 @@ import logoImg from "../assets/logo.png";
 
 const navItems = [
   { id: "site-control", icon: SlidersHorizontal, label: "Website Control" },
+  { id: "erp", icon: Building2, label: "IT Company ERP" },
   { id: "leads", icon: Inbox, label: "Leads CRM" },
   { id: "analytics", icon: BarChart3, label: "Analytics" },
   { id: "dashboard", icon: LayoutDashboard, label: "Overview" },
@@ -51,6 +54,7 @@ const navItems = [
 
 const pages = {
   "site-control": WebsiteControl,
+  erp: ItErp,
   leads: LeadsCRM,
   analytics: Analytics,
   dashboard: Dashboard,
