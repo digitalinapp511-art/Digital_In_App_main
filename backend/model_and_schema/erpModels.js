@@ -183,10 +183,21 @@ const erpAssetSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const ticketReplySchema = new mongoose.Schema(
+  {
+    sender: { type: String, required: true, trim: true },
+    role: { type: String, enum: ["client", "admin"], default: "client" },
+    message: { type: String, required: true, trim: true },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const erpTicketSchema = new mongoose.Schema(
   {
-    ticketNumber: { type: String, trim: true, default: "" },
+    ticketNumber: { type: String, trim: true, default: "", index: true },
     clientName: { type: String, required: true, trim: true },
+    clientEmail: { type: String, default: "", trim: true, lowercase: true },
     projectTitle: { type: String, default: "" },
     subject: { type: String, required: true, trim: true },
     priority: { type: String, enum: ["Low", "Medium", "High", "Critical"], default: "Medium" },
@@ -197,6 +208,7 @@ const erpTicketSchema = new mongoose.Schema(
     },
     assignee: { type: String, default: "" },
     description: { type: String, default: "" },
+    replies: { type: [ticketReplySchema], default: [] },
   },
   { timestamps: true }
 );

@@ -11,9 +11,11 @@ import {
   Kanban,
   LayoutDashboard,
   LifeBuoy,
+  MessageSquare,
   Plus,
   Printer,
   RefreshCw,
+  Send,
   Trash2,
   TrendingUp,
   Users,
@@ -109,6 +111,9 @@ function ItErp() {
 
   const [modal, setModal] = useState(null); // { type, data }
   const [form, setForm] = useState({});
+  const [replyText, setReplyText] = useState("");
+  const [replyStatus, setReplyStatus] = useState("");
+  const [replySending, setReplySending] = useState(false);
 
   const flash = (msg) => {
     setToast(msg);
@@ -232,6 +237,39 @@ function ItErp() {
   const toggleMilestone = async (project, mIdx) => {
     const nextMs = (project.milestones || []).map((m, i) => (i === mIdx ? { ...m, done: !m.done } : m));
     await submitResource("projects", { ...project, milestones: nextMs }, "Milestone updated!");
+  };
+
+  const openTicketThread = (ticket) => {
+    setReplyText("");
+    setReplyStatus(ticket.status === "Open" ? "In Progress" : ticket.status);
+    setModal({ type: "ticketThread", data: ticket });
+  };
+
+  const sendAdminReply = async () => {
+    const ticket = modal?.data;
+    const message = replyText.trim();
+    if (!ticket || !message) return;
+    setReplySending(true);
+    try {
+      const res = await axios.post(
+        `${API}/erp/tickets/${ticket._id}/reply`,
+        { message, status: replyStatus || undefined },
+        headers()
+      );
+      const updated = res.data?.item;
+      setReplyText("");
+      setModal({ type: "ticketThread", data: updated });
+      setTickets((prev) => prev.map((t) => (t._id === updated._id ? updated : t)));
+      flash(
+        updated.clientEmail
+          ? `Reply sent & emailed to ${updated.clientEmail}`
+          : "Reply added to ticket thread!"
+      );
+    } catch (err) {
+      alert(err?.response?.data?.message || "Failed to send reply.");
+    } finally {
+      setReplySending(false);
+    }
   };
 
   const s = overview?.summary || {};
@@ -799,12 +837,15 @@ function ItErp() {
           {/* 9. SUPPORT TICKETS */}
           {tab === "tickets" && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold">Client Support SLA Tickets ({tickets.length})</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-lg font-bold">Client Support SLA Tickets ({tickets.length})</h2>
+                  <p className="text-xs text-slate-500">Synced live with digitalinapp.in/support · Replies email clients automatically.</p>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
-                    setForm({ clientName: "", projectTitle: "", subject: "", priority: "Medium", status: "Open", assignee: "", description: "" });
+                    setForm({ clientName: "", clientEmail: "", projectTitle: "", subject: "", priority: "Medium", status: "Open", assignee: "", description: "" });
                     setModal({ type: "ticket" });
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
@@ -813,29 +854,55 @@ function ItErp() {
                 </button>
               </div>
               <div className="space-y-3">
-                {tickets.map((t) => (
-                  <div key={t._id} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono-tech text-[11px] font-bold text-indigo-700">{t.ticketNumber}</span>
-                        <Badge label={t.priority} />
-                        <Badge label={t.status} />
+                {tickets.map((t) => {
+                  const replyCount = (t.replies || []).length;
+                  return (
+                    <div key={t._id} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-start">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono-tech text-[11px] font-bold text-indigo-700">{t.ticketNumber}</span>
+                          <Badge label={t.priority} />
+                          <Badge label={t.status} />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-slate-600">
+                            <MessageSquare size={10} /> {replyCount}
+                          </span>
+                        </div>
+                        <h3 className="mt-1.5 font-display text-base font-bold text-slate-950">{t.subject}</h3>
+                        <p className="text-xs text-slate-500">
+                          {t.clientName}
+                          {t.clientEmail ? ` (${t.clientEmail})` : ""}
+                          {t.projectTitle ? ` · ${t.projectTitle}` : ""}
+                          {t.assignee ? ` · Assigned: ${t.assignee}` : ""}
+                        </p>
+                        {t.description && (
+                          <p className="mt-2 line-clamp-2 text-xs text-slate-600">{t.description}</p>
+                        )}
                       </div>
-                      <h3 className="mt-1.5 font-display text-base font-bold text-slate-950">{t.subject}</h3>
-                      <p className="text-xs text-slate-500">{t.clientName} {t.projectTitle ? `· ${t.projectTitle}` : ""} {t.assignee ? `· Assigned: ${t.assignee}` : ""}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openTicketThread(t)}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-500"
+                        >
+                          <MessageSquare size={12} /> Thread / Reply
+                        </button>
+                        <select
+                          value={t.status}
+                          onChange={(e) => submitResource("tickets", { ...t, status: e.target.value }, `Ticket ${e.target.value}`)}
+                          className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold"
+                        >
+                          {["Open", "In Progress", "Resolved", "Closed"].map((st) => <option key={st} value={st}>{st}</option>)}
+                        </select>
+                        <button type="button" onClick={() => removeResource("tickets", t._id, "ticket")} className="p-1 text-rose-600 hover:bg-rose-50 rounded"><Trash2 size={14} /></button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={t.status}
-                        onChange={(e) => submitResource("tickets", { ...t, status: e.target.value }, `Ticket ${e.target.value}`)}
-                        className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold"
-                      >
-                        {["Open", "In Progress", "Resolved", "Closed"].map((st) => <option key={st} value={st}>{st}</option>)}
-                      </select>
-                      <button type="button" onClick={() => removeResource("tickets", t._id, "ticket")} className="text-rose-600"><Trash2 size={14} /></button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
+                {tickets.length === 0 && (
+                  <p className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+                    No support tickets yet. Tickets submitted from /support will appear here automatically.
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -980,11 +1047,90 @@ function ItErp() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><label className={labelCls}>Subject *</label><input className={inputCls} value={form.subject || ""} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></div>
             <div><label className={labelCls}>Client Name *</label><input className={inputCls} value={form.clientName || ""} onChange={(e) => setForm({ ...form, clientName: e.target.value })} /></div>
+            <div><label className={labelCls}>Client Email</label><input type="email" className={inputCls} placeholder="client@company.com" value={form.clientEmail || ""} onChange={(e) => setForm({ ...form, clientEmail: e.target.value })} /></div>
             <div><label className={labelCls}>Project</label><input className={inputCls} value={form.projectTitle || ""} onChange={(e) => setForm({ ...form, projectTitle: e.target.value })} /></div>
             <div><label className={labelCls}>Priority</label><select className={inputCls} value={form.priority || "Medium"} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["Low", "Medium", "High", "Critical"].map((x) => <option key={x}>{x}</option>)}</select></div>
-            <div><label className={labelCls}>Assignee</label><input className={inputCls} value={form.assignee || ""} onChange={(e) => setForm({ ...form, assignee: e.target.value })} /></div>
+            <div className="sm:col-span-2"><label className={labelCls}>Assignee</label><input className={inputCls} value={form.assignee || ""} onChange={(e) => setForm({ ...form, assignee: e.target.value })} /></div>
+            <div className="sm:col-span-2"><label className={labelCls}>Issue Description</label><textarea rows={3} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm outline-none focus:border-indigo-500 focus:bg-white" value={form.description || ""} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
           </div>
           <button type="button" onClick={() => submitResource("tickets", form, "Ticket created!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Create Ticket</button>
+        </Modal>
+      )}
+
+      {modal?.type === "ticketThread" && modal.data && (
+        <Modal title={`${modal.data.ticketNumber} · ${modal.data.subject}`} onClose={() => setModal(null)}>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+              <Badge label={modal.data.priority} />
+              <Badge label={modal.data.status} />
+              <span><strong>{modal.data.clientName}</strong>{modal.data.clientEmail ? ` (${modal.data.clientEmail})` : ""}</span>
+              {modal.data.projectTitle && <span>· {modal.data.projectTitle}</span>}
+            </div>
+
+            {modal.data.description && !(modal.data.replies || []).length && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-6 text-slate-700">
+                {modal.data.description}
+              </div>
+            )}
+
+            <div className="max-h-72 space-y-2.5 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-3">
+              {(modal.data.replies || []).length === 0 ? (
+                <p className="py-4 text-center text-xs text-slate-400">No replies yet. Write the first update below.</p>
+              ) : (
+                modal.data.replies.map((r, i) => {
+                  const isAdmin = r.role === "admin";
+                  return (
+                    <div key={`${r.createdAt || i}-${i}`} className={`flex ${isAdmin ? "justify-end" : "justify-start"}`}>
+                      <div className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-xs leading-5 ${isAdmin ? "bg-indigo-600 text-white" : "border border-slate-200 bg-white text-slate-800"}`}>
+                        <p className={`mb-1 text-[10px] font-semibold ${isAdmin ? "text-indigo-100" : "text-slate-500"}`}>
+                          {r.sender} {isAdmin ? "(Admin)" : "(Client)"}
+                          {r.createdAt ? ` · ${new Date(r.createdAt).toLocaleString("en-IN")}` : ""}
+                        </p>
+                        <p className="whitespace-pre-wrap">{r.message}</p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="space-y-3 border-t border-slate-100 pt-3">
+              <div>
+                <label className={labelCls}>Update Status with Reply</label>
+                <select className={inputCls} value={replyStatus} onChange={(e) => setReplyStatus(e.target.value)}>
+                  {["Open", "In Progress", "Resolved", "Closed"].map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>
+                  Admin Reply {modal.data.clientEmail ? `(emails ${modal.data.clientEmail} automatically)` : "(no client email on file)"}
+                </label>
+                <textarea
+                  rows={3}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm outline-none focus:border-indigo-500 focus:bg-white"
+                  placeholder="Share fix details, ETA, or follow-up question..."
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setModal(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                  Close
+                </button>
+                <button
+                  type="button"
+                  disabled={replySending || !replyText.trim()}
+                  onClick={sendAdminReply}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
+                >
+                  <Send size={13} />
+                  {replySending ? "Sending..." : "Send Reply"}
+                </button>
+              </div>
+            </div>
+          </div>
         </Modal>
       )}
     </div>
