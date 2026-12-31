@@ -50,6 +50,8 @@ function Footer() {
     ["Our Team", "/team"],
     ["Support Desk", "/support"],
     ["Client Portal", "/portal"],
+    ["Cost Estimator", "/calculator"],
+    ["Careers", "/careers"],
     ["Contact", "/contact"],
   ];
 
@@ -226,6 +228,33 @@ function Footer() {
           WhatsApp
         </a>
       )}
+
+      {/* STICKY MOBILE BOTTOM CONVERSION BAR */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-3 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
+        <a
+          href={phone1Href}
+          className="flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-semibold text-slate-800"
+        >
+          <MdOutlinePhoneInTalk size={16} className="text-indigo-600" />
+          Call
+        </a>
+        <a
+          href={config.contact.whatsapp}
+          target="_blank"
+          rel="noreferrer"
+          className="flex flex-col items-center justify-center gap-0.5 border-x border-slate-200 bg-emerald-50 py-2.5 text-[11px] font-semibold text-emerald-700"
+        >
+          <FaWhatsapp size={16} />
+          WhatsApp
+        </a>
+        <Link
+          to="/calculator"
+          className="flex flex-col items-center justify-center gap-0.5 bg-[#09090B] py-2.5 text-[11px] font-semibold text-white"
+        >
+          <span className="text-indigo-300">₹</span>
+          Get Estimate
+        </Link>
+      </div>
     </>
   );
 }

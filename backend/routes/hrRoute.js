@@ -62,6 +62,118 @@ function requireAdminOrHr(req, res, next) {
   });
 }
 
+// ===================================================
+// PUBLIC CAREERS ENDPOINTS (Synced live with HRMS)
+// ===================================================
+const careerHits = new Map();
+function careerRateLimit(req, res, next) {
+  const ip = String(req.headers["x-forwarded-for"] || req.ip || "unknown").split(",")[0].trim();
+  const now = Date.now();
+  const rec = careerHits.get(ip) || { count: 0, resetAt: now + 15 * 60 * 1000 };
+  if (now > rec.resetAt) {
+    rec.count = 0;
+    rec.resetAt = now + 15 * 60 * 1000;
+  }
+  rec.count += 1;
+  careerHits.set(ip, rec);
+  if (rec.count > 10) {
+    return res.status(429).json({ success: false, message: "Too many applications submitted. Try again shortly." });
+  }
+  next();
+}
+
+router.get("/careers/vacancies", async (req, res) => {
+  try {
+    const items = await HrVacancy.find({ status: "Open" })
+      .sort({ createdAt: -1 })
+      .select("title department openings salaryRange location employmentType description createdAt")
+      .lean();
+    return res.status(200).json({ success: true, items });
+  } catch {
+    return res.status(500).json({ success: false, message: "Unable to load open roles." });
+  }
+});
+
+router.post("/careers/apply", careerRateLimit, async (req, res) => {
+  try {
+    // Silent honeypot
+    if (String(req.body?.website || "").trim() !== "") {
+      return res.status(201).json({ success: true, message: "Application received!" });
+    }
+    const name = String(req.body?.name || "").trim().slice(0, 120);
+    const email = String(req.body?.email || "").trim().toLowerCase().slice(0, 160);
+    const phone = String(req.body?.phone || "").trim().slice(0, 30);
+    const vacancyId = String(req.body?.vacancyId || "").trim();
+    const vacancyTitle = String(req.body?.vacancyTitle || "General Application").trim().slice(0, 140);
+    const experience = String(req.body?.experience || "").trim().slice(0, 80);
+    const expectedSalary = Math.max(0, Number(req.body?.expectedSalary || 0));
+    const resumeUrl = String(req.body?.resumeUrl || "").trim().slice(0, 400);
+    const notes = String(req.body?.notes || "").trim().slice(0, 1500);
+
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: "Valid name and email are required." });
+    }
+    if (resumeUrl && !/^https?:\/\//i.test(resumeUrl)) {
+      return res.status(400).json({ success: false, message: "Resume link must start with https:// or http://" });
+    }
+
+    const candidate = await HrCandidate.create({
+      vacancyId,
+      vacancyTitle,
+      name,
+      email,
+      phone,
+      experience,
+      expectedSalary,
+      resumeUrl,
+      stage: "Applied",
+      notes,
+    });
+
+    const esc = (s = "") => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    transporter
+      .sendMail({
+        from: transporter.getFrom("Digital In App Careers"),
+        to: transporter.COMPANY_EMAIL,
+        replyTo: email,
+        subject: `[New Job Application] ${name} — ${vacancyTitle}`,
+        html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+          <h2 style="margin:0 0 8px;color:#09090b;">New Candidate Application</h2>
+          <p style="font-size:13px;color:#334155;line-height:1.8;">
+            <strong>Role:</strong> ${esc(vacancyTitle)}<br/>
+            <strong>Name:</strong> ${esc(name)}<br/>
+            <strong>Email:</strong> ${esc(email)}<br/>
+            <strong>Phone:</strong> ${esc(phone || "—")}<br/>
+            <strong>Experience:</strong> ${esc(experience || "—")}<br/>
+            <strong>Expected Salary:</strong> ${expectedSalary ? `₹${expectedSalary.toLocaleString("en-IN")}/mo` : "—"}<br/>
+            <strong>Resume:</strong> ${resumeUrl ? `<a href="${esc(resumeUrl)}">${esc(resumeUrl)}</a>` : "—"}
+          </p>
+          ${notes ? `<p style="font-size:13px;color:#475569;"><strong>Note:</strong> ${esc(notes)}</p>` : ""}
+          <p style="margin-top:16px;"><a href="https://digitalinapp.in/admin/hr" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;">Review in HR Recruitment</a></p>
+        </div>`,
+      })
+      .catch(() => {});
+
+    transporter
+      .sendMail({
+        from: transporter.getFrom("Digital In App Careers"),
+        to: email,
+        replyTo: transporter.COMPANY_EMAIL,
+        subject: `Application Received — ${vacancyTitle} | Digital In App`,
+        text: `Hi ${name},\n\nThank you for applying for "${vacancyTitle}" at Digital In App Pvt. Ltd. Our HR team will review your profile and get back to you shortly.\n\nRegards,\nHR Team, Digital In App`,
+      })
+      .catch(() => {});
+
+    return res.status(201).json({
+      success: true,
+      message: "Application submitted! Our HR team will reach out soon.",
+      id: candidate._id,
+    });
+  } catch {
+    return res.status(500).json({ success: false, message: "Unable to submit application right now." });
+  }
+});
+
 // All HR management endpoints require Admin or HR Manager JWT
 router.use("/hr", requireAdminOrHr);
 
