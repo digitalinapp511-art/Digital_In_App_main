@@ -27,6 +27,12 @@ const divaCallSchema = new mongoose.Schema(
     handledByEmail: { type: String, default: "", trim: true },
     roomUrl: { type: String, default: "", trim: true },
     transcript: { type: [callMsgSchema], default: [] },
+    rtc: {
+      offer: { type: mongoose.Schema.Types.Mixed, default: null },
+      answer: { type: mongoose.Schema.Types.Mixed, default: null },
+      callerCandidates: { type: [mongoose.Schema.Types.Mixed], default: [] },
+      expertCandidates: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    },
     notes: { type: String, default: "", trim: true },
     answeredAt: { type: Date, default: null },
     endedAt: { type: Date, default: null },

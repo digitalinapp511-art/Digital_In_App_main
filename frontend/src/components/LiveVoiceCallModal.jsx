@@ -9,12 +9,12 @@ import {
   PhoneOff,
   Send,
   Sparkles,
-  Video,
   Volume2,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import API from "../api/api";
 import divaLogo from "../assets/diva_ai_logo.jpg";
+import useWebRtcCall from "../utils/useWebRtcCall";
 
 export default function LiveVoiceCallModal({ open, onClose, voiceLang = "en-IN", chatHistory = [] }) {
   const [mode, setMode] = useState("expert"); // "expert" | "ai"
@@ -25,12 +25,12 @@ export default function LiveVoiceCallModal({ open, onClose, voiceLang = "en-IN",
   const [callRef, setCallRef] = useState("");
   const [callStatus, setCallStatus] = useState(""); // "" | Waiting | Active | Completed | Missed
   const [handledBy, setHandledBy] = useState("");
-  const [roomUrl, setRoomUrl] = useState("");
   const [transcript, setTranscript] = useState([]);
   const [msgInput, setMsgInput] = useState("");
   const [callErr, setCallErr] = useState("");
   const [reqBusy, setReqBusy] = useState(false);
   const spokenCountRef = useRef(0);
+  const rtc = useWebRtcCall();
 
   // AI Voice call state
   const [phase, setPhase] = useState("idle"); // listening | thinking | speaking | idle
@@ -135,7 +135,6 @@ export default function LiveVoiceCallModal({ open, onClose, voiceLang = "en-IN",
         });
         setCallStatus(res.data?.status || "Waiting");
         if (res.data?.handledBy) setHandledBy(res.data.handledBy);
-        if (res.data?.roomUrl) setRoomUrl(res.data.roomUrl);
         const list = res.data?.transcript || [];
         setTranscript(list);
         // Speak newly arrived expert messages aloud automatically!
@@ -176,6 +175,8 @@ export default function LiveVoiceCallModal({ open, onClose, voiceLang = "en-IN",
       setCallRef(res.data.refCode);
       setCallStatus("Waiting");
       spokenCountRef.current = 0;
+      // Prepare native WebRTC audio offer immediately inside user click gesture (no Jitsi login wall!)
+      rtc.startCall({ callId: res.data.callId, role: "caller", callerToken: res.data.callerToken });
     } catch (err) {
       setCallErr(err?.response?.data?.message || "Could not place call right now.");
     } finally {
@@ -202,6 +203,7 @@ export default function LiveVoiceCallModal({ open, onClose, voiceLang = "en-IN",
 
   const endEverything = async () => {
     stopAi();
+    rtc.stopCall();
     if (callId && callToken && (callStatus === "Waiting" || callStatus === "Active")) {
       axios.post(`${API}/live-calls/${callId}/caller-end`, { token: callToken }).catch(() => {});
     }
@@ -209,7 +211,6 @@ export default function LiveVoiceCallModal({ open, onClose, voiceLang = "en-IN",
     setCallToken("");
     setCallStatus("");
     setHandledBy("");
-    setRoomUrl("");
     setTranscript([]);
     onClose();
   };
@@ -280,16 +281,57 @@ export default function LiveVoiceCallModal({ open, onClose, voiceLang = "en-IN",
                   </button>
                 </div>
 
-                {callStatus === "Active" && roomUrl && (
-                  <a
-                    href={roomUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-500"
-                  >
-                    <Video size={15} /> Join HD Live Voice / Video Room
-                  </a>
-                )}
+                <audio ref={rtc.remoteAudioRef} autoPlay playsInline className="hidden" />
+
+                <div className="rounded-xl border border-white/10 bg-black/50 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold">
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full ${
+                          rtc.rtcState === "connected"
+                            ? "bg-emerald-400"
+                            : rtc.rtcState === "failed"
+                            ? "bg-rose-400"
+                            : "animate-pulse bg-amber-300"
+                        }`}
+                      />
+                      {rtc.rtcState === "connected"
+                        ? `Live Voice Connected · ${rtc.durationLabel}`
+                        : rtc.rtcState === "connecting"
+                        ? "Live Audio Ready — Waiting for Expert to Answer…"
+                        : rtc.rtcState === "failed"
+                        ? "Direct Audio Unavailable"
+                        : "Audio Idle"}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {(rtc.rtcState === "connected" || rtc.rtcState === "connecting") && (
+                        <button
+                          type="button"
+                          onClick={rtc.toggleMute}
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                            rtc.micMuted ? "bg-amber-600 text-white" : "bg-white/10 text-white hover:bg-white/20"
+                          }`}
+                        >
+                          {rtc.micMuted ? "Unmute" : "Mute"}
+                        </button>
+                      )}
+                      {rtc.rtcState === "failed" && (
+                        <button
+                          type="button"
+                          onClick={() => rtc.startCall({ callId, role: "caller", callerToken: callToken })}
+                          className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white"
+                        >
+                          Retry Mic
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {rtc.rtcError && <p className="mt-1.5 text-[11px] text-amber-200">{rtc.rtcError}</p>}
+                  <div className="mt-2 flex items-center gap-3 text-[11px] text-slate-400">
+                    <a href="tel:+917419064919" className="inline-flex items-center gap-1 text-indigo-300 hover:underline"><Phone size={11} /> Call Phone</a>
+                    <a href="https://wa.me/917419064919" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-emerald-400 hover:underline"><FaWhatsapp size={12} /> WhatsApp</a>
+                  </div>
+                </div>
 
                 <div className="scrollbar-dark max-h-52 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-black/40 p-3 text-xs">
                   {transcript.map((m, i) => (
