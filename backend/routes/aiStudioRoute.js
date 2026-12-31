@@ -1,5 +1,81 @@
 const express = require("express");
 const router = express.Router();
+const DivaKnowledge = require("../model_and_schema/divaKnowledgeModel");
+const SiteConfig = require("../model_and_schema/siteConfigModel");
+const Blog = require("../model_and_schema/blogModel");
+const { HrVacancy } = require("../model_and_schema/hrModels");
+const { requireAdmin } = require("../middleware/authMiddleware");
+const { logAudit } = require("../utils/logAudit");
+
+async function getOrCreateKnowledge() {
+  let doc = await DivaKnowledge.findOne({ key: "default" });
+  if (!doc) doc = await DivaKnowledge.create({ key: "default" });
+  return doc;
+}
+
+// Build live trained knowledge context injected into DIVA AI's system instruction
+async function buildDivaKnowledgeContext() {
+  try {
+    const kb = await getOrCreateKnowledge();
+    const sections = [];
+
+    if (kb.companySummary) {
+      sections.push(`### Company Knowledge Base\n${kb.companySummary}`);
+    }
+    if (kb.behaviorRules) {
+      sections.push(`### Behavior & Tone Rules (Strictly Follow)\n${kb.behaviorRules}`);
+    }
+    if (Array.isArray(kb.qaPairs) && kb.qaPairs.length) {
+      const qaText = kb.qaPairs
+        .slice(0, 50)
+        .map((p, i) => `${i + 1}. Q: ${p.question}\n   A: ${p.answer}`)
+        .join("\n");
+      sections.push(`### Trained Example Q&A (Use as Ground Truth)\n${qaText}`);
+    }
+    if (Array.isArray(kb.documents) && kb.documents.length) {
+      const docsText = kb.documents
+        .slice(0, 15)
+        .map((d) => `#### ${d.title}\n${String(d.content || "").slice(0, 2500)}`)
+        .join("\n\n");
+      sections.push(`### Uploaded Knowledge Notes\n${docsText}`);
+    }
+
+    if (kb.autoSyncSiteData) {
+      const [siteCfg, openJobs, blogs] = await Promise.all([
+        SiteConfig.findOne().lean().catch(() => null),
+        HrVacancy.find({ status: "Open" }).select("title department location salaryRange openings").limit(15).lean().catch(() => []),
+        Blog.find().select("title slug").sort({ createdAt: -1 }).limit(10).lean().catch(() => []),
+      ]);
+      if (siteCfg?.faqs?.length) {
+        sections.push(
+          `### Live Website FAQs\n${siteCfg.faqs
+            .slice(0, 15)
+            .map((f) => `- Q: ${f.q} | A: ${f.a}`)
+            .join("\n")}`
+        );
+      }
+      if (openJobs.length) {
+        sections.push(
+          `### Live Open Job Vacancies (/careers)\n${openJobs
+            .map((j) => `- ${j.title} (${j.department}, ${j.location || "Dehradun"}, ${j.openings} opening(s), ${j.salaryRange || "Negotiable"})`)
+            .join("\n")}`
+        );
+      }
+      if (blogs.length) {
+        sections.push(
+          `### Recent Website Blog Articles\n${blogs
+            .map((b) => `- ${b.title} (https://digitalinapp.in/blog/${b.slug})`)
+            .join("\n")}`
+        );
+      }
+    }
+
+    return sections.length ? `\n\n${sections.join("\n\n")}` : "";
+  } catch (err) {
+    console.warn("DIVA knowledge load skipped:", err.message);
+    return "";
+  }
+}
 
 const MODE_PROMPTS = {
   general:
@@ -116,8 +192,9 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
       { role: "user", parts: [{ text: userFullText }] },
     ];
 
+    const knowledgeContext = await buildDivaKnowledgeContext();
     const payload = {
-      system_instruction: { parts: [{ text: MODE_PROMPTS[mode] }] },
+      system_instruction: { parts: [{ text: `${MODE_PROMPTS[mode]}${knowledgeContext}` }] },
       contents,
       generationConfig: {
         temperature: mode === "code" || mode === "data" ? 0.3 : 0.7,
@@ -187,6 +264,69 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: "AI Studio error. Please try again." });
+  }
+});
+
+// ===================================================
+// ADMIN: DIVA AI TRAINING & KNOWLEDGE BASE
+// ===================================================
+router.get("/ai/training", requireAdmin, async (req, res) => {
+  try {
+    const kb = await getOrCreateKnowledge();
+    return res.status(200).json({ success: true, data: kb });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.put("/ai/training", requireAdmin, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const update = {
+      autoSyncSiteData: Boolean(body.autoSyncSiteData ?? true),
+      companySummary: String(body.companySummary || "").slice(0, 10000),
+      behaviorRules: String(body.behaviorRules || "").slice(0, 6000),
+      qaPairs: Array.isArray(body.qaPairs)
+        ? body.qaPairs
+            .filter((p) => p && String(p.question || "").trim() && String(p.answer || "").trim())
+            .slice(0, 100)
+            .map((p) => ({
+              question: String(p.question).trim().slice(0, 500),
+              answer: String(p.answer).trim().slice(0, 2000),
+              category: String(p.category || "General").trim().slice(0, 60),
+            }))
+        : [],
+      documents: Array.isArray(body.documents)
+        ? body.documents
+            .filter((d) => d && String(d.title || "").trim() && String(d.content || "").trim())
+            .slice(0, 25)
+            .map((d) => ({
+              title: String(d.title).trim().slice(0, 160),
+              content: String(d.content).trim().slice(0, 8000),
+            }))
+        : [],
+    };
+
+    const kb = await DivaKnowledge.findOneAndUpdate(
+      { key: "default" },
+      { $set: update },
+      { upsert: true, new: true }
+    );
+
+    logAudit({
+      actor: req.admin.email,
+      action: "DIVA_AI_TRAINED",
+      details: `qa=${update.qaPairs.length}, docs=${update.documents.length}, autoSync=${update.autoSyncSiteData}`,
+      req,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "DIVA AI Knowledge Base saved & live immediately!",
+      data: kb,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 });
 
