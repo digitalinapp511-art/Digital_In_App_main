@@ -10,8 +10,11 @@ import {
   Kanban,
   Lock,
   LogOut,
+  Plus,
+  Send,
   ShieldCheck,
   Users,
+  X,
 } from "lucide-react";
 import API from "../api/api";
 import { formatInr } from "../admin/pages/erp/printInvoice";
@@ -35,6 +38,10 @@ function TeamErpPortal() {
     type: "Casual",
     reason: "",
   });
+  const [projModal, setProjModal] = useState(null); // { type: 'task' | 'report', project }
+  const [taskForm, setTaskForm] = useState({ title: "", priority: "Medium", dueDate: "", description: "" });
+  const [reportForm, setReportForm] = useState({ clientEmail: "", summary: "", nextStep: "" });
+  const [modalBusy, setModalBusy] = useState(false);
 
   const flash = (msg) => {
     setToast(msg);
@@ -138,6 +145,44 @@ function TeamErpPortal() {
       loadWorkspace(token);
     } catch (err) {
       alert(err?.response?.data?.message || "Could not apply leave.");
+    }
+  };
+
+  const createProjectTask = async (e) => {
+    e.preventDefault();
+    if (!projModal?.project) return;
+    setModalBusy(true);
+    try {
+      await axios.post(`${API}/staff/projects/${projModal.project._id}/tasks`, taskForm, authHeaders());
+      setProjModal(null);
+      setTaskForm({ title: "", priority: "Medium", dueDate: "", description: "" });
+      flash("Task created inside project!");
+      loadWorkspace(token);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Could not create task.");
+    } finally {
+      setModalBusy(false);
+    }
+  };
+
+  const sendClientReport = async (e) => {
+    e.preventDefault();
+    if (!projModal?.project) return;
+    setModalBusy(true);
+    try {
+      const res = await axios.post(
+        `${API}/staff/projects/${projModal.project._id}/report-client`,
+        reportForm,
+        authHeaders()
+      );
+      setProjModal(null);
+      setReportForm({ clientEmail: "", summary: "", nextStep: "" });
+      flash(res.data?.message || "Progress report sent to client!");
+      loadWorkspace(token);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Could not send client report.");
+    } finally {
+      setModalBusy(false);
     }
   };
 
@@ -394,6 +439,28 @@ function TeamErpPortal() {
                 <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                   <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pr.progress || 0}%` }} />
                 </div>
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTaskForm({ title: "", priority: "Medium", dueDate: "", description: "" });
+                      setProjModal({ type: "task", project: pr });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-600"
+                  >
+                    <Plus size={12} /> Create Task
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReportForm({ clientEmail: pr.clientEmail || "", summary: "", nextStep: "" });
+                      setProjModal({ type: "report", project: pr });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                  >
+                    <Send size={12} /> Send Client Report
+                  </button>
+                </div>
               </div>
             ))}
             {!(data.assignedProjects || []).length && (
@@ -522,6 +589,84 @@ function TeamErpPortal() {
           </div>
         )}
       </div>
+
+      {/* MODALS: CREATE PROJECT TASK & SEND CLIENT REPORT */}
+      {projModal?.type === "task" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <form onSubmit={createProjectTask} className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="font-display text-lg font-bold text-slate-950">Create Task in Project</h3>
+                <p className="text-xs text-slate-500">{projModal.project.title}</p>
+              </div>
+              <button type="button" onClick={() => setProjModal(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Task Title *</label>
+                <input required className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm" placeholder="e.g., Integrate payment webhook" value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Priority</label>
+                  <select className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm" value={taskForm.priority} onChange={(e) => setTaskForm({ ...taskForm, priority: e.target.value })}>
+                    {["Low", "Medium", "High", "Urgent"].map((x) => <option key={x}>{x}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Due Date</label>
+                  <input type="date" className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm" value={taskForm.dueDate} onChange={(e) => setTaskForm({ ...taskForm, dueDate: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Details</label>
+                <textarea rows={3} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" placeholder="Optional task notes..." value={taskForm.description} onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })} />
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setProjModal(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">Cancel</button>
+              <button type="submit" disabled={modalBusy} className="rounded-lg bg-slate-950 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-50">
+                {modalBusy ? "Creating..." : "Create Task"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {projModal?.type === "report" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <form onSubmit={sendClientReport} className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="font-display text-lg font-bold text-slate-950">Send Progress Report to Client</h3>
+                <p className="text-xs text-slate-500">{projModal.project.title} · Sent from digitalinapp511@gmail.com</p>
+              </div>
+              <button type="button" onClick={() => setProjModal(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Client Email *</label>
+                <input required type="email" className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm" placeholder="client@company.com" value={reportForm.clientEmail} onChange={(e) => setReportForm({ ...reportForm, clientEmail: e.target.value })} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Progress Update Summary *</label>
+                <textarea required rows={4} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" placeholder="Share what was completed today/this week, links, or demo notes..." value={reportForm.summary} onChange={(e) => setReportForm({ ...reportForm, summary: e.target.value })} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Next Milestone / ETA</label>
+                <input className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm" placeholder="e.g., QA testing & staging link tomorrow" value={reportForm.nextStep} onChange={(e) => setReportForm({ ...reportForm, nextStep: e.target.value })} />
+              </div>
+            </div>
+            <p className="mt-3 text-[11px] text-slate-500">Founder (`digitalinapp511@gmail.com`) is automatically CC&apos;d &amp; logged in project history.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setProjModal(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">Cancel</button>
+              <button type="submit" disabled={modalBusy} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
+                <Send size={13} /> {modalBusy ? "Sending..." : "Send Report Email"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </main>
   );
 }
