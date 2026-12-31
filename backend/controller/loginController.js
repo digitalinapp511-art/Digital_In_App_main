@@ -3,6 +3,7 @@ const bcrypt = require("bcrypt");
 const signupModel = require("../model_and_schema/signupModel");
 const PasswordReset = require("../model_and_schema/passwordResetModel");
 const transporter = require("../config/nodemailerConfig");
+const { logAudit } = require("../utils/logAudit");
 const {
   signAdminToken,
   sanitizeUser,
@@ -66,6 +67,7 @@ const login = async (req, res) => {
     clearLoginAttempts(req);
     const { token, expiresAt } = signAdminToken(user);
     const safeUser = sanitizeUser(user);
+    logAudit({ actor: user.email, action: "ADMIN_LOGIN", details: "Signed in to Admin CMS", req });
 
     return res.status(200).json({
       success: true,
@@ -187,6 +189,7 @@ const changePassword = async (req, res) => {
 
     user.password = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     await user.save();
+    logAudit({ actor: user.email, action: "PASSWORD_CHANGED", details: "Password updated via Security Center", req });
 
     return res.status(200).json({
       success: true,
@@ -431,6 +434,7 @@ const resetPassword = async (req, res) => {
 
     await PasswordReset.deleteOne({ email });
     clearLoginAttempts(req);
+    logAudit({ actor: email, action: "PASSWORD_RESET_OTP", details: "Password reset via Email OTP", req });
 
     return res.status(200).json({
       success: true,
