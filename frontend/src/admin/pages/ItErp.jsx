@@ -1682,11 +1682,49 @@ function ItErp() {
                 <p><strong>Workflow Stage:</strong> {p.stage || "Planning & PM"}</p>
                 <p><strong>Manager:</strong> {p.manager || "—"}</p>
                 <p><strong>Deadline:</strong> {p.deadline || "TBD"}</p>
+                <p><strong>Client Approval:</strong> <span className="font-bold text-indigo-700">{p.clientApprovalStatus || "Pending"}</span></p>
+                <p><strong>All Tasks Done?:</strong> <strong className={pTasks.length && pTasks.every((t) => t.status === "Done") ? "text-emerald-700" : "text-amber-700"}>{pTasks.length && pTasks.every((t) => t.status === "Done") ? "Yes ✓" : `No (${pTasks.filter((t) => t.status !== "Done").length} left)`}</strong></p>
                 <p><strong>Budget:</strong> {formatInr(p.budget)} · <strong>Paid:</strong> <span className="text-emerald-700">{formatInr(p.paidAmount)}</span></p>
                 <p><strong>Balance Due:</strong> <span className={balance > 0 ? "font-bold text-rose-600" : "text-emerald-700"}>{formatInr(balance)}</span></p>
                 <p className="sm:col-span-2"><strong>Assigned Team:</strong> {(p.assignedTeam || []).join(", ") || "—"}</p>
                 {(p.techStack || []).length > 0 && <p className="sm:col-span-2"><strong>Tech Stack:</strong> {p.techStack.join(", ")}</p>}
                 {p.description && <p className="sm:col-span-2 whitespace-pre-wrap text-slate-700"><strong>Details:</strong> {p.description}</p>}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 text-xs">
+                <span className="font-bold text-indigo-900">Client Review &amp; Approval:</span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await axios.post(`${API}/erp/projects/${p._id}/client-review`, { decision: "approve", feedback: "Client approved — Project Completed!" }, headers());
+                      flash(res.data?.message || "Project Completed!");
+                      await loadAll();
+                    } catch (err) {
+                      alert(err?.response?.data?.message || "Failed.");
+                    }
+                  }}
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-500"
+                >
+                  Approve → Complete &amp; CEO Report
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const fb = window.prompt("Client revision notes (auto-creates Revision Task):", "Adjust UI spacing & mobile view");
+                    if (fb === null) return;
+                    try {
+                      const res = await axios.post(`${API}/erp/projects/${p._id}/client-review`, { decision: "revision", feedback: fb }, headers());
+                      flash(res.data?.message || "Revision Task created!");
+                      await loadAll();
+                    } catch (err) {
+                      alert(err?.response?.data?.message || "Failed.");
+                    }
+                  }}
+                  className="rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-500"
+                >
+                  Not Approved → Create Revision Task
+                </button>
               </div>
 
               <div>
@@ -1772,8 +1810,9 @@ function ItErp() {
             <div><label className={labelCls}>Phone</label><input className={inputCls} value={form.phone || ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
             <div><label className={labelCls}>Status</label><select className={inputCls} value={form.status || "Active"} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Active", "Notice", "Inactive"].map((x) => <option key={x}>{x}</option>)}</select></div>
             <div><label className={labelCls}>UPI / Bank</label><input className={inputCls} value={form.upiOrBank || ""} onChange={(e) => setForm({ ...form, upiOrBank: e.target.value })} /></div>
+            <div className="sm:col-span-2"><label className={labelCls}>Skills (comma separated, e.g., React, Flutter, SEO)</label><input className={inputCls} value={Array.isArray(form.skills) ? form.skills.join(", ") : (form.skills || "")} onChange={(e) => setForm({ ...form, skills: e.target.value })} /></div>
           </div>
-          <button type="button" onClick={() => submitResource("employees", form, "Employee saved!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Save Employee</button>
+          <button type="button" onClick={() => submitResource("employees", { ...form, skills: Array.isArray(form.skills) ? form.skills : String(form.skills || "").split(",").map((s) => s.trim()).filter(Boolean) }, "Employee saved!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Save Employee</button>
         </Modal>
       )}
 

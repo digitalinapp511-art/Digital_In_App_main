@@ -486,6 +486,84 @@ router.get("/portal/summary", requireClient, async (req, res) => {
   }
 });
 
+// Live Client Review & Approval from /portal (Client Approved? Yes → Complete | No → Create Revision Task)
+router.post("/portal/projects/:id/review", requireClient, async (req, res) => {
+  try {
+    const project = await ErpProject.findById(req.params.id);
+    if (!project) return res.status(404).json({ success: false, message: "Project not found." });
+    if (project.clientEmail && project.clientEmail.toLowerCase() !== req.client.email.toLowerCase()) {
+      return res.status(403).json({ success: false, message: "Not authorized for this project." });
+    }
+
+    const decision = req.body?.decision === "revision" ? "revision" : "approve";
+    const feedback = String(req.body?.feedback || "").trim().slice(0, 1000);
+
+    if (decision === "approve") {
+      project.clientApprovalStatus = "Approved";
+      project.clientFeedback = feedback || "Approved by client";
+      project.status = "Completed";
+      project.stage = "Delivered";
+      project.progress = 100;
+      project.workflowHistory.push({
+        stage: "Project Completed (Client Approved)",
+        movedBy: req.client.name || req.client.email,
+        note: project.clientFeedback,
+      });
+      await project.save();
+
+      transporter
+        .sendMail({
+          from: transporter.getFrom("Digital In App CEO Report"),
+          to: transporter.COMPANY_EMAIL,
+          subject: `[Project Completed] ${project.title} approved by client!`,
+          text: `Client ${req.client.email} approved "${project.title}".\nFeedback: ${project.clientFeedback}\nView CEO Dashboard: https://digitalinapp.in/admin/erp`,
+        })
+        .catch(() => {});
+
+      return res.status(200).json({ success: true, message: "Thank you! Project marked as Completed.", project });
+    }
+
+    project.clientApprovalStatus = "Revision Requested";
+    project.clientFeedback = feedback || "Client requested revisions.";
+    project.status = "Active";
+    project.stage = "Development";
+    project.workflowHistory.push({
+      stage: "Revision Requested by Client",
+      movedBy: req.client.name || req.client.email,
+      note: project.clientFeedback,
+    });
+    await project.save();
+
+    const revTask = await ErpTask.create({
+      title: `Revision: ${feedback ? feedback.slice(0, 90) : "Client feedback updates"}`,
+      projectId: String(project._id),
+      projectTitle: project.title,
+      department: project.department || "Development",
+      taskType: "Feature",
+      priority: "High",
+      status: "Backlog",
+      approvalStage: "Employee Work",
+      description: project.clientFeedback,
+    });
+
+    const team = project.assignedTeam || [];
+    if (team.length) {
+      transporter
+        .sendMail({
+          from: transporter.getFrom("Digital In App ERP"),
+          to: team.join(", "),
+          subject: `[Revision Task Created] ${project.title}`,
+          text: `Client requested a revision:\n${project.clientFeedback}\n\nTask created: ${revTask.title}\nOpen Team ERP: https://digitalinapp.in/erp-login`,
+        })
+        .catch(() => {});
+    }
+
+    return res.status(200).json({ success: true, message: "Revision request sent to our team!", project, revTask });
+  } catch {
+    return res.status(500).json({ success: false, message: "Unable to save project review." });
+  }
+});
+
 // All /erp/* endpoints require approved Admin JWT
 router.use("/erp", requireAdmin);
 
