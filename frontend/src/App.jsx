@@ -26,6 +26,7 @@ import Terms from "./pages/Terms";
 import Support from "./pages/Support";
 import ClientPortal from "./pages/ClientPortal";
 import TeamErpPortal from "./pages/TeamErpPortal";
+import AiStudio from "./pages/AiStudio";
 import Careers from "./pages/Careers";
 import CostCalculator from "./pages/CostCalculator";
 import LocalSeoPage from "./pages/LocalSeoPage";
@@ -141,6 +142,12 @@ function App() {
       <SeoManager />
 
       <Routes>
+
+        {/* Standalone AI Studio (No website header/footer) */}
+        <Route
+          path="/ai"
+          element={<AiStudio />}
+        />
 
         {/* Standalone Team ERP Portal (No website header/footer) */}
         <Route
