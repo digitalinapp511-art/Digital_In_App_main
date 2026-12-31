@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -96,6 +96,17 @@ function WebsiteLayout() {
         {/* Team */}
         <Route path="/team" element={<Team />} />
         <Route path="/team/vikrant-bhawani" element={<TeamProfile />} />
+
+        {/* Legacy / typo URL redirects for SEO */}
+        <Route path="/faqs" element={<Navigate to="/faq" replace />} />
+        <Route path="/faqs/*" element={<Navigate to="/faq" replace />} />
+        <Route path="/get-quote" element={<Navigate to="/contact" replace />} />
+        <Route path="/service/website-deveploment" element={<Navigate to="/website-development" replace />} />
+        <Route path="/service/app-deveploment" element={<Navigate to="/mobile-app-development" replace />} />
+        <Route path="/team/ankit-kumar" element={<Navigate to="/team" replace />} />
+        <Route path="/blogs" element={<Navigate to="/blog" replace />} />
+        <Route path="/blogs/*" element={<Navigate to="/blog" replace />} />
+        <Route path="/disclaimer" element={<Navigate to="/terms" replace />} />
 
         {/* Fallback */}
         <Route path="*" element={<NotFound />} />
