@@ -145,6 +145,8 @@ const MODE_PROMPTS = {
     "You are DIVA AI Website, SEO & Conversion Auditor. Analyze the user's pasted URL, page text, screenshot, or business details and produce a structured 10-point Audit Scorecard (Score /10, Status, Issue, Exact Fix) covering: Title/Meta SEO, Mobile UX, Speed & Assets, CTA & Lead Conversion, Trust Signals, Local GBP SEO, AI Search (GEO) Readiness, Schema Markup, Content Clarity, and Security/Tech. End with a clear recommendation to let Digital In App fix everything (+91 74190 64919).",
   docs:
     "You are DIVA AI Business & Legal Documentation Assistant. Draft clean, well-structured Indian business documents including NDAs, Website/App Service Agreements, Privacy Policies, Terms & Conditions, Offer Letters, SOPs, and Payment Terms using clear Markdown headings and bracketed placeholders like [Client Name], [Date], [Amount]. Include a brief one-line reminder to have a qualified lawyer review formal legal contracts before signing.",
+  transcribe:
+    "You are DIVA-1 Voice Transcriber & Meeting Assistant. Accurately transcribe the attached audio/voice note in its original spoken language (English, Hindi, or Hinglish) with clean punctuation and paragraph breaks. After the exact **Transcript**, provide a crisp **Summary** (3-5 bullets) and **Action Items** if any.",
 };
 
 const AUTO_MODE_TIERS = {
@@ -157,12 +159,25 @@ const AUTO_MODE_TIERS = {
   seo: "pro",
   audit: "pro",
   business: "pro",
+  transcribe: "pro",
   proposal: "deep",
   data: "deep",
   docs: "deep",
 };
 
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const ALLOWED_AUDIO_MIMES = new Set([
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/ogg",
+  "audio/webm",
+  "audio/mp4",
+  "audio/m4a",
+  "audio/x-m4a",
+  "audio/aac",
+]);
 
 function resolveTierConfig(requestedTier = "auto", mode = "general") {
   const tier = ["fast", "pro", "deep"].includes(requestedTier)
@@ -272,9 +287,12 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
     const rawMime = String(req.body?.imageMimeType || "").trim().toLowerCase();
     const rawImage = String(req.body?.imageBase64 || "").trim();
     const hasImage = Boolean(rawImage && ALLOWED_IMAGE_MIMES.has(rawMime) && rawImage.length <= 4500000);
+    const rawAudioMime = String(req.body?.audioMimeType || "").trim().toLowerCase();
+    const rawAudio = String(req.body?.audioBase64 || "").trim();
+    const hasAudio = Boolean(rawAudio && ALLOWED_AUDIO_MIMES.has(rawAudioMime) && rawAudio.length <= 6800000);
 
-    if (!message && !attachmentText && !hasImage) {
-      return res.status(400).json({ success: false, message: "Please enter a prompt or attach a file/image." });
+    if (!message && !attachmentText && !hasImage && !hasAudio) {
+      return res.status(400).json({ success: false, message: "Please enter a prompt or attach a file/image/audio." });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
@@ -285,7 +303,10 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
 
     const userFullText = attachmentText
       ? `${message || "Analyze this attached file."}\n\n--- Attached File: ${attachmentName || "document.txt"} ---\n${attachmentText}`
-      : message || "Analyze this image thoroughly and help me build or fix what is shown.";
+      : message ||
+        (hasAudio
+          ? "Transcribe this voice note accurately in its spoken language (English, Hindi, or Hinglish), then summarize key points and action items."
+          : "Analyze this image thoroughly and help me build or fix what is shown.");
 
     const userParts = [{ text: userFullText }];
     if (hasImage) {
@@ -294,6 +315,16 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
         inline_data: {
           mime_type: rawMime,
           data: cleanBase64,
+        },
+      });
+    }
+    if (hasAudio) {
+      const cleanAudio = rawAudio.includes(",") ? rawAudio.split(",").pop() : rawAudio;
+      const normalizedMime = rawAudioMime === "audio/x-m4a" || rawAudioMime === "audio/m4a" ? "audio/mp4" : rawAudioMime === "audio/x-wav" ? "audio/wav" : rawAudioMime;
+      userParts.push({
+        inline_data: {
+          mime_type: normalizedMime,
+          data: cleanAudio,
         },
       });
     }
@@ -396,7 +427,7 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
       success: true,
       reply,
       sources,
-      model: hasImage ? "DIVA-1 Vision" : routeCfg.label || toDivaModelName(usedModel),
+      model: hasAudio ? "DIVA-1 Voice" : hasImage ? "DIVA-1 Vision" : routeCfg.label || toDivaModelName(usedModel),
       tier: routeCfg.tier,
       configured: true,
     });

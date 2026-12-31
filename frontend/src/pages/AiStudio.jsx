@@ -11,6 +11,7 @@ import {
   Download,
   ExternalLink,
   Eye,
+  FileAudio,
   FileSpreadsheet,
   FileText,
   Globe,
@@ -77,7 +78,14 @@ const MODES = [
   { id: "seo", label: "SEO & AI GEO", icon: Search, desc: "Titles, schema & ranking plans" },
   { id: "docs", label: "Contracts & Docs", icon: FileText, desc: "NDAs, agreements, policies & SOPs" },
   { id: "data", label: "Data Analyst", icon: BarChart3, desc: "Analyze CSV, JSON & documents" },
+  { id: "transcribe", label: "Voice & Audio", icon: FileAudio, desc: "Dictation (Ctrl+Space) & audio transcription" },
   { id: "business", label: "IT Consultant", icon: Briefcase, desc: "Quotes, DineX POS & ERP advice" },
+];
+
+const VOICE_LANGS = [
+  { code: "en-IN", label: "EN-IN / Hinglish" },
+  { code: "hi-IN", label: "Hindi (हिन्दी)" },
+  { code: "en-US", label: "English (US)" },
 ];
 
 const STARTERS = [
@@ -284,10 +292,13 @@ function AiStudio() {
   const [gateBusy, setGateBusy] = useState(false);
   const [attachment, setAttachment] = useState(null); // { name, text }
   const [imageAtt, setImageAtt] = useState(null); // { name, mimeType, dataUrl }
+  const [audioAtt, setAudioAtt] = useState(null); // { name, mimeType, dataUrl }
   const [listening, setListening] = useState(false);
+  const [voiceLang, setVoiceLang] = useState("en-IN");
   const endRef = useRef(null);
   const fileRef = useRef(null);
   const imgRef = useRef(null);
+  const audioRef = useRef(null);
   const recogRef = useRef(null);
 
   const activeThread = threads.find((t) => t.id === activeId) || threads[0];
@@ -455,10 +466,38 @@ function AiStudio() {
     }
   };
 
+  const processAudioFile = async (file) => {
+    const allowed = [
+      "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav",
+      "audio/ogg", "audio/webm", "audio/mp4", "audio/m4a", "audio/x-m4a", "audio/aac",
+    ];
+    if (!allowed.includes(file.type) && !/\.(mp3|wav|m4a|ogg|webm|aac)$/i.test(file.name)) {
+      alert("Please upload MP3, WAV, M4A, OGG, AAC, or WEBM audio files.");
+      return;
+    }
+    if (file.size > 4.5 * 1024 * 1024) {
+      alert("Please upload audio files under 4.5 MB.");
+      return;
+    }
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const extMime = file.type || (file.name.endsWith(".mp3") ? "audio/mpeg" : file.name.endsWith(".m4a") ? "audio/mp4" : "audio/wav");
+      setAudioAtt({ name: file.name, mimeType: extMime, dataUrl });
+      setMode("transcribe");
+    } catch {
+      alert("Could not read audio file.");
+    }
+  };
+
   const toggleVoice = () => {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      alert("Voice input works best in Chrome / Edge.");
+      alert("Live dictation works best in Chrome / Edge. You can also upload an audio file using the Audio icon.");
       return;
     }
     if (listening && recogRef.current) {
@@ -467,11 +506,16 @@ function AiStudio() {
       return;
     }
     const rec = new SpeechRec();
-    rec.lang = "en-IN";
+    rec.lang = voiceLang;
+    rec.continuous = true;
     rec.interimResults = false;
     rec.onresult = (ev) => {
-      const transcript = ev.results?.[0]?.[0]?.transcript || "";
-      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      let chunk = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) chunk += ev.results[i][0]?.transcript || "";
+      }
+      const cleaned = chunk.trim();
+      if (cleaned) setInput((prev) => (prev ? `${prev} ${cleaned}` : cleaned));
     };
     rec.onend = () => setListening(false);
     rec.onerror = () => setListening(false);
@@ -479,6 +523,21 @@ function AiStudio() {
     setListening(true);
     rec.start();
   };
+
+  // Push-to-talk / Toggle Dictation hotkey (Ctrl+Space or Alt+Space) inspired by desktop STT workflows
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.altKey) && e.code === "Space") {
+        e.preventDefault();
+        toggleVoice();
+      } else if (e.key === "Escape" && listening && recogRef.current) {
+        recogRef.current.stop();
+        setListening(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const speakText = (text) => {
     if (!("speechSynthesis" in window)) return;
@@ -534,7 +593,7 @@ function AiStudio() {
 
   const sendMessage = async (customPrompt = "", forcedMode = "") => {
     const prompt = (customPrompt || input).trim();
-    if (!prompt && !attachment && !imageAtt) return;
+    if (!prompt && !attachment && !imageAtt && !audioAtt) return;
     if (busy) return;
 
     try {
@@ -552,10 +611,12 @@ function AiStudio() {
       role: "user",
       text:
         prompt ||
-        (imageAtt
+        (audioAtt
+          ? `Transcribe & summarize audio: ${audioAtt.name}`
+          : imageAtt
           ? `Analyze this image: ${imageAtt.name}`
           : `Analyze attached file: ${attachment?.name}`),
-      attachmentName: attachment?.name || "",
+      attachmentName: audioAtt?.name || attachment?.name || "",
       imagePreview: imageAtt?.dataUrl || "",
     };
 
@@ -580,8 +641,10 @@ function AiStudio() {
     setInput("");
     const sentAtt = attachment;
     const sentImg = imageAtt;
+    const sentAudio = audioAtt;
     setAttachment(null);
     setImageAtt(null);
+    setAudioAtt(null);
     setBusy(true);
 
     try {
@@ -594,6 +657,8 @@ function AiStudio() {
         attachmentText: sentAtt?.text || "",
         imageMimeType: sentImg?.mimeType || "",
         imageBase64: sentImg?.dataUrl || "",
+        audioMimeType: sentAudio?.mimeType || "",
+        audioBase64: sentAudio?.dataUrl || "",
       });
       const replyText = res.data?.reply || "No response received.";
       const botMsg = {
@@ -907,8 +972,27 @@ function AiStudio() {
                     <button type="button" onClick={() => setImageAtt(null)}><X size={12} /></button>
                   </div>
                 )}
+                {audioAtt && (
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs text-emerald-100">
+                    <FileAudio size={12} />
+                    <span className="max-w-[140px] truncate">{audioAtt.name}</span>
+                    <button type="button" onClick={() => setAudioAtt(null)}><X size={12} /></button>
+                  </div>
+                )}
               </div>
-              <div className="ml-auto flex items-center gap-1.5 text-[11px] text-slate-400">
+              <div className="ml-auto flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                <select
+                  value={voiceLang}
+                  onChange={(e) => setVoiceLang(e.target.value)}
+                  title="Dictation language (Ctrl+Space to start/stop)"
+                  className="rounded-lg border border-white/15 bg-black/60 px-2 py-1 text-[11px] text-slate-200 outline-none focus:border-indigo-400"
+                >
+                  {VOICE_LANGS.map((l) => (
+                    <option key={l.code} value={l.code} className="bg-[#09090B] text-white">
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
                 <span className="font-mono-tech text-[10px] uppercase text-slate-500">Model</span>
                 <select
                   value={selectedTier}
@@ -923,7 +1007,18 @@ function AiStudio() {
                 </select>
               </div>
             </div>
-            <div className="flex items-end gap-2 rounded-2xl border border-white/15 bg-black/50 p-2 focus-within:border-indigo-500">
+            {listening && (
+              <div className="mb-2 flex items-center justify-between rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs text-rose-100">
+                <span className="inline-flex items-center gap-2 font-semibold">
+                  <span className="h-2.5 w-2.5 animate-ping rounded-full bg-rose-400" />
+                  Listening ({voiceLang}) — speak freely, press <kbd className="rounded bg-black/40 px-1.5 py-0.5 font-mono-tech text-[10px]">Ctrl+Space</kbd> or <kbd className="rounded bg-black/40 px-1.5 py-0.5 font-mono-tech text-[10px]">Esc</kbd> to stop
+                </span>
+                <button type="button" onClick={toggleVoice} className="rounded-lg bg-rose-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-rose-500">
+                  Stop
+                </button>
+              </div>
+            )}
+            <div className="flex items-end gap-1.5 rounded-2xl border border-white/15 bg-black/50 p-2 focus-within:border-indigo-500">
               <input ref={fileRef} type="file" accept=".txt,.csv,.md,.json,.js,.jsx,.html,.css,.py,image/png,image/jpeg,image/webp" onChange={handleFile} className="hidden" />
               <input
                 ref={imgRef}
@@ -936,13 +1031,27 @@ function AiStudio() {
                 }}
                 className="hidden"
               />
-              <button type="button" onClick={() => fileRef.current?.click()} title="Attach text/CSV/code file" className="rounded-xl p-2.5 text-slate-400 hover:bg-white/10 hover:text-white">
+              <input
+                ref={audioRef}
+                type="file"
+                accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm,.aac"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) processAudioFile(f);
+                  e.target.value = "";
+                }}
+                className="hidden"
+              />
+              <button type="button" onClick={() => fileRef.current?.click()} title="Attach text/CSV/code file" className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-white">
                 <Paperclip size={17} />
               </button>
-              <button type="button" onClick={() => imgRef.current?.click()} title="Upload screenshot or image (DIVA-1 Vision)" className="rounded-xl p-2.5 text-slate-400 hover:bg-white/10 hover:text-cyan-300">
+              <button type="button" onClick={() => imgRef.current?.click()} title="Upload screenshot or image (DIVA-1 Vision)" className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-cyan-300">
                 <ImageIcon size={17} />
               </button>
-              <button type="button" onClick={toggleVoice} title="Voice input" className={`rounded-xl p-2.5 transition ${listening ? "bg-rose-600 text-white" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}>
+              <button type="button" onClick={() => audioRef.current?.click()} title="Upload audio/voice note to transcribe (DIVA-1 Voice)" className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-emerald-300">
+                <FileAudio size={17} />
+              </button>
+              <button type="button" onClick={toggleVoice} title="Voice dictation (Ctrl+Space)" className={`rounded-xl p-2 transition ${listening ? "bg-rose-600 text-white" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}>
                 {listening ? <MicOff size={17} /> : <Mic size={17} />}
               </button>
               <textarea
@@ -955,12 +1064,12 @@ function AiStudio() {
                     sendMessage();
                   }
                 }}
-                placeholder={`Ask ${currentModeObj.label} anything (English, Hindi, Hinglish)...`}
+                placeholder={`Ask ${currentModeObj.label} or press Ctrl+Space to dictate...`}
                 className="no-scrollbar max-h-36 flex-1 resize-none overflow-y-auto bg-transparent py-2.5 text-sm text-white outline-none placeholder:text-slate-500"
               />
               <button
                 type="button"
-                disabled={busy || (!input.trim() && !attachment && !imageAtt)}
+                disabled={busy || (!input.trim() && !attachment && !imageAtt && !audioAtt)}
                 onClick={() => sendMessage()}
                 className="rounded-xl bg-indigo-600 p-2.5 text-white transition hover:bg-indigo-500 disabled:opacity-40"
               >
