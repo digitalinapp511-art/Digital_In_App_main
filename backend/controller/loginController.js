@@ -286,7 +286,7 @@ const forgotPassword = async (req, res) => {
       });
     }
 
-    const ownerEmail = (process.env.EMAILID || "").trim().toLowerCase();
+    const ownerEmail = (process.env.ADMIN_OWNER_EMAIL || "digitalinapp511@gmail.com").trim().toLowerCase();
     const user = await signupModel.findOne({ email });
     const isEligibleAdmin = Boolean(user && user.role === "admin");
     const isOwnerBootstrap = Boolean(ownerEmail && email === ownerEmail);
@@ -402,7 +402,7 @@ const resetPassword = async (req, res) => {
       });
     }
 
-    const ownerEmail = (process.env.EMAILID || "").trim().toLowerCase();
+    const ownerEmail = (process.env.ADMIN_OWNER_EMAIL || "digitalinapp511@gmail.com").trim().toLowerCase();
     const hashed = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     let user = await signupModel.findOne({ email });
 
