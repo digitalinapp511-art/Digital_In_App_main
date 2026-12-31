@@ -3,9 +3,37 @@ const router = express.Router();
 const DivaKnowledge = require("../model_and_schema/divaKnowledgeModel");
 const SiteConfig = require("../model_and_schema/siteConfigModel");
 const Blog = require("../model_and_schema/blogModel");
+const Enquiry = require("../model_and_schema/enquiryModel");
+const AnalyticsEvent = require("../model_and_schema/analyticsEventModel");
+const { ErpEmployee } = require("../model_and_schema/erpModels");
 const { HrVacancy } = require("../model_and_schema/hrModels");
+const transporter = require("../config/nodemailerConfig");
 const { requireAdmin } = require("../middleware/authMiddleware");
 const { logAudit } = require("../utils/logAudit");
+
+const DEFAULT_SALES_PHONE = "+91 74190 64919";
+const DEFAULT_SALES_WA = "917419064919";
+const DEFAULT_CALENDAR_URL = "https://calendar.app.google/d926y4ic96RjNsGT7";
+
+function escapeHtml(str = "") {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function cleanWaDigits(phone = "") {
+  const digits = String(phone).replace(/\D/g, "");
+  if (!digits) return "";
+  return digits.length === 10 ? `91${digits}` : digits;
+}
+
+function extractHtmlTitle(html = "") {
+  const m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(String(html || ""));
+  return m ? m[1].replace(/\s+/g, " ").trim().slice(0, 120) : "AI Generated Website";
+}
 
 async function getOrCreateKnowledge() {
   let doc = await DivaKnowledge.findOne({ key: "default" });
@@ -264,6 +292,193 @@ router.post("/ai/chat", aiRateLimit, async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: "AI Studio error. Please try again." });
+  }
+});
+
+// ===================================================
+// PUBLIC: DIVA AI WEBSITE DOWNLOAD -> SALES LEAD REQUEST
+// ===================================================
+const leadHits = new Map();
+function leadRateLimit(req, res, next) {
+  const ip = String(req.headers["x-forwarded-for"] || req.ip || "unknown").split(",")[0].trim();
+  const now = Date.now();
+  const rec = leadHits.get(ip) || { count: 0, resetAt: now + 10 * 60 * 1000 };
+  if (now > rec.resetAt) {
+    rec.count = 0;
+    rec.resetAt = now + 10 * 60 * 1000;
+  }
+  rec.count += 1;
+  leadHits.set(ip, rec);
+  if (rec.count > 10) {
+    return res.status(429).json({
+      success: false,
+      message: "Too many requests. Please wait a few minutes or call our Sales Lead directly.",
+    });
+  }
+  next();
+}
+
+router.post("/ai/request-website", leadRateLimit, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const name = String(body.name || "").trim().slice(0, 100);
+    const phone = String(body.phone || "").trim().slice(0, 24);
+    const email = String(body.email || "").trim().toLowerCase().slice(0, 140);
+    const company = String(body.company || "").trim().slice(0, 120);
+    const notes = String(body.notes || "").trim().slice(0, 1200);
+    const prompt = String(body.prompt || "").trim().slice(0, 1000);
+    const html = String(body.html || "").trim().slice(0, 150000);
+
+    if (!name || name.length < 2) {
+      return res.status(400).json({ success: false, message: "Please enter your name." });
+    }
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (phoneDigits.length < 10) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid 10-digit Phone / WhatsApp number.",
+      });
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: "Please enter a valid email address." });
+    }
+
+    const websiteTitle = extractHtmlTitle(html);
+
+    // Find active Sales Lead / Sales Head in ERP + company contact config
+    const [salesTeam, siteCfg] = await Promise.all([
+      ErpEmployee.find({
+        status: "Active",
+        department: { $in: ["Sales & CRM", "Sales"] },
+      })
+        .select("name role erpRole isDeptHead email phone")
+        .lean()
+        .catch(() => []),
+      SiteConfig.findOne().select("contact").lean().catch(() => null),
+    ]);
+
+    const primarySales =
+      salesTeam.find((e) => e.isDeptHead || e.erpRole === "Department Head") ||
+      salesTeam[0] ||
+      null;
+
+    const salesName = primarySales?.name || "Digital In App Sales Lead";
+    const salesRole = primarySales?.role || "Sales & Solutions Head";
+    const salesPhone = primarySales?.phone || siteCfg?.contact?.phone || DEFAULT_SALES_PHONE;
+    const salesEmail = primarySales?.email || transporter.COMPANY_EMAIL;
+    const salesWaDigits = cleanWaDigits(salesPhone) || DEFAULT_SALES_WA;
+    const calendarUrl = siteCfg?.contact?.calendarUrl || DEFAULT_CALENDAR_URL;
+
+    const messageParts = [
+      `Client wants to download a website generated via DIVA AI.`,
+      `Website Title: ${websiteTitle}`,
+      prompt ? `Prompt Used: ${prompt}` : "",
+      notes ? `Client Requirements / Notes: ${notes}` : "",
+      html ? `HTML Size: ${(Buffer.byteLength(html, "utf8") / 1024).toFixed(1)} KB (attached in CRM & email)` : "",
+    ].filter(Boolean);
+
+    const saved = await Enquiry.create({
+      username: name,
+      phoneNumber: phone,
+      email: email || "not-provided@diva-ai.local",
+      company,
+      serviceInterest: "AI Website Download & Customization",
+      indicativeBudget: "Discuss with Sales Lead",
+      message: messageParts.join("\n"),
+      source: "DIVA AI Website Builder",
+      status: "New",
+      salesStage: "New Lead",
+      assignedTo: salesName,
+      hasAiWebsite: Boolean(html),
+      aiWebsiteTitle: websiteTitle,
+      aiWebsiteHtml: html,
+    });
+
+    const refCode = `DIVA-${String(saved._id).slice(-6).toUpperCase()}`;
+
+    AnalyticsEvent.create({
+      event: "ai_website_lead",
+      path: "/ai",
+      meta: websiteTitle,
+    }).catch(() => {});
+
+    // Notify Founder + all active Sales & CRM members with the generated HTML attached
+    try {
+      const recipients = Array.from(
+        new Set([transporter.COMPANY_EMAIL, ...salesTeam.map((s) => s.email).filter(Boolean)])
+      ).join(", ");
+      const clientWa = cleanWaDigits(phone);
+      const safeFileSlug =
+        websiteTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) ||
+        "diva-ai-website";
+
+      const mailHtml = `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+          <div style="background:#09090b;color:#fff;padding:20px 24px;">
+            <h2 style="margin:0;font-size:18px;">New DIVA AI Website Download Request</h2>
+            <p style="margin:6px 0 0;color:#a5b4fc;font-size:13px;">Ref: <strong>${escapeHtml(refCode)}</strong> · Assigned to ${escapeHtml(salesName)}</p>
+          </div>
+          <div style="padding:20px 24px;color:#1e293b;font-size:14px;line-height:1.6;">
+            <p><strong>Client Name:</strong> ${escapeHtml(name)}</p>
+            <p><strong>Phone / WhatsApp:</strong> <a href="tel:${escapeHtml(phone)}">${escapeHtml(phone)}</a></p>
+            <p><strong>Email:</strong> ${escapeHtml(email || "Not provided")}</p>
+            ${company ? `<p><strong>Business / Company:</strong> ${escapeHtml(company)}</p>` : ""}
+            <p><strong>Website Title:</strong> ${escapeHtml(websiteTitle)}</p>
+            ${prompt ? `<p><strong>AI Prompt:</strong> ${escapeHtml(prompt)}</p>` : ""}
+            ${notes ? `<p><strong>Client Notes:</strong> ${escapeHtml(notes)}</p>` : ""}
+            <div style="margin-top:20px;">
+              ${clientWa ? `<a href="https://wa.me/${clientWa}?text=${encodeURIComponent(`Hi ${name}, I am calling from Digital In App Sales Team regarding your DIVA AI website request (${refCode} - ${websiteTitle}).`)}" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold;margin-right:8px;">WhatsApp Client</a>` : ""}
+              <a href="tel:${escapeHtml(phone)}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold;">Call Client</a>
+            </div>
+            <p style="margin-top:18px;font-size:12px;color:#64748b;">The client's generated website HTML is attached to this email and saved inside Admin CMS → Leads CRM.</p>
+          </div>
+        </div>
+      `;
+
+      await transporter.sendMail({
+        from: transporter.getFrom("DIVA AI Sales Lead Alert"),
+        to: recipients,
+        ...(email ? { replyTo: email } : {}),
+        subject: `[${refCode}] AI Website Download Request — ${name} (${websiteTitle})`,
+        html: mailHtml,
+        ...(html
+          ? {
+              attachments: [
+                {
+                  filename: `${safeFileSlug}.html`,
+                  content: html,
+                  contentType: "text/html; charset=utf-8",
+                },
+              ],
+            }
+          : {}),
+      });
+    } catch (mailErr) {
+      console.warn("AI website lead saved, email skipped:", mailErr.message);
+    }
+
+    const waText = `Hi ${salesName}, I built a website "${websiteTitle}" on DIVA AI (Ref: ${refCode}). My name is ${name}${company ? ` (${company})` : ""}. Please share the downloadable website files and customization details.`;
+
+    return res.status(200).json({
+      success: true,
+      leadId: saved._id,
+      refCode,
+      message: "Request sent! Please connect with our Sales Lead to receive your website files.",
+      salesLead: {
+        name: salesName,
+        role: salesRole,
+        phone: salesPhone,
+        email: salesEmail,
+        whatsappUrl: `https://wa.me/${salesWaDigits}?text=${encodeURIComponent(waText)}`,
+        calendarUrl,
+      },
+    });
+  } catch (err) {
+    console.error("AI website request error:", err.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to send request right now. Please WhatsApp our Sales Lead directly.",
+    });
   }
 });
 

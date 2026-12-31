@@ -156,6 +156,28 @@ router.put("/enquiries/:id", requireAdmin, async (req, res) => {
   }
 });
 
+router.get("/enquiries/:id/ai-website", requireAdmin, async (req, res) => {
+  try {
+    const enquiry = await Enquiry.findById(req.params.id)
+      .select("+aiWebsiteHtml aiWebsiteTitle hasAiWebsite username")
+      .lean();
+    if (!enquiry || !enquiry.aiWebsiteHtml) {
+      return res.status(404).json({ success: false, message: "No AI-generated website HTML attached to this lead." });
+    }
+    const slug =
+      String(enquiry.aiWebsiteTitle || enquiry.username || "diva-ai-website")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 48) || "diva-ai-website";
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${slug}.html"`);
+    return res.status(200).send(enquiry.aiWebsiteHtml);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 router.delete("/enquiries/:id", requireAdmin, async (req, res) => {
   try {
     const removed = await Enquiry.findByIdAndDelete(req.params.id);
