@@ -1,15 +1,22 @@
 import { useEffect, useState } from "react";
 import { BarChart3, Bell, BriefcaseBusiness, CheckCircle2, FileText, Lock, Settings, ShieldCheck, Users, Search, Menu, X, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import API from "../../api/api";
+import { getAuthHeaders } from "../auth";
 import { Avatar, Badge, ProgressBar, PageHeader, EmptyState } from "../components/AdminUI";
 // import { projects, team } from "../data/demoData";
 import axios from "axios";
 
 function Projects() {
 
-  const [allTeamMember] = JSON.parse(
-    localStorage.getItem("teamList")
-  );
+  const teamCache = (() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("teamList") || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  })();
+  const [allTeamMember] = teamCache.length ? teamCache : [[]];
 
   // =========================
   // ALERT STATE
@@ -154,13 +161,15 @@ function Projects() {
         // EDIT PROJECT
         res = await axios.put(
           `${API}/project/update/${editId}`,
-          projectData
+          projectData,
+          { headers: getAuthHeaders() }
         );
       } else {
         // ADD PROJECT
         res = await axios.post(
           `${API}/add-project`,
-          projectData
+          projectData,
+          { headers: getAuthHeaders() }
         );
       }
 
@@ -199,9 +208,6 @@ function Projects() {
 
       setAlertColor("red");
       setShowAlertPopup(true);
-
-      console.log(error.response?.data?.message);
-
     } finally {
       setLoading(false);
     }
@@ -210,25 +216,25 @@ function Projects() {
 
   const handleDeleteProject = async (id) => {
     const confirmDelete = window.confirm(
-      "Are you sure you want to delete this team member?"
+      "Are you sure you want to delete this project?"
     );
-    console.log(id)
     if (!confirmDelete) return;
     try {
-      const res = await axios.delete(`${API}/project/delete/${id}`)
+      const res = await axios.delete(`${API}/project/delete/${id}`, {
+        headers: getAuthHeaders(),
+      });
       if (res.data.success) {
-        setAlertMsg(res.data.message)
-        setAlertColor('green')
-        setShowAlertPopup(true)
+        setAlertMsg(res.data.message);
+        setAlertColor("green");
+        setShowAlertPopup(true);
       }
 
       await getAllProject();
     } catch (error) {
-      console.log(error.message)
-      console.log(error.response?.data?.message)
-      setAlertMsg(error.response?.data?.message ||
-        "Something went wrong while adding team member")
-      setAlertColor('red')
+      setAlertMsg(
+        error.response?.data?.message || "Something went wrong while deleting project"
+      );
+      setAlertColor("red");
     }
 
   };
