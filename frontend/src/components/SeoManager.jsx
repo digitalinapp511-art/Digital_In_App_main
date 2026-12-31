@@ -7,19 +7,13 @@ function trackEvent(event, path, meta = "") {
   if (!API || !path || path.startsWith("/admin")) return;
   try {
     const payload = JSON.stringify({ event, path, meta });
-    if (navigator.sendBeacon) {
-      navigator.sendBeacon(
-        `${API}/analytics/track`,
-        new Blob([payload], { type: "application/json" })
-      );
-    } else {
-      fetch(`${API}/analytics/track`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: payload,
-        keepalive: true,
-      }).catch(() => {});
-    }
+    fetch(`${API}/analytics/track`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      keepalive: true,
+      credentials: "omit",
+    }).catch(() => {});
   } catch {
     // Ignore tracking failures silently
   }

@@ -45,7 +45,7 @@ const PRODUCT_IMAGES = {
 const DIVA_FALLBACK = {
   id: "diva-ai",
   visible: true,
-  label: "AI Workspace · Gemini 3.6",
+  label: "AI Workspace · DIVA-1 Pro",
   title: "DIVA AI",
   subtitle: "Digital Intelligent Virtual Assistant.",
   desc: "All-in-one AI assistant for deep web research with citations, live HTML webpage building, coding, SEO/GEO strategy, copywriting, document analysis, and voice interaction.",

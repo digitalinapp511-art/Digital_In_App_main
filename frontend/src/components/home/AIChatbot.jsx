@@ -64,8 +64,8 @@ export default function AIChatbot() {
       </button>
 
       {open && (
-        <div className="fixed bottom-36 right-5 z-50 w-[340px] overflow-hidden rounded-2xl border border-slate-800 bg-[#09090B] text-white shadow-2xl sm:w-[370px]">
-          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
+        <div className="fixed bottom-36 right-5 z-50 flex max-h-[calc(100dvh-10rem)] w-[340px] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#09090B] text-white shadow-2xl sm:w-[370px]">
+          <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3.5">
             <div className="flex items-center gap-2.5">
               <img src={divaLogo} alt="DIVA AI" className="h-9 w-9 rounded-xl object-cover ring-1 ring-indigo-400/40" />
               <div>
@@ -82,7 +82,7 @@ export default function AIChatbot() {
             </Link>
           </div>
 
-          <div className="h-80 space-y-3 overflow-y-auto p-4 text-xs">
+          <div className="scrollbar-dark h-80 min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-xs">
             {messages.map((msg, i) => (
               <div key={i} className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}>
                 <div

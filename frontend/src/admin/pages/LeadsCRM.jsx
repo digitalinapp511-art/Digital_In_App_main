@@ -107,6 +107,29 @@ function LeadsCRM() {
     }
   };
 
+  const downloadAiWebsite = async (lead) => {
+    try {
+      const res = await axios.get(`${API}/enquiries/${lead._id}/ai-website`, {
+        headers: getAuthHeaders(),
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(res.data);
+      const slug =
+        String(lead.aiWebsiteTitle || lead.username || "diva-ai-website")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 48) || "diva-ai-website";
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slug}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Unable to download AI website HTML.");
+    }
+  };
+
   const deleteLead = async (id) => {
     if (!window.confirm("Delete this lead permanently?")) return;
     try {
@@ -245,6 +268,11 @@ function LeadsCRM() {
                       >
                         {status}
                       </span>
+                      {lead.hasAiWebsite && (
+                        <span className="rounded-full bg-violet-50 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-violet-700 ring-1 ring-violet-200">
+                          DIVA AI Website
+                        </span>
+                      )}
                       {lead.company && (
                         <span className="text-xs font-medium text-slate-500">
                           · {lead.company}
@@ -318,6 +346,17 @@ function LeadsCRM() {
 
                   {/* ACTIONS */}
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {lead.hasAiWebsite && (
+                      <button
+                        type="button"
+                        onClick={() => downloadAiWebsite(lead)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-indigo-600"
+                        title="Download client's DIVA AI-generated HTML"
+                      >
+                        <Download size={13} /> AI HTML
+                      </button>
+                    )}
+
                     {status !== "Won" && (
                       <button
                         type="button"
@@ -362,13 +401,15 @@ function LeadsCRM() {
                       </a>
                     )}
 
-                    <a
-                      href={`mailto:${lead.email}`}
-                      className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 px-2.5 text-slate-700 hover:bg-slate-50"
-                      title="Email"
-                    >
-                      <Mail size={14} />
-                    </a>
+                    {lead.email && !String(lead.email).endsWith("@diva-ai.local") && (
+                      <a
+                        href={`mailto:${lead.email}`}
+                        className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 px-2.5 text-slate-700 hover:bg-slate-50"
+                        title="Email"
+                      >
+                        <Mail size={14} />
+                      </a>
+                    )}
 
                     <button
                       type="button"

@@ -88,6 +88,20 @@ const enquirySchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    hasAiWebsite: {
+      type: Boolean,
+      default: false,
+    },
+    aiWebsiteTitle: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    aiWebsiteHtml: {
+      type: String,
+      default: "",
+      select: false,
+    },
   },
   {
     timestamps: true,
