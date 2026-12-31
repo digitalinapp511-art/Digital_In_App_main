@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import API from "../api/api";
 import { formatInr } from "../admin/pages/erp/printInvoice";
+import HrSuite from "../admin/pages/HrSuite";
 
 const STAFF_TOKEN_KEY = "dia_staff_erp_token";
 
@@ -60,6 +61,9 @@ function TeamErpPortal() {
         headers: { Authorization: `Bearer ${jwt}` },
       });
       setData(res.data);
+      if (res.data?.profile?.erpRole === "HR Manager" && res.data?.hrSection) {
+        setTab("hr");
+      }
       const avail = await axios
         .get(`${API}/staff/team-availability`, { headers: { Authorization: `Bearer ${jwt}` } })
         .catch(() => ({ data: { team: [] } }));
@@ -289,7 +293,7 @@ function TeamErpPortal() {
     { id: "projects", label: "Projects", icon: Briefcase },
     { id: "leaves", label: "Attendance & Leaves", icon: CalendarDays },
     ...(data.deptTasks?.length ? [{ id: "dept", label: "Department Tasks", icon: Users }] : []),
-    ...(data.hrSection ? [{ id: "hr", label: "HR Desk", icon: Users }] : []),
+    ...(data.hrSection ? [{ id: "hr", label: "Full HR Admin", icon: Users }] : []),
     ...(data.financeSection ? [{ id: "finance", label: "Finance Desk", icon: FileText }] : []),
   ];
 
@@ -610,20 +614,7 @@ function TeamErpPortal() {
         )}
 
         {tab === "hr" && data.hrSection && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6">
-            <h2 className="font-display text-lg font-bold">HR Overview</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Active Staff: {data.hrSection.totalActive} · Marked Today: {data.hrSection.todayMarked} · Pending Leaves: {data.hrSection.pendingLeaves?.length || 0}
-            </p>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {data.hrSection.employees.map((e) => (
-                <div key={e._id} className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-                  <p className="font-bold text-slate-900">{e.name}</p>
-                  <p className="text-slate-500">{e.department} · {e.erpRole}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <HrSuite authToken={token} />
         )}
 
         {tab === "finance" && data.financeSection && (
