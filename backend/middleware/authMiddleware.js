@@ -179,10 +179,89 @@ function clearLoginAttempts(req) {
   loginAttempts.delete(attemptKey(req));
 }
 
+// ===================================================
+// CLIENT PORTAL JWT (Strictly isolated from Admin JWT)
+// ===================================================
+const CLIENT_SESSION_TTL_SECONDS = 4 * 60 * 60; // 4 hours
+
+function signClientToken(email, name = "") {
+  const now = Math.floor(Date.now() / 1000);
+  const exp = now + CLIENT_SESSION_TTL_SECONDS;
+  const header = base64UrlEncode(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const payload = base64UrlEncode(
+    JSON.stringify({
+      sub: email.toLowerCase(),
+      email: email.toLowerCase(),
+      name: String(name || "").trim(),
+      role: "client",
+      iat: now,
+      exp,
+    })
+  );
+  const data = `${header}.${payload}`;
+  const sig = crypto
+    .createHmac("sha256", getJwtSecret())
+    .update(data)
+    .digest("base64")
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+  return { token: `${data}.${sig}`, expiresAt: exp * 1000 };
+}
+
+function verifyClientToken(token) {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [header, payload, signature] = parts;
+  const data = `${header}.${payload}`;
+  const expectedSig = crypto
+    .createHmac("sha256", getJwtSecret())
+    .update(data)
+    .digest("base64")
+    .replace(/=/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+
+  const sigBuf = Buffer.from(signature);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length) return null;
+  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+
+  try {
+    const decoded = JSON.parse(base64UrlDecode(payload));
+    if (!decoded.exp || decoded.exp < Math.floor(Date.now() / 1000)) return null;
+    if (decoded.role !== "client" || !decoded.email) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+function requireClient(req, res, next) {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const decoded = verifyClientToken(token);
+  if (!decoded) {
+    return res.status(401).json({
+      success: false,
+      message: "Session expired. Please sign in again with email OTP.",
+    });
+  }
+  req.client = {
+    email: decoded.email,
+    name: decoded.name || decoded.email,
+  };
+  next();
+}
+
 module.exports = {
   signAdminToken,
   verifyAdminToken,
   requireAdmin,
+  signClientToken,
+  verifyClientToken,
+  requireClient,
   sanitizeUser,
   isStrongPassword,
   loginRateLimiter,
