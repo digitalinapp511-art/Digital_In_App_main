@@ -28,6 +28,7 @@ const {
   clearLoginAttempts,
 } = require("../middleware/authMiddleware");
 const { logAudit } = require("../utils/logAudit");
+const { sendEmployeeWelcomeEmail } = require("../utils/sendEmployeeMail");
 
 const CORE_DEPARTMENTS = [
   "Sales & CRM",
@@ -762,15 +763,27 @@ router.post("/erp/employees/:id/access", async (req, res) => {
     }
 
     await emp.save();
+
+    let emailed = false;
+    if (password && emp.email) {
+      emailed = await sendEmployeeWelcomeEmail(emp, {
+        tempPassword: String(password),
+        kind: "access",
+      });
+    }
+
     logAudit({
       actor: req.admin.email,
       action: "STAFF_ACCESS_UPDATED",
-      details: `${emp.name} (${emp.erpRole}, portal=${emp.portalEnabled})`,
+      details: `${emp.name} (${emp.erpRole}, portal=${emp.portalEnabled}, emailed=${emailed})`,
       req,
     });
     return res.status(200).json({
       success: true,
-      message: `ERP access updated for ${emp.name}.`,
+      emailed,
+      message: emailed
+        ? `ERP access updated & login email sent to ${emp.email}!`
+        : `ERP access updated for ${emp.name}.`,
       item: {
         _id: emp._id,
         name: emp.name,

@@ -426,7 +426,7 @@ function ItErp() {
 
   const saveStaffAccess = async () => {
     try {
-      await axios.post(
+      const res = await axios.post(
         `${API}/erp/employees/${form._id}/access`,
         {
           erpRole: form.erpRole,
@@ -437,7 +437,7 @@ function ItErp() {
         headers()
       );
       setModal(null);
-      flash(`Staff RBAC login updated for ${form.name}!`);
+      flash(res.data?.message || `Staff RBAC login updated for ${form.name}!`);
       await loadAll();
     } catch (err) {
       alert(err?.response?.data?.message || "Failed to update login access.");
@@ -1811,8 +1811,14 @@ function ItErp() {
             <div><label className={labelCls}>Status</label><select className={inputCls} value={form.status || "Active"} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Active", "Notice", "Inactive"].map((x) => <option key={x}>{x}</option>)}</select></div>
             <div><label className={labelCls}>UPI / Bank</label><input className={inputCls} value={form.upiOrBank || ""} onChange={(e) => setForm({ ...form, upiOrBank: e.target.value })} /></div>
             <div className="sm:col-span-2"><label className={labelCls}>Skills (comma separated, e.g., React, Flutter, SEO)</label><input className={inputCls} value={Array.isArray(form.skills) ? form.skills.join(", ") : (form.skills || "")} onChange={(e) => setForm({ ...form, skills: e.target.value })} /></div>
+            {!form._id && (
+              <div className="sm:col-span-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
+                <label className={labelCls}>Team ERP Login Password (optional — auto-emails Offer Letter &amp; Login ID!)</label>
+                <input type="password" className={inputCls} placeholder="Min 6 chars (leaves login pending if blank)" value={form.portalPassword || ""} onChange={(e) => setForm({ ...form, portalPassword: e.target.value })} />
+              </div>
+            )}
           </div>
-          <button type="button" onClick={() => submitResource("employees", { ...form, skills: Array.isArray(form.skills) ? form.skills : String(form.skills || "").split(",").map((s) => s.trim()).filter(Boolean) }, "Employee saved!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Save Employee</button>
+          <button type="button" onClick={() => submitResource("employees", { ...form, skills: Array.isArray(form.skills) ? form.skills : String(form.skills || "").split(",").map((s) => s.trim()).filter(Boolean) }, form._id ? "Employee updated!" : "Employee saved & Welcome Offer Email sent!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Save Employee</button>
         </Modal>
       )}
 
