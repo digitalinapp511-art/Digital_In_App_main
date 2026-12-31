@@ -19,6 +19,7 @@ const {
   verifyStaffToken,
 } = require("../middleware/authMiddleware");
 const { logAudit } = require("../utils/logAudit");
+const { sendEmployeeWelcomeEmail } = require("../utils/sendEmployeeMail");
 
 // Allow approved Admin JWT OR Staff JWT with HR Manager / CEO / HR Head role
 function requireAdminOrHr(req, res, next) {
@@ -186,20 +187,7 @@ router.post("/hr/candidates/:id/hire", async (req, res) => {
     await candidate.save();
 
     if (emp.email) {
-      transporter
-        .sendMail({
-          from: transporter.getFrom("Digital In App HR"),
-          replyTo: transporter.COMPANY_EMAIL,
-          to: emp.email,
-          subject: `Welcome to Digital In App Pvt. Ltd., ${emp.name}!`,
-          html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
-            <h2 style="margin:0 0 8px;color:#09090b;">Welcome Aboard, ${emp.name}! 🎉</h2>
-            <p style="font-size:14px;color:#475569;">We're thrilled to have you join <strong>Digital In App Pvt. Ltd.</strong> as <strong>${emp.role}</strong> (${emp.department}).</p>
-            <p style="font-size:13px;color:#334155;">Employee ID: <strong>${emp.empCode}</strong><br/>Joining Date: <strong>${emp.joinDate}</strong></p>
-            <p style="font-size:12px;color:#64748b;margin-top:16px;">Your HR/Admin team will share your Team ERP login (/erp-login) shortly.</p>
-          </div>`,
-        })
-        .catch(() => {});
+      await sendEmployeeWelcomeEmail(emp, { kind: "joining" });
     }
 
     logAudit({ actor: req.admin.email, action: "HR_CANDIDATE_HIRED", details: `${candidate.name} → ${emp.empCode}`, req });

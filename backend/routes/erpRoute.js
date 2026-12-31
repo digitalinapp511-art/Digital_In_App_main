@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const bcrypt = require("bcrypt");
 const express = require("express");
 const router = express.Router();
 const {
@@ -21,6 +22,7 @@ const {
   requireClient,
 } = require("../middleware/authMiddleware");
 const { logAudit } = require("../utils/logAudit");
+const { sendEmployeeWelcomeEmail } = require("../utils/sendEmployeeMail");
 
 const escapeHtml = (s = "") =>
   String(s)
@@ -660,8 +662,10 @@ function mountCrud(pathName, Model, auditLabel, hooks = {}) {
   router.post(`/erp/${pathName}`, async (req, res) => {
     try {
       let body = { ...(req.body || {}) };
+      const rawBody = { ...body };
       if (hooks.beforeCreate) body = await hooks.beforeCreate(body);
       const created = await Model.create(body);
+      if (hooks.afterCreate) await hooks.afterCreate(created, rawBody);
       logAudit({
         actor: req.admin.email,
         action: `ERP_${auditLabel}_CREATED`,
@@ -730,7 +734,21 @@ mountCrud("employees", ErpEmployee, "EMPLOYEE", {
       const count = await ErpEmployee.countDocuments();
       body.empCode = `DIA-EMP-${String(count + 1).padStart(3, "0")}`;
     }
+    if (!body.joinDate) body.joinDate = new Date().toISOString().slice(0, 10);
+    if (body.portalPassword && String(body.portalPassword).length >= 6) {
+      body.passwordHash = await bcrypt.hash(String(body.portalPassword), 10);
+      body.portalEnabled = true;
+    }
+    delete body.portalPassword;
     return body;
+  },
+  afterCreate: async (created, rawBody) => {
+    const tempPassword = rawBody?.portalPassword && String(rawBody.portalPassword).length >= 6
+      ? String(rawBody.portalPassword)
+      : "";
+    if (created.email) {
+      sendEmployeeWelcomeEmail(created, { tempPassword, kind: "joining" }).catch(() => {});
+    }
   },
 });
 
