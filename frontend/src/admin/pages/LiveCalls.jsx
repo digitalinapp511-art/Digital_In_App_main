@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
+  Mic,
+  MicOff,
   Phone,
   PhoneCall,
   PhoneOff,
   RefreshCw,
   Send,
-  Video,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import API from "../../api/api";
 import { getAuthHeaders } from "../auth";
+import useWebRtcCall from "../../utils/useWebRtcCall";
 
 function cleanWa(phone = "") {
   const d = String(phone).replace(/\D/g, "");
@@ -25,6 +27,14 @@ export default function LiveCalls({ authToken = "" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const prevWaitingRef = useRef(0);
+  const rtc = useWebRtcCall();
+
+  const bearerToken = () => {
+    if (authToken) return authToken;
+    const h = getAuthHeaders();
+    const raw = h?.Authorization || "";
+    return raw.startsWith("Bearer ") ? raw.slice(7).trim() : "";
+  };
 
   const reqHeaders = () =>
     authToken
@@ -88,6 +98,8 @@ export default function LiveCalls({ authToken = "" }) {
       const res = await axios.post(`${API}/live-calls/${call._id}/accept`, {}, reqHeaders());
       setCalls((prev) => prev.map((c) => (c._id === call._id ? res.data.call : c)));
       setSelectedId(call._id);
+      // Connect native in-browser WebRTC live voice directly inside Admin CMS!
+      rtc.startCall({ callId: call._id, role: "expert", bearerToken: bearerToken() });
     } catch (err) {
       alert(err?.response?.data?.message || "Failed to accept call.");
     } finally {
@@ -116,6 +128,7 @@ export default function LiveCalls({ authToken = "" }) {
 
   const endCall = async (call, status = "Completed") => {
     setBusy(true);
+    rtc.stopCall();
     try {
       const res = await axios.post(
         `${API}/live-calls/${call._id}/end`,
@@ -132,6 +145,7 @@ export default function LiveCalls({ authToken = "" }) {
 
   return (
     <div className="space-y-6">
+      <audio ref={rtc.remoteAudioRef} autoPlay playsInline className="hidden" />
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6">
         <div>
           <div className="flex items-center gap-2">
@@ -245,15 +259,30 @@ export default function LiveCalls({ authToken = "" }) {
                       <PhoneCall size={14} /> Pick Up Call
                     </button>
                   )}
-                  {selected.roomUrl && (
-                    <a
-                      href={selected.roomUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+                  {selected.status === "Active" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        rtc.rtcState === "connected" || rtc.rtcState === "connecting"
+                          ? rtc.toggleMute()
+                          : rtc.startCall({ callId: selected._id, role: "expert", bearerToken: bearerToken() })
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-white ${
+                        rtc.rtcState === "connected"
+                          ? rtc.micMuted
+                            ? "bg-amber-600"
+                            : "bg-emerald-600"
+                          : "bg-indigo-600 hover:bg-indigo-500"
+                      }`}
                     >
-                      <Video size={14} /> Join Voice/Video
-                    </a>
+                      {rtc.rtcState === "connected" ? (
+                        rtc.micMuted ? <><MicOff size={14} /> Unmute ({rtc.durationLabel})</> : <><Mic size={14} /> Live Audio ({rtc.durationLabel})</>
+                      ) : rtc.rtcState === "connecting" ? (
+                        <>Connecting Audio…</>
+                      ) : (
+                        <><Mic size={14} /> Join Live Audio</>
+                      )}
+                    </button>
                   )}
                   <a
                     href={`tel:${selected.callerPhone}`}
@@ -288,6 +317,11 @@ export default function LiveCalls({ authToken = "" }) {
                 </div>
               </div>
 
+              {rtc.rtcError && (
+                <div className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-xs text-amber-800">
+                  {rtc.rtcError}
+                </div>
+              )}
               <div className="max-h-[340px] flex-1 space-y-2.5 overflow-y-auto bg-slate-50 p-5 text-sm">
                 {(selected.transcript || []).map((m, idx) => (
                   <div key={idx} className={`flex ${m.sender === "expert" ? "justify-end" : "justify-start"}`}>

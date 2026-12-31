@@ -88,7 +88,7 @@ router.post("/live-calls/request", callRateLimit, async (req, res) => {
     const callerToken = crypto.randomBytes(18).toString("hex");
     const shortCode = crypto.randomBytes(3).toString("hex").toUpperCase();
     const refCode = `CALL-${shortCode}`;
-    const roomUrl = `https://meet.jit.si/DigitalInApp-${shortCode}`;
+    const roomUrl = "";
 
     const transcript = initialHistory
       .filter((m) => m && m.text)
@@ -122,7 +122,7 @@ router.post("/live-calls/request", callRateLimit, async (req, res) => {
       email: "live-call@digitalinapp.in",
       serviceInterest: `Live Expert Call — ${topic}`,
       indicativeBudget: "Discuss on Call",
-      message: `Live Call Request (${refCode})\nTopic: ${topic}\nRoom: ${roomUrl}`,
+      message: `Live Call Request (${refCode})\nTopic: ${topic}\nAdmin Desk: https://digitalinapp.in/admin/live-calls`,
       source: "DIVA Live Call Queue",
       status: "New",
       salesStage: "New Lead",
@@ -159,8 +159,7 @@ router.post("/live-calls/request", callRateLimit, async (req, res) => {
               <p><strong>Phone / WhatsApp:</strong> <a href="tel:${escapeHtml(callerPhone)}">${escapeHtml(callerPhone)}</a></p>
               <p><strong>Topic:</strong> ${escapeHtml(topic)}</p>
               <div style="margin-top:18px;">
-                <a href="https://digitalinapp.in/admin/live-calls" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;margin-right:8px;">Open Admin Live Calls</a>
-                <a href="${roomUrl}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Join Voice/Video Room</a>
+                <a href="https://digitalinapp.in/admin/live-calls" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Open Admin Live Calls &amp; Answer</a>
               </div>
               ${wa ? `<p style="margin-top:12px;"><a href="https://wa.me/${wa}?text=${encodeURIComponent(`Hi ${callerName}, Digital In App expert calling regarding ${topic} (${refCode}).`)}" style="color:#16a34a;font-weight:bold;">Or WhatsApp Caller →</a></p>` : ""}
             </div>
@@ -304,6 +303,80 @@ router.post("/live-calls/:id/end", requireAdminOrStaff, async (req, res) => {
     call.endedAt = new Date();
     await call.save();
     return res.status(200).json({ success: true, call });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ===================================================
+// NATIVE WEBRTC SIGNALING (NO EXTERNAL LOGIN WALL!)
+// ===================================================
+async function resolveSignalPeer(req) {
+  const authHeader = req.headers.authorization || "";
+  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (bearer && (verifyAdminToken(bearer) || verifyStaffToken(bearer))) {
+    const call = await DivaCall.findById(req.params.id);
+    if (!call) return { error: "Call not found", status: 404 };
+    return { call, role: "expert" };
+  }
+  const callerToken = String(req.body?.token || req.query?.token || "").trim();
+  const call = await DivaCall.findById(req.params.id).select("+callerToken");
+  if (!call || !callerToken || call.callerToken !== callerToken) {
+    return { error: "Unauthorized call access", status: 401 };
+  }
+  return { call, role: "caller" };
+}
+
+router.post("/live-calls/:id/signal", async (req, res) => {
+  try {
+    const { call, role, error, status } = await resolveSignalPeer(req);
+    if (error) return res.status(status).json({ success: false, message: error });
+    if (!call.rtc) call.rtc = { offer: null, answer: null, callerCandidates: [], expertCandidates: [] };
+
+    const { type, data } = req.body || {};
+    if (type === "reset") {
+      call.rtc = { offer: null, answer: null, callerCandidates: [], expertCandidates: [] };
+      call.markModified("rtc");
+      await call.save();
+      return res.status(200).json({ success: true });
+    }
+    if (type === "offer" && role === "caller" && data) {
+      call.rtc.offer = data;
+      call.rtc.answer = null;
+      call.rtc.expertCandidates = [];
+      call.markModified("rtc");
+    } else if (type === "answer" && role === "expert" && data) {
+      call.rtc.answer = data;
+      call.markModified("rtc");
+    } else if (type === "candidate" && data) {
+      if (role === "caller" && call.rtc.callerCandidates.length < 60) {
+        call.rtc.callerCandidates.push(data);
+        call.markModified("rtc");
+      } else if (role === "expert" && call.rtc.expertCandidates.length < 60) {
+        call.rtc.expertCandidates.push(data);
+        call.markModified("rtc");
+      }
+    }
+    await call.save();
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get("/live-calls/:id/signal", async (req, res) => {
+  try {
+    const { call, role, error, status } = await resolveSignalPeer(req);
+    if (error) return res.status(status).json({ success: false, message: error });
+    const rtc = call.rtc || {};
+    return res.status(200).json({
+      success: true,
+      callStatus: call.status,
+      role,
+      offer: role === "expert" ? rtc.offer || null : null,
+      answer: role === "caller" ? rtc.answer || null : null,
+      candidates: role === "expert" ? rtc.callerCandidates || [] : rtc.expertCandidates || [],
+    });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
