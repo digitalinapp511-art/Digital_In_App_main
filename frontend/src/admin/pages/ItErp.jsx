@@ -1,0 +1,994 @@
+import { useEffect, useState } from "react";
+import axios from "axios";
+import {
+  AlertTriangle,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  CreditCard,
+  FileText,
+  HardDrive,
+  Kanban,
+  LayoutDashboard,
+  LifeBuoy,
+  Plus,
+  Printer,
+  RefreshCw,
+  Trash2,
+  TrendingUp,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
+import API from "../../api/api";
+import { getAuthHeaders } from "../auth";
+import { formatInr, printGstInvoice } from "./erp/printInvoice";
+
+const TABS = [
+  { id: "overview", label: "Dashboard", icon: LayoutDashboard },
+  { id: "clients", label: "Clients", icon: Building2 },
+  { id: "projects", label: "Projects", icon: Briefcase },
+  { id: "tasks", label: "Sprint Board", icon: Kanban },
+  { id: "hr", label: "HR & Payroll", icon: Users },
+  { id: "invoices", label: "GST Invoices", icon: FileText },
+  { id: "expenses", label: "Expenses", icon: Wallet },
+  { id: "assets", label: "IT Assets", icon: HardDrive },
+  { id: "tickets", label: "Support SLA", icon: LifeBuoy },
+];
+
+const BADGE_CLS = {
+  Active: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+  Completed: "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200",
+  Paid: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+  Partial: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+  Overdue: "bg-rose-50 text-rose-700 ring-1 ring-rose-200",
+  Sent: "bg-sky-50 text-sky-700 ring-1 ring-sky-200",
+  Draft: "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
+  Open: "bg-rose-50 text-rose-700 ring-1 ring-rose-200",
+  "In Progress": "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+  Resolved: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+  Closed: "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
+  Urgent: "bg-rose-100 text-rose-800",
+  Critical: "bg-rose-100 text-rose-800",
+  High: "bg-amber-100 text-amber-800",
+  Medium: "bg-sky-100 text-sky-800",
+  Low: "bg-slate-100 text-slate-600",
+  Present: "bg-emerald-100 text-emerald-800",
+  "Half-Day": "bg-amber-100 text-amber-800",
+  Leave: "bg-sky-100 text-sky-800",
+  Absent: "bg-rose-100 text-rose-800",
+};
+
+function Badge({ label }) {
+  return (
+    <span className={`inline-flex rounded-full px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold ${BADGE_CLS[label] || "bg-slate-100 text-slate-600"}`}>
+      {label}
+    </span>
+  );
+}
+
+function Modal({ title, onClose, children }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
+          <h3 className="font-display text-lg font-bold text-slate-950">{title}</h3>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="p-6">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+const inputCls =
+  "h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white";
+const labelCls = "mb-1 block text-xs font-semibold text-slate-700";
+
+function ItErp() {
+  const [tab, setTab] = useState("overview");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+
+  const [overview, setOverview] = useState(null);
+  const [clients, setClients] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [employees, setEmployees] = useState([]);
+  const [attendance, setAttendance] = useState([]);
+  const [attDate, setAttDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [invoices, setInvoices] = useState([]);
+  const [expenses, setExpenses] = useState([]);
+  const [assets, setAssets] = useState([]);
+  const [tickets, setTickets] = useState([]);
+  const [payroll, setPayroll] = useState(null);
+  const [payrollMonth, setPayrollMonth] = useState(() => new Date().toISOString().slice(0, 7));
+
+  const [modal, setModal] = useState(null); // { type, data }
+  const [form, setForm] = useState({});
+
+  const flash = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3000);
+  };
+
+  const headers = () => ({ headers: getAuthHeaders() });
+
+  const loadAll = async () => {
+    if (!API) {
+      setLoading(false);
+      setError("Backend API not configured.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const [ov, cl, pr, tk, em, at, inv, ex, as, ti] = await Promise.all([
+        axios.get(`${API}/erp/overview`, headers()),
+        axios.get(`${API}/erp/clients`, headers()),
+        axios.get(`${API}/erp/projects`, headers()),
+        axios.get(`${API}/erp/tasks`, headers()),
+        axios.get(`${API}/erp/employees`, headers()),
+        axios.get(`${API}/erp/attendance?date=${attDate}`, headers()),
+        axios.get(`${API}/erp/invoices`, headers()),
+        axios.get(`${API}/erp/expenses`, headers()),
+        axios.get(`${API}/erp/assets`, headers()),
+        axios.get(`${API}/erp/tickets`, headers()),
+      ]);
+      setOverview(ov.data);
+      setClients(cl.data.items || []);
+      setProjects(pr.data.items || []);
+      setTasks(tk.data.items || []);
+      setEmployees(em.data.items || []);
+      setAttendance(at.data.items || []);
+      setInvoices(inv.data.items || []);
+      setExpenses(ex.data.items || []);
+      setAssets(as.data.items || []);
+      setTickets(ti.data.items || []);
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to load ERP data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, [attDate]);
+
+  const submitResource = async (endpoint, payload, closeMsg = "Saved!") => {
+    try {
+      if (payload._id) {
+        await axios.put(`${API}/erp/${endpoint}/${payload._id}`, payload, headers());
+      } else {
+        await axios.post(`${API}/erp/${endpoint}`, payload, headers());
+      }
+      setModal(null);
+      flash(closeMsg);
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.message || "Operation failed.");
+    }
+  };
+
+  const removeResource = async (endpoint, id, label = "item") => {
+    if (!window.confirm(`Delete this ${label}?`)) return;
+    try {
+      await axios.delete(`${API}/erp/${endpoint}/${id}`, headers());
+      flash("Deleted.");
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.message || "Delete failed.");
+    }
+  };
+
+  const markAttendance = async (emp, status) => {
+    try {
+      await axios.post(
+        `${API}/erp/attendance`,
+        { employeeId: emp._id, employeeName: emp.name, date: attDate, status },
+        headers()
+      );
+      flash(`${emp.name}: ${status}`);
+      const res = await axios.get(`${API}/erp/attendance?date=${attDate}`, headers());
+      setAttendance(res.data.items || []);
+    } catch (err) {
+      alert(err?.response?.data?.message || "Failed to mark attendance.");
+    }
+  };
+
+  const runPayroll = async (postToExpenses = false) => {
+    if (postToExpenses && !window.confirm(`Post ${payrollMonth} net payroll as a Salary Expense?`)) return;
+    try {
+      const res = await axios.post(`${API}/erp/payroll/run`, { month: payrollMonth, postToExpenses }, headers());
+      setPayroll(res.data);
+      if (postToExpenses) {
+        flash("Payroll posted to Expenses!");
+        await loadAll();
+      }
+    } catch (err) {
+      alert(err?.response?.data?.message || "Payroll calculation failed.");
+    }
+  };
+
+  const recordPayment = async (inv) => {
+    const due = Math.max(0, (inv.grandTotal || 0) - (inv.paidAmount || 0));
+    const input = window.prompt(`Enter payment received for ${inv.invoiceNumber} (Due: ₹${due}):`, String(due));
+    if (!input) return;
+    const amt = Number(input);
+    if (!amt || amt <= 0) return alert("Enter a valid positive amount.");
+    try {
+      await axios.post(`${API}/erp/invoices/${inv._id}/payment`, { amount: amt }, headers());
+      flash(`Recorded ₹${amt} on ${inv.invoiceNumber}`);
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.message || "Payment update failed.");
+    }
+  };
+
+  const toggleMilestone = async (project, mIdx) => {
+    const nextMs = (project.milestones || []).map((m, i) => (i === mIdx ? { ...m, done: !m.done } : m));
+    await submitResource("projects", { ...project, milestones: nextMs }, "Milestone updated!");
+  };
+
+  const s = overview?.summary || {};
+
+  return (
+    <div className="space-y-6">
+      {/* HEADER */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-[#09090B] p-6 text-white md:flex-row md:items-center">
+        <div>
+          <p className="font-mono-tech text-[10px] font-medium uppercase tracking-[0.2em] text-indigo-400">
+            Digital In App · Operations Suite
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight">
+            IT Company ERP
+          </h1>
+          <p className="mt-1 text-xs text-slate-400">
+            Clients · Projects · Sprint Board · HR &amp; Payroll · GST Invoices · Expenses · IT Assets · Support SLA
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={loadAll}
+          className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white hover:bg-white/[0.12]"
+        >
+          <RefreshCw size={13} /> Sync ERP
+        </button>
+      </div>
+
+      {toast && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+          <CheckCircle2 size={15} /> {toast}
+        </div>
+      )}
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {/* TABS */}
+      <div className="flex flex-wrap gap-1.5">
+        {TABS.map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                active
+                  ? "bg-slate-950 text-white"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+              }`}
+            >
+              <Icon size={13} /> {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {loading && !overview ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+          Loading IT Company ERP...
+        </div>
+      ) : (
+        <>
+          {/* 1. OVERVIEW DASHBOARD */}
+          {tab === "overview" && (
+            <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  ["Total Invoiced", formatInr(s.totalInvoiced), FileText, "text-indigo-600 bg-indigo-50"],
+                  ["Collected Revenue", formatInr(s.totalCollected), TrendingUp, "text-emerald-600 bg-emerald-50"],
+                  ["Pending Dues", formatInr(s.pendingDues), CreditCard, "text-amber-600 bg-amber-50"],
+                  ["Net Profit", formatInr(s.netProfit), Wallet, s.netProfit >= 0 ? "text-emerald-600 bg-emerald-50" : "text-rose-600 bg-rose-50"],
+                  ["Active Projects", s.activeProjects ?? 0, Briefcase, "text-sky-600 bg-sky-50"],
+                  ["Open Sprint Tasks", s.openTasks ?? 0, Kanban, "text-purple-600 bg-purple-50"],
+                  ["Active Employees", s.activeEmployees ?? 0, Users, "text-slate-700 bg-slate-100"],
+                  ["Open Tickets / Renewals", `${s.openTickets ?? 0} / ${s.expiringAssetsCount ?? 0}`, AlertTriangle, "text-rose-600 bg-rose-50"],
+                ].map(([label, val, Icon, cls]) => (
+                  <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-500">{label}</span>
+                      <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${cls}`}>
+                        <Icon size={15} />
+                      </span>
+                    </div>
+                    <p className="mt-3 font-display text-2xl font-extrabold text-slate-950">{val}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                  <div className="mb-4 flex items-center justify-between">
+                    <h2 className="font-display text-base font-bold text-slate-950">Active Projects</h2>
+                    <button type="button" onClick={() => setTab("projects")} className="text-xs font-semibold text-indigo-600">View all</button>
+                  </div>
+                  {(overview?.activeProjectList || []).length === 0 ? (
+                    <p className="text-xs text-slate-500">No active projects yet. Create one in Projects tab.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {overview.activeProjectList.map((p) => (
+                        <div key={p._id} className="rounded-xl border border-slate-100 bg-slate-50 p-3.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-bold text-slate-900">{p.title}</p>
+                            <Badge label={p.status} />
+                          </div>
+                          <p className="mt-0.5 text-xs text-slate-500">{p.clientName || "Internal"} · Due {p.deadline || "TBD"}</p>
+                          <div className="mt-2.5 flex items-center gap-2">
+                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
+                              <div className="h-full rounded-full bg-indigo-600" style={{ width: `${p.progress || 0}%` }} />
+                            </div>
+                            <span className="font-mono-tech text-[10px] font-semibold text-slate-600">{p.progress || 0}%</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                  <div className="mb-4 flex items-center justify-between">
+                    <h2 className="font-display text-base font-bold text-slate-950">Recent Invoices &amp; Alerts</h2>
+                    <button type="button" onClick={() => setTab("invoices")} className="text-xs font-semibold text-indigo-600">Open Billing</button>
+                  </div>
+                  <div className="space-y-2.5">
+                    {(overview?.recentInvoices || []).map((inv) => (
+                      <div key={inv._id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs">
+                        <div>
+                          <p className="font-bold text-slate-900">{inv.invoiceNumber} · {inv.clientName}</p>
+                          <p className="text-slate-500">Paid {formatInr(inv.paidAmount)} / {formatInr(inv.grandTotal)}</p>
+                        </div>
+                        <Badge label={inv.status} />
+                      </div>
+                    ))}
+                    {(overview?.expiringAssets || []).map((a) => (
+                      <div key={a._id} className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs">
+                        <span className="font-semibold text-amber-900">Renewal Alert: {a.name} ({a.type})</span>
+                        <span className="font-mono-tech text-amber-700">{a.expiryDate}</span>
+                      </div>
+                    ))}
+                    {!(overview?.recentInvoices?.length || overview?.expiringAssets?.length) && (
+                      <p className="text-xs text-slate-500">No invoices or renewal alerts yet.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2. CLIENTS */}
+          {tab === "clients" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold">Clients ({clients.length})</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ companyName: "", contactName: "", email: "", phone: "", gstin: "", address: "", status: "Active" });
+                    setModal({ type: "client" });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                >
+                  <Plus size={14} /> Add Client
+                </button>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {clients.map((c) => (
+                  <div key={c._id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-base font-bold text-slate-950">{c.companyName}</h3>
+                        <p className="text-xs text-slate-500">{c.contactName || "—"}</p>
+                      </div>
+                      <Badge label={c.status} />
+                    </div>
+                    <div className="mt-3 space-y-1 text-xs text-slate-600">
+                      {c.email && <p>{c.email}</p>}
+                      {c.phone && <p>{c.phone}</p>}
+                      {c.gstin && <p className="font-mono-tech text-[11px]">GSTIN: {c.gstin}</p>}
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm({ title: "", clientId: c._id, clientName: c.companyName, category: "Web App", status: "Active", budget: 0, deadline: "", techStack: "", milestones: [] });
+                          setModal({ type: "project" });
+                        }}
+                        className="rounded-md bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700"
+                      >
+                        + Project
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm({ clientId: c._id, clientName: c.companyName, clientEmail: c.email, clientGstin: c.gstin, clientAddress: c.address, gstPercent: 18, items: [{ description: "Development Service", qty: 1, rate: 0 }] });
+                          setModal({ type: "invoice" });
+                        }}
+                        className="rounded-md bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"
+                      >
+                        + Invoice
+                      </button>
+                      <button type="button" onClick={() => { setForm(c); setModal({ type: "client" }); }} className="rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Edit</button>
+                      <button type="button" onClick={() => removeResource("clients", c._id, "client")} className="ml-auto text-rose-600"><Trash2 size={14} /></button>
+                    </div>
+                  </div>
+                ))}
+                {clients.length === 0 && <p className="col-span-full rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">No clients yet. Add your first client or convert a lead from Leads CRM.</p>}
+              </div>
+            </div>
+          )}
+
+          {/* 3. PROJECTS */}
+          {tab === "projects" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold">IT Projects ({projects.length})</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ title: "", clientName: "", category: "Web App", status: "Active", budget: 0, paidAmount: 0, deadline: "", manager: "", techStack: "", milestonesText: "Discovery & UI\nDevelopment\nQA & Launch" });
+                    setModal({ type: "project" });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                >
+                  <Plus size={14} /> New Project
+                </button>
+              </div>
+              <div className="grid gap-4 lg:grid-cols-2">
+                {projects.map((p) => (
+                  <div key={p._id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-mono-tech text-[10px] font-semibold text-indigo-600">{p.code} · {p.category}</span>
+                        <h3 className="font-display text-lg font-bold text-slate-950">{p.title}</h3>
+                        <p className="text-xs text-slate-500">{p.clientName || "Internal"} · Deadline: {p.deadline || "TBD"}</p>
+                      </div>
+                      <Badge label={p.status} />
+                    </div>
+                    <div className="mt-4 flex items-center gap-3">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-indigo-600" style={{ width: `${p.progress || 0}%` }} />
+                      </div>
+                      <span className="font-mono-tech text-xs font-bold text-slate-700">{p.progress || 0}%</span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-600">
+                      <span>Budget: <strong>{formatInr(p.budget)}</strong></span>
+                      <span>Received: <strong className="text-emerald-700">{formatInr(p.paidAmount)}</strong></span>
+                      {p.manager && <span>Lead: {p.manager}</span>}
+                    </div>
+                    {(p.milestones || []).length > 0 && (
+                      <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3">
+                        <p className="font-mono-tech text-[10px] uppercase tracking-wider text-slate-400">Milestones (click to toggle)</p>
+                        {p.milestones.map((m, idx) => (
+                          <button key={idx} type="button" onClick={() => toggleMilestone(p, idx)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs hover:bg-slate-50">
+                            <CheckCircle2 size={14} className={m.done ? "text-emerald-600" : "text-slate-300"} />
+                            <span className={m.done ? "text-slate-400 line-through" : "text-slate-800"}>{m.title}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm({
+                            ...p,
+                            techStack: Array.isArray(p.techStack) ? p.techStack.join(", ") : "",
+                            milestonesText: (p.milestones || []).map((m) => m.title).join("\n"),
+                          });
+                          setModal({ type: "project" });
+                        }}
+                        className="rounded-md border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700"
+                      >
+                        Edit
+                      </button>
+                      <button type="button" onClick={() => removeResource("projects", p._id, "project")} className="ml-auto text-rose-600"><Trash2 size={14} /></button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 4. SPRINT TASK BOARD (KANBAN) */}
+          {tab === "tasks" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold">Sprint Task Board ({tasks.length})</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ title: "", projectTitle: "", assignee: "", priority: "Medium", status: "Backlog", dueDate: "", estHours: 4 });
+                    setModal({ type: "task" });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                >
+                  <Plus size={14} /> Add Task
+                </button>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                {["Backlog", "In Progress", "Review", "Done"].map((col) => {
+                  const colTasks = tasks.filter((t) => (t.status || "Backlog") === col);
+                  return (
+                    <div key={col} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+                      <div className="mb-3 flex items-center justify-between px-1">
+                        <span className="font-display text-xs font-bold uppercase tracking-wider text-slate-700">{col}</span>
+                        <span className="rounded-full bg-white px-2 py-0.5 font-mono-tech text-[10px] font-bold text-slate-600">{colTasks.length}</span>
+                      </div>
+                      <div className="space-y-2.5">
+                        {colTasks.map((t) => (
+                          <div key={t._id} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+                            <div className="flex items-start justify-between gap-2">
+                              <Badge label={t.priority} />
+                              <button type="button" onClick={() => removeResource("tasks", t._id, "task")} className="text-slate-300 hover:text-rose-600"><Trash2 size={13} /></button>
+                            </div>
+                            <p className="mt-2 text-xs font-bold text-slate-950">{t.title}</p>
+                            {t.projectTitle && <p className="mt-1 text-[11px] text-indigo-600">{t.projectTitle}</p>}
+                            <p className="mt-1 text-[11px] text-slate-500">{t.assignee || "Unassigned"} {t.dueDate ? `· ${t.dueDate}` : ""}</p>
+                            <select
+                              value={t.status}
+                              onChange={(e) => submitResource("tasks", { ...t, status: e.target.value }, `Moved to ${e.target.value}`)}
+                              className="mt-2.5 h-7 w-full rounded-md border border-slate-200 bg-slate-50 px-2 text-[11px] font-semibold outline-none"
+                            >
+                              {["Backlog", "In Progress", "Review", "Done"].map((st) => (
+                                <option key={st} value={st}>{st}</option>
+                              ))}
+                            </select>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 5. HR, ATTENDANCE & PAYROLL */}
+          {tab === "hr" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-lg font-bold">Employees &amp; Daily Attendance ({employees.length})</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm({ name: "", role: "Developer", department: "Engineering", email: "", phone: "", salaryMonthly: 25000, status: "Active" });
+                      setModal({ type: "employee" });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                  >
+                    <Plus size={14} /> Add Employee
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 font-mono-tech text-[10px] uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Employee</th>
+                      <th className="px-4 py-3">Role / Dept</th>
+                      <th className="px-4 py-3">Monthly Salary</th>
+                      <th className="px-4 py-3">Attendance ({attDate})</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {employees.map((emp) => {
+                      const rec = attendance.find((a) => String(a.employeeId) === String(emp._id));
+                      return (
+                        <tr key={emp._id}>
+                          <td className="px-4 py-3">
+                            <p className="font-bold text-slate-950">{emp.name}</p>
+                            <p className="font-mono-tech text-[10px] text-slate-400">{emp.empCode}</p>
+                          </td>
+                          <td className="px-4 py-3 text-slate-600">{emp.role} · {emp.department}</td>
+                          <td className="px-4 py-3 font-semibold text-slate-900">{formatInr(emp.salaryMonthly)}</td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap gap-1">
+                              {["Present", "Half-Day", "Leave", "Absent"].map((st) => (
+                                <button
+                                  key={st}
+                                  type="button"
+                                  onClick={() => markAttendance(emp, st)}
+                                  className={`rounded-md px-2 py-1 text-[10px] font-bold transition ${
+                                    rec?.status === st
+                                      ? BADGE_CLS[st]
+                                      : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                                  }`}
+                                >
+                                  {st}
+                                </button>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button type="button" onClick={() => { setForm(emp); setModal({ type: "employee" }); }} className="mr-2 font-semibold text-indigo-600">Edit</button>
+                            <button type="button" onClick={() => removeResource("employees", emp._id, "employee")} className="text-rose-600"><Trash2 size={13} className="inline" /></button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {employees.length === 0 && (
+                      <tr><td colSpan={5} className="p-8 text-center text-slate-500">No employees added yet.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* PAYROLL */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-slate-950">Monthly Payroll Generator</h3>
+                    <p className="text-xs text-slate-500">Calculates net pay from attendance (26 working days) &amp; posts directly to Expenses.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input type="month" value={payrollMonth} onChange={(e) => setPayrollMonth(e.target.value)} className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold" />
+                    <button type="button" onClick={() => runPayroll(false)} className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">Preview Payroll</button>
+                    <button type="button" onClick={() => runPayroll(true)} className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500">Post to Expenses</button>
+                  </div>
+                </div>
+                {payroll && (
+                  <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-xs">
+                    {payroll.breakdown.map((row) => (
+                      <div key={row.employeeId} className="flex flex-wrap items-center justify-between rounded-lg bg-slate-50 px-3.5 py-2">
+                        <span className="font-bold text-slate-900">{row.name} ({row.role})</span>
+                        <span className="text-slate-500">P:{row.present} H:{row.halfDays} L:{row.leaves} A:{row.absent}</span>
+                        <span className="font-bold text-emerald-700">Net: {formatInr(row.netPay)}</span>
+                      </div>
+                    ))}
+                    <p className="pt-2 text-right font-display text-sm font-extrabold text-slate-950">
+                      Total Net Payroll ({payroll.month}): {formatInr(payroll.totalNet)}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 6. GST INVOICES */}
+          {tab === "invoices" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold">GST Invoices ({invoices.length})</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ clientName: "", clientEmail: "", clientGstin: "", projectTitle: "", gstPercent: 18, dueDate: "", notes: "", items: [{ description: "Software Development", qty: 1, rate: 0 }] });
+                    setModal({ type: "invoice" });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                >
+                  <Plus size={14} /> Create GST Invoice
+                </button>
+              </div>
+              <div className="space-y-3">
+                {invoices.map((inv) => (
+                  <div key={inv._id} className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono-tech text-xs font-bold text-indigo-700">{inv.invoiceNumber}</span>
+                        <Badge label={inv.status} />
+                      </div>
+                      <h3 className="mt-1 font-display text-base font-bold text-slate-950">{inv.clientName}</h3>
+                      <p className="text-xs text-slate-500">
+                        Total: <strong>{formatInr(inv.grandTotal)}</strong> (GST {inv.gstPercent}%) · Paid: <strong className="text-emerald-700">{formatInr(inv.paidAmount)}</strong> · Issue: {inv.issueDate}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {inv.status !== "Paid" && (
+                        <button type="button" onClick={() => recordPayment(inv)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500">+ Record Payment</button>
+                      )}
+                      <button type="button" onClick={() => printGstInvoice(inv)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50">
+                        <Printer size={13} /> Print GST PDF
+                      </button>
+                      <button type="button" onClick={() => removeResource("invoices", inv._id, "invoice")} className="rounded-lg border border-rose-200 px-2.5 py-1.5 text-rose-600 hover:bg-rose-50"><Trash2 size={13} /></button>
+                    </div>
+                  </div>
+                ))}
+                {invoices.length === 0 && <p className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">No invoices yet. Create your first GST Tax Invoice.</p>}
+              </div>
+            </div>
+          )}
+
+          {/* 7. EXPENSES */}
+          {tab === "expenses" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold">Company Expenses ({expenses.length})</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ title: "", category: "Cloud & Hosting", amount: 0, date: new Date().toISOString().slice(0, 10), vendor: "", paymentMode: "Bank Transfer" });
+                    setModal({ type: "expense" });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                >
+                  <Plus size={14} /> Add Expense
+                </button>
+              </div>
+              <div className="space-y-2.5">
+                {expenses.map((ex) => (
+                  <div key={ex._id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-xs">
+                    <div>
+                      <p className="text-sm font-bold text-slate-950">{ex.title}</p>
+                      <p className="text-slate-500">{ex.category} · {ex.vendor || "—"} · {ex.paymentMode} · {ex.date}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-display text-base font-extrabold text-rose-600">−{formatInr(ex.amount)}</span>
+                      <button type="button" onClick={() => removeResource("expenses", ex._id, "expense")} className="text-rose-500"><Trash2 size={14} /></button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 8. IT ASSETS */}
+          {tab === "assets" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold">IT Assets, Domains &amp; Renewals ({assets.length})</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ name: "", type: "Domain", assignedTo: "", vendor: "Hostinger", cost: 0, expiryDate: "", status: "Active" });
+                    setModal({ type: "asset" });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                >
+                  <Plus size={14} /> Add Asset
+                </button>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {assets.map((a) => (
+                  <div key={a._id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-mono-tech text-[10px] uppercase text-indigo-600">{a.type}</span>
+                        <h3 className="font-display text-base font-bold text-slate-950">{a.name}</h3>
+                      </div>
+                      <Badge label={a.status} />
+                    </div>
+                    <div className="mt-3 space-y-1 text-xs text-slate-600">
+                      <p>Vendor: {a.vendor || "—"} · Assigned: {a.assignedTo || "Company"}</p>
+                      <p>Cost: {formatInr(a.cost)} · Renewal/Expiry: <strong>{a.expiryDate || "—"}</strong></p>
+                    </div>
+                    <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3">
+                      <button type="button" onClick={() => { setForm(a); setModal({ type: "asset" }); }} className="text-xs font-semibold text-indigo-600">Edit</button>
+                      <button type="button" onClick={() => removeResource("assets", a._id, "asset")} className="ml-auto text-rose-600"><Trash2 size={14} /></button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 9. SUPPORT TICKETS */}
+          {tab === "tickets" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold">Client Support SLA Tickets ({tickets.length})</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ clientName: "", projectTitle: "", subject: "", priority: "Medium", status: "Open", assignee: "", description: "" });
+                    setModal({ type: "ticket" });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                >
+                  <Plus size={14} /> New Ticket
+                </button>
+              </div>
+              <div className="space-y-3">
+                {tickets.map((t) => (
+                  <div key={t._id} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono-tech text-[11px] font-bold text-indigo-700">{t.ticketNumber}</span>
+                        <Badge label={t.priority} />
+                        <Badge label={t.status} />
+                      </div>
+                      <h3 className="mt-1.5 font-display text-base font-bold text-slate-950">{t.subject}</h3>
+                      <p className="text-xs text-slate-500">{t.clientName} {t.projectTitle ? `· ${t.projectTitle}` : ""} {t.assignee ? `· Assigned: ${t.assignee}` : ""}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={t.status}
+                        onChange={(e) => submitResource("tickets", { ...t, status: e.target.value }, `Ticket ${e.target.value}`)}
+                        className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold"
+                      >
+                        {["Open", "In Progress", "Resolved", "Closed"].map((st) => <option key={st} value={st}>{st}</option>)}
+                      </select>
+                      <button type="button" onClick={() => removeResource("tickets", t._id, "ticket")} className="text-rose-600"><Trash2 size={14} /></button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* MODALS */}
+      {modal?.type === "client" && (
+        <Modal title={form._id ? "Edit Client" : "Add Client"} onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={labelCls}>Company Name *</label><input className={inputCls} value={form.companyName || ""} onChange={(e) => setForm({ ...form, companyName: e.target.value })} /></div>
+            <div><label className={labelCls}>Contact Person</label><input className={inputCls} value={form.contactName || ""} onChange={(e) => setForm({ ...form, contactName: e.target.value })} /></div>
+            <div><label className={labelCls}>Email</label><input className={inputCls} value={form.email || ""} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+            <div><label className={labelCls}>Phone</label><input className={inputCls} value={form.phone || ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+            <div><label className={labelCls}>GSTIN</label><input className={inputCls} value={form.gstin || ""} onChange={(e) => setForm({ ...form, gstin: e.target.value })} /></div>
+            <div><label className={labelCls}>Status</label><select className={inputCls} value={form.status || "Active"} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Active", "Prospect", "Paused", "Closed"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div className="sm:col-span-2"><label className={labelCls}>Address</label><input className={inputCls} value={form.address || ""} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
+          </div>
+          <button type="button" onClick={() => submitResource("clients", form, "Client saved!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Save Client</button>
+        </Modal>
+      )}
+
+      {modal?.type === "project" && (
+        <Modal title={form._id ? "Edit Project" : "New IT Project"} onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={labelCls}>Project Title *</label><input className={inputCls} value={form.title || ""} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+            <div><label className={labelCls}>Client Name</label><input className={inputCls} value={form.clientName || ""} onChange={(e) => setForm({ ...form, clientName: e.target.value })} /></div>
+            <div><label className={labelCls}>Category</label><select className={inputCls} value={form.category || "Web App"} onChange={(e) => setForm({ ...form, category: e.target.value })}>{["Web App", "Mobile App", "ERP / SaaS", "AI / Automation", "SEO / Growth", "Maintenance"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>Status</label><select className={inputCls} value={form.status || "Active"} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Planning", "Active", "Review", "On Hold", "Completed"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>Budget (₹)</label><input type="number" className={inputCls} value={form.budget ?? 0} onChange={(e) => setForm({ ...form, budget: Number(e.target.value) })} /></div>
+            <div><label className={labelCls}>Paid Amount (₹)</label><input type="number" className={inputCls} value={form.paidAmount ?? 0} onChange={(e) => setForm({ ...form, paidAmount: Number(e.target.value) })} /></div>
+            <div><label className={labelCls}>Deadline</label><input type="date" className={inputCls} value={form.deadline || ""} onChange={(e) => setForm({ ...form, deadline: e.target.value })} /></div>
+            <div><label className={labelCls}>Project Manager</label><input className={inputCls} value={form.manager || ""} onChange={(e) => setForm({ ...form, manager: e.target.value })} /></div>
+            <div className="sm:col-span-2"><label className={labelCls}>Tech Stack (comma separated)</label><input className={inputCls} value={form.techStack || ""} onChange={(e) => setForm({ ...form, techStack: e.target.value })} /></div>
+            <div className="sm:col-span-2"><label className={labelCls}>Milestones (one per line)</label><textarea rows={3} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" value={form.milestonesText || ""} onChange={(e) => setForm({ ...form, milestonesText: e.target.value })} /></div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const oldMap = new Map((form.milestones || []).map((m) => [m.title, m.done]));
+              const milestones = String(form.milestonesText || "")
+                .split("\n")
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .map((title) => ({ title, done: Boolean(oldMap.get(title)) }));
+              const techStack = String(form.techStack || "").split(",").map((s) => s.trim()).filter(Boolean);
+              submitResource("projects", { ...form, techStack, milestones }, "Project saved!");
+            }}
+            className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600"
+          >
+            Save Project
+          </button>
+        </Modal>
+      )}
+
+      {modal?.type === "task" && (
+        <Modal title="Add Sprint Task" onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2"><label className={labelCls}>Task Title *</label><input className={inputCls} value={form.title || ""} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+            <div><label className={labelCls}>Project</label><input className={inputCls} value={form.projectTitle || ""} onChange={(e) => setForm({ ...form, projectTitle: e.target.value })} /></div>
+            <div><label className={labelCls}>Assignee</label><input className={inputCls} value={form.assignee || ""} onChange={(e) => setForm({ ...form, assignee: e.target.value })} /></div>
+            <div><label className={labelCls}>Priority</label><select className={inputCls} value={form.priority || "Medium"} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["Low", "Medium", "High", "Urgent"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>Due Date</label><input type="date" className={inputCls} value={form.dueDate || ""} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div>
+          </div>
+          <button type="button" onClick={() => submitResource("tasks", form, "Task created!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Save Task</button>
+        </Modal>
+      )}
+
+      {modal?.type === "employee" && (
+        <Modal title={form._id ? "Edit Employee" : "Add Employee"} onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={labelCls}>Full Name *</label><input className={inputCls} value={form.name || ""} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+            <div><label className={labelCls}>Role / Title</label><input className={inputCls} value={form.role || ""} onChange={(e) => setForm({ ...form, role: e.target.value })} /></div>
+            <div><label className={labelCls}>Department</label><select className={inputCls} value={form.department || "Engineering"} onChange={(e) => setForm({ ...form, department: e.target.value })}>{["Engineering", "Design", "QA", "Sales", "HR", "Operations", "Management"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>Monthly Salary (₹)</label><input type="number" className={inputCls} value={form.salaryMonthly ?? 0} onChange={(e) => setForm({ ...form, salaryMonthly: Number(e.target.value) })} /></div>
+            <div><label className={labelCls}>Email</label><input className={inputCls} value={form.email || ""} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+            <div><label className={labelCls}>Phone</label><input className={inputCls} value={form.phone || ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+            <div><label className={labelCls}>Status</label><select className={inputCls} value={form.status || "Active"} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Active", "Notice", "Inactive"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>UPI / Bank</label><input className={inputCls} value={form.upiOrBank || ""} onChange={(e) => setForm({ ...form, upiOrBank: e.target.value })} /></div>
+          </div>
+          <button type="button" onClick={() => submitResource("employees", form, "Employee saved!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Save Employee</button>
+        </Modal>
+      )}
+
+      {modal?.type === "invoice" && (
+        <Modal title="Create GST Tax Invoice" onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={labelCls}>Client Name *</label><input className={inputCls} value={form.clientName || ""} onChange={(e) => setForm({ ...form, clientName: e.target.value })} /></div>
+            <div><label className={labelCls}>Client GSTIN</label><input className={inputCls} value={form.clientGstin || ""} onChange={(e) => setForm({ ...form, clientGstin: e.target.value })} /></div>
+            <div><label className={labelCls}>Project</label><input className={inputCls} value={form.projectTitle || ""} onChange={(e) => setForm({ ...form, projectTitle: e.target.value })} /></div>
+            <div><label className={labelCls}>GST %</label><select className={inputCls} value={form.gstPercent ?? 18} onChange={(e) => setForm({ ...form, gstPercent: Number(e.target.value) })}><option value={18}>18% GST</option><option value={12}>12% GST</option><option value={5}>5% GST</option><option value={0}>0% (Export / Exempt)</option></select></div>
+            <div><label className={labelCls}>Due Date</label><input type="date" className={inputCls} value={form.dueDate || ""} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div>
+            <div><label className={labelCls}>Client Email</label><input className={inputCls} value={form.clientEmail || ""} onChange={(e) => setForm({ ...form, clientEmail: e.target.value })} /></div>
+          </div>
+          <div className="mt-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <label className={labelCls}>Invoice Line Items</label>
+              <button type="button" onClick={() => setForm({ ...form, items: [...(form.items || []), { description: "", qty: 1, rate: 0 }] })} className="text-xs font-semibold text-indigo-600">+ Add Row</button>
+            </div>
+            {(form.items || []).map((it, idx) => (
+              <div key={idx} className="grid grid-cols-[1fr_70px_110px] gap-2">
+                <input placeholder="Service description" className={inputCls} value={it.description} onChange={(e) => { const next = [...form.items]; next[idx] = { ...it, description: e.target.value }; setForm({ ...form, items: next }); }} />
+                <input type="number" placeholder="Qty" className={inputCls} value={it.qty} onChange={(e) => { const next = [...form.items]; next[idx] = { ...it, qty: Number(e.target.value) }; setForm({ ...form, items: next }); }} />
+                <input type="number" placeholder="Rate ₹" className={inputCls} value={it.rate} onChange={(e) => { const next = [...form.items]; next[idx] = { ...it, rate: Number(e.target.value) }; setForm({ ...form, items: next }); }} />
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={() => submitResource("invoices", form, "GST Invoice created!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Generate GST Invoice</button>
+        </Modal>
+      )}
+
+      {modal?.type === "expense" && (
+        <Modal title="Add Expense" onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2"><label className={labelCls}>Title *</label><input className={inputCls} value={form.title || ""} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+            <div><label className={labelCls}>Category</label><select className={inputCls} value={form.category || "Other"} onChange={(e) => setForm({ ...form, category: e.target.value })}>{["Salary", "Cloud & Hosting", "Software", "Marketing", "Office & Rent", "Travel", "Other"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>Amount (₹) *</label><input type="number" className={inputCls} value={form.amount ?? 0} onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })} /></div>
+            <div><label className={labelCls}>Vendor</label><input className={inputCls} value={form.vendor || ""} onChange={(e) => setForm({ ...form, vendor: e.target.value })} /></div>
+            <div><label className={labelCls}>Payment Mode</label><select className={inputCls} value={form.paymentMode || "Bank Transfer"} onChange={(e) => setForm({ ...form, paymentMode: e.target.value })}>{["UPI", "Bank Transfer", "Card", "Cash"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>Date</label><input type="date" className={inputCls} value={form.date || ""} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
+          </div>
+          <button type="button" onClick={() => submitResource("expenses", form, "Expense saved!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Save Expense</button>
+        </Modal>
+      )}
+
+      {modal?.type === "asset" && (
+        <Modal title={form._id ? "Edit IT Asset" : "Add IT Asset / Renewal"} onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={labelCls}>Asset / Domain Name *</label><input className={inputCls} value={form.name || ""} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+            <div><label className={labelCls}>Type</label><select className={inputCls} value={form.type || "Domain"} onChange={(e) => setForm({ ...form, type: e.target.value })}>{["Laptop / Device", "Domain", "Hosting", "SSL Certificate", "SaaS License", "Other"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>Vendor</label><input className={inputCls} value={form.vendor || ""} onChange={(e) => setForm({ ...form, vendor: e.target.value })} /></div>
+            <div><label className={labelCls}>Cost (₹)</label><input type="number" className={inputCls} value={form.cost ?? 0} onChange={(e) => setForm({ ...form, cost: Number(e.target.value) })} /></div>
+            <div><label className={labelCls}>Assigned To</label><input className={inputCls} value={form.assignedTo || ""} onChange={(e) => setForm({ ...form, assignedTo: e.target.value })} /></div>
+            <div><label className={labelCls}>Expiry / Renewal Date</label><input type="date" className={inputCls} value={form.expiryDate || ""} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} /></div>
+          </div>
+          <button type="button" onClick={() => submitResource("assets", form, "Asset saved!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Save Asset</button>
+        </Modal>
+      )}
+
+      {modal?.type === "ticket" && (
+        <Modal title="New Support Ticket" onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2"><label className={labelCls}>Subject *</label><input className={inputCls} value={form.subject || ""} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></div>
+            <div><label className={labelCls}>Client Name *</label><input className={inputCls} value={form.clientName || ""} onChange={(e) => setForm({ ...form, clientName: e.target.value })} /></div>
+            <div><label className={labelCls}>Project</label><input className={inputCls} value={form.projectTitle || ""} onChange={(e) => setForm({ ...form, projectTitle: e.target.value })} /></div>
+            <div><label className={labelCls}>Priority</label><select className={inputCls} value={form.priority || "Medium"} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["Low", "Medium", "High", "Critical"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>Assignee</label><input className={inputCls} value={form.assignee || ""} onChange={(e) => setForm({ ...form, assignee: e.target.value })} /></div>
+          </div>
+          <button type="button" onClick={() => submitResource("tickets", form, "Ticket created!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">Create Ticket</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+export default ItErp;
