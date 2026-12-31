@@ -10,6 +10,7 @@ import {
   Kanban,
   Lock,
   LogOut,
+  PhoneCall,
   Plus,
   Send,
   ShieldCheck,
@@ -20,6 +21,7 @@ import {
 import API from "../api/api";
 import { formatInr } from "../admin/pages/erp/printInvoice";
 import HrSuite from "../admin/pages/HrSuite";
+import LiveCalls from "../admin/pages/LiveCalls";
 import StaffCopilot from "../components/StaffCopilot";
 
 const STAFF_TOKEN_KEY = "dia_staff_erp_token";
@@ -295,6 +297,7 @@ function TeamErpPortal() {
     { id: "projects", label: "Projects", icon: Briefcase },
     { id: "leaves", label: "Attendance & Leaves", icon: CalendarDays },
     { id: "copilot", label: "DIVA Copilot", icon: Sparkles },
+    { id: "live-calls", label: "Live Calls", icon: PhoneCall },
     ...(data.deptTasks?.length ? [{ id: "dept", label: "Department Tasks", icon: Users }] : []),
     ...(data.hrSection ? [{ id: "hr", label: "Full HR Admin", icon: Users }] : []),
     ...(data.financeSection ? [{ id: "finance", label: "Finance Desk", icon: FileText }] : []),
@@ -621,6 +624,7 @@ function TeamErpPortal() {
         )}
 
         {tab === "copilot" && <StaffCopilot token={token} profile={p} />}
+        {tab === "live-calls" && <LiveCalls authToken={token} />}
 
         {tab === "finance" && data.financeSection && (
           <div className="rounded-2xl border border-slate-200 bg-white p-6">

@@ -1408,7 +1408,7 @@ function AiStudio() {
           </form>
         </div>
       )}
-      <LiveVoiceCallModal open={callOpen} onClose={() => setCallOpen(false)} voiceLang={voiceLang} />
+      <LiveVoiceCallModal open={callOpen} onClose={() => setCallOpen(false)} voiceLang={voiceLang} chatHistory={activeThread?.messages || []} />
     </div>
   );
 }

@@ -17,6 +17,7 @@ const erpExtendedRoute = require('./routes/erpExtendedRoute')
 const hrRoute = require('./routes/hrRoute')
 const aiStudioRoute = require('./routes/aiStudioRoute')
 const toolsRoute = require('./routes/toolsRoute')
+const liveCallRoute = require('./routes/liveCallRoute')
 
 const mongoose = require('mongoose')
 const app = express();
@@ -40,6 +41,7 @@ app.use('/api', erpExtendedRoute)
 app.use('/api', hrRoute)
 app.use('/api', aiStudioRoute)
 app.use('/api', toolsRoute)
+app.use('/api', liveCallRoute)
 
 
 

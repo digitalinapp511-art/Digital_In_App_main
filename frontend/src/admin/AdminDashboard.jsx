@@ -13,6 +13,7 @@ import {
   Lock,
   LogOut,
   Menu,
+  PhoneCall,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -20,6 +21,9 @@ import {
   X,
 } from "lucide-react";
 
+import axios from "axios";
+import API from "../api/api";
+import LiveCalls from "./pages/LiveCalls";
 import WebsiteControl from "./pages/WebsiteControl";
 import ItErp from "./pages/ItErp";
 import HrSuite from "./pages/HrSuite";
@@ -36,11 +40,12 @@ import BlogList from "./pages/BlogList";
 import Security from "./pages/Security";
 import AdminList from "./pages/adminList";
 import { Avatar } from "./components/AdminUI";
-import { clearAdminSession, getAdminSession, IDLE_TIMEOUT_MS } from "./auth";
+import { clearAdminSession, getAdminSession, getAuthHeaders, IDLE_TIMEOUT_MS } from "./auth";
 import logoImg from "../assets/logo.png";
 
 const navItems = [
   { id: "site-control", icon: SlidersHorizontal, label: "Website Control" },
+  { id: "live-calls", icon: PhoneCall, label: "Live Calls" },
   { id: "erp", icon: Building2, label: "IT Company ERP" },
   { id: "hr", icon: Users, label: "HR Management" },
   { id: "diva-training", icon: Sparkles, label: "DIVA AI Training" },
@@ -59,6 +64,7 @@ const navItems = [
 
 const pages = {
   "site-control": WebsiteControl,
+  "live-calls": LiveCalls,
   erp: ItErp,
   hr: HrSuite,
   "diva-training": DivaAiTraining,
@@ -104,6 +110,20 @@ function AdminDashboard() {
   }, [location.pathname]);
 
   const Page = pages[active];
+  const [waitingCalls, setWaitingCalls] = useState(0);
+
+  useEffect(() => {
+    if (!API) return;
+    const poll = () => {
+      axios
+        .get(`${API}/live-calls/queue`, { headers: getAuthHeaders() })
+        .then((res) => setWaitingCalls(Number(res.data?.waitingCount || 0)))
+        .catch(() => {});
+    };
+    poll();
+    const id = setInterval(poll, 5000);
+    return () => clearInterval(id);
+  }, []);
 
   const goTo = (id) => {
     navigate(id === "site-control" ? "/admin" : `/admin/${id}`);
@@ -213,7 +233,12 @@ function AdminDashboard() {
                   }`}
                 >
                   <Icon size={17} className="shrink-0" />
-                  {!collapsed && <span>{item.label}</span>}
+                  {!collapsed && <span className="flex-1 text-left">{item.label}</span>}
+                  {item.id === "live-calls" && waitingCalls > 0 && (
+                    <span className="rounded-full bg-rose-500 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-white animate-pulse">
+                      {waitingCalls}
+                    </span>
+                  )}
                 </button>
               );
             })}
