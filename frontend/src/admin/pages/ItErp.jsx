@@ -2,20 +2,26 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import {
   AlertTriangle,
+  ArrowRight,
+  BellRing,
   Briefcase,
   Building2,
   CheckCircle2,
   CreditCard,
   FileText,
+  GitBranch,
   HardDrive,
   Kanban,
+  KeyRound,
   LayoutDashboard,
   LifeBuoy,
+  Megaphone,
   MessageSquare,
   Plus,
   Printer,
   RefreshCw,
   Send,
+  Sparkles,
   Star,
   Trash2,
   TrendingUp,
@@ -23,10 +29,51 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 import API from "../../api/api";
 import { getAuthHeaders } from "../auth";
 import { formatInr, printGstInvoice } from "./erp/printInvoice";
 import { printQuotation, printSalarySlip } from "./erp/printDocs";
+
+const CORE_DEPARTMENTS = [
+  "Sales & CRM",
+  "HR & Admin",
+  "Development",
+  "Design & UI/UX",
+  "Digital Marketing",
+  "SEO Department",
+  "Finance & Accounts",
+  "Project Management",
+  "Customer Support",
+  "IT & DevOps",
+];
+
+const ERP_ROLES = [
+  "CEO / Founder",
+  "Department Head",
+  "Project Manager",
+  "Team Leader",
+  "Employee",
+  "HR Manager",
+  "Accountant",
+];
+
+const WORKFLOW_STAGES = [
+  "Sales",
+  "Planning & PM",
+  "UI/UX Design",
+  "Development",
+  "QA & Testing",
+  "SEO & Marketing",
+  "Finance & Billing",
+  "Delivered",
+];
+
+const makeWaLink = (phone = "", text = "") => {
+  const digits = String(phone || "").replace(/\D/g, "");
+  const target = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${target || "917419064919"}?text=${encodeURIComponent(text)}`;
+};
 
 const CANNED_REPLIES = [
   { label: "Investigating", text: "Hi, thank you for reporting this. Our engineering team is actively investigating the issue and will share an update shortly." },
@@ -51,14 +98,17 @@ function getTicketSla(t) {
 }
 
 const TABS = [
-  { id: "overview", label: "Dashboard", icon: LayoutDashboard },
-  { id: "clients", label: "Clients", icon: Building2 },
+  { id: "overview", label: "CEO Dashboard", icon: LayoutDashboard },
+  { id: "workflow", label: "Workflow Pipeline", icon: GitBranch },
+  { id: "clients", label: "Sales & Clients", icon: Building2 },
   { id: "projects", label: "Projects", icon: Briefcase },
-  { id: "tasks", label: "Sprint Board", icon: Kanban },
-  { id: "hr", label: "HR & Payroll", icon: Users },
+  { id: "tasks", label: "Dept Sprint Board", icon: Kanban },
+  { id: "marketing", label: "Marketing & SEO", icon: Megaphone },
+  { id: "hr", label: "HR, Leaves & Payroll", icon: Users },
+  { id: "ai", label: "AI Performance", icon: Sparkles },
   { id: "invoices", label: "GST Invoices", icon: FileText },
   { id: "expenses", label: "Expenses", icon: Wallet },
-  { id: "assets", label: "IT Assets", icon: HardDrive },
+  { id: "assets", label: "IT & DevOps", icon: HardDrive },
   { id: "tickets", label: "Support SLA", icon: LifeBuoy },
 ];
 
@@ -130,6 +180,12 @@ function ItErp() {
   const [expenses, setExpenses] = useState([]);
   const [assets, setAssets] = useState([]);
   const [tickets, setTickets] = useState([]);
+  const [deptAnalytics, setDeptAnalytics] = useState(null);
+  const [aiPerf, setAiPerf] = useState([]);
+  const [leaves, setLeaves] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
+  const [deptFilter, setDeptFilter] = useState("All");
+  const [digestBusy, setDigestBusy] = useState(false);
   const [payroll, setPayroll] = useState(null);
   const [payrollMonth, setPayrollMonth] = useState(() => new Date().toISOString().slice(0, 7));
 
@@ -155,7 +211,7 @@ function ItErp() {
     setLoading(true);
     setError("");
     try {
-      const [ov, cl, pr, tk, em, at, inv, ex, as, ti] = await Promise.all([
+      const [ov, cl, pr, tk, em, at, inv, ex, as, ti, da, ai, lv, cm] = await Promise.all([
         axios.get(`${API}/erp/overview`, headers()),
         axios.get(`${API}/erp/clients`, headers()),
         axios.get(`${API}/erp/projects`, headers()),
@@ -166,6 +222,10 @@ function ItErp() {
         axios.get(`${API}/erp/expenses`, headers()),
         axios.get(`${API}/erp/assets`, headers()),
         axios.get(`${API}/erp/tickets`, headers()),
+        axios.get(`${API}/erp/department-analytics`, headers()),
+        axios.get(`${API}/erp/ai-performance`, headers()),
+        axios.get(`${API}/erp/leaves`, headers()),
+        axios.get(`${API}/erp/campaigns`, headers()),
       ]);
       setOverview(ov.data);
       setClients(cl.data.items || []);
@@ -177,6 +237,10 @@ function ItErp() {
       setExpenses(ex.data.items || []);
       setAssets(as.data.items || []);
       setTickets(ti.data.items || []);
+      setDeptAnalytics(da.data);
+      setAiPerf(ai.data.analysis || []);
+      setLeaves(lv.data.items || []);
+      setCampaigns(cm.data.items || []);
     } catch (err) {
       setError(err?.response?.data?.message || "Failed to load ERP data.");
     } finally {
@@ -296,6 +360,66 @@ function ItErp() {
     }
   };
 
+  const runEmailDigest = async () => {
+    setDigestBusy(true);
+    try {
+      const res = await axios.post(`${API}/erp/automations/run-alerts`, {}, headers());
+      const c = res.data?.counts || {};
+      flash(
+        `Digest ${res.data?.emailed ? "emailed" : "checked"}: ${c.expiringAssets} renewals, ${c.overdueInvoices} overdue, ${c.pendingLeaves} leaves.`
+      );
+    } catch (err) {
+      alert(err?.response?.data?.message || "Failed to run automation alerts.");
+    } finally {
+      setDigestBusy(false);
+    }
+  };
+
+  const advanceProjectStage = async (project, targetStage) => {
+    try {
+      const res = await axios.post(
+        `${API}/erp/projects/${project._id}/advance-stage`,
+        { stage: targetStage, spawnTasks: true },
+        headers()
+      );
+      const added = res.data?.createdTasks?.length || 0;
+      flash(`Moved "${project.title}" → ${targetStage}${added ? ` (+${added} auto-task)` : ""}`);
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.message || "Failed to advance workflow stage.");
+    }
+  };
+
+  const reviewLeave = async (leaveId, status) => {
+    try {
+      await axios.put(`${API}/erp/leaves/${leaveId}`, { status }, headers());
+      flash(`Leave ${status} & employee notified by email.`);
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.message || "Failed to update leave.");
+    }
+  };
+
+  const saveStaffAccess = async () => {
+    try {
+      await axios.post(
+        `${API}/erp/employees/${form._id}/access`,
+        {
+          erpRole: form.erpRole,
+          isDeptHead: Boolean(form.isDeptHead),
+          portalEnabled: Boolean(form.portalEnabled),
+          password: form.newPassword || undefined,
+        },
+        headers()
+      );
+      setModal(null);
+      flash(`Staff RBAC login updated for ${form.name}!`);
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.message || "Failed to update login access.");
+    }
+  };
+
   const s = overview?.summary || {};
 
   return (
@@ -314,13 +438,31 @@ function ItErp() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadAll}
-          className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white hover:bg-white/[0.12]"
-        >
-          <RefreshCw size={13} /> Sync ERP
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="/erp-login"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25"
+          >
+            <KeyRound size={13} /> Team ERP Login
+          </a>
+          <button
+            type="button"
+            disabled={digestBusy}
+            onClick={runEmailDigest}
+            className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/[0.12] disabled:opacity-50"
+          >
+            <BellRing size={13} /> {digestBusy ? "Sending..." : "Run Email Alerts"}
+          </button>
+          <button
+            type="button"
+            onClick={loadAll}
+            className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/[0.12]"
+          >
+            <RefreshCw size={13} /> Sync ERP
+          </button>
+        </div>
       </div>
 
       {toast && (
@@ -388,6 +530,44 @@ function ItErp() {
                 ))}
               </div>
 
+              {/* 10-DEPARTMENT LIVE PERFORMANCE BARS */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-base font-bold text-slate-950">
+                      10-Department Live Performance
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Overall task completion: <strong>{deptAnalytics?.overallCompletion ?? 0}%</strong> · Click any department to filter its tasks.
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-indigo-50 px-3 py-1 font-mono-tech text-[10px] font-bold text-indigo-700">
+                    Leads Won: {deptAnalytics?.wonLeads ?? 0}/{deptAnalytics?.totalLeads ?? 0}
+                  </span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  {(deptAnalytics?.departments || []).map((d) => (
+                    <button
+                      key={d.department}
+                      type="button"
+                      onClick={() => { setDeptFilter(d.department); setTab("tasks"); }}
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-left transition hover:border-indigo-300 hover:bg-indigo-50/40"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate text-xs font-bold text-slate-900">{d.department}</span>
+                        <span className="font-mono-tech text-[11px] font-bold text-indigo-600">{d.completionPct}%</span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div className="h-full rounded-full bg-indigo-600" style={{ width: `${d.completionPct}%` }} />
+                      </div>
+                      <p className="mt-2 text-[10px] text-slate-500">
+                        {d.employees} staff · {d.metricLabel}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="grid gap-6 lg:grid-cols-2">
                 <div className="rounded-2xl border border-slate-200 bg-white p-6">
                   <div className="mb-4 flex items-center justify-between">
@@ -443,6 +623,52 @@ function ItErp() {
                     )}
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* WORKFLOW PIPELINE (8-STAGE AUTOMATION) */}
+          {tab === "workflow" && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-lg font-bold">Cross-Department Project Workflow</h2>
+                <p className="text-xs text-slate-500">
+                  Sales → PM → UI/UX → Development → QA → SEO &amp; Marketing → Finance → Delivered. Advancing a stage auto-spawns the next department&apos;s tasks!
+                </p>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                {WORKFLOW_STAGES.map((stage, idx) => {
+                  const stageProjects = projects.filter((p) => (p.stage || "Planning & PM") === stage);
+                  const nextStage = WORKFLOW_STAGES[idx + 1];
+                  return (
+                    <div key={stage} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+                      <div className="mb-3 flex items-center justify-between">
+                        <span className="font-display text-xs font-bold text-slate-800">{idx + 1}. {stage}</span>
+                        <span className="rounded-full bg-white px-2 py-0.5 font-mono-tech text-[10px] font-bold text-slate-600">{stageProjects.length}</span>
+                      </div>
+                      <div className="space-y-2.5">
+                        {stageProjects.map((p) => (
+                          <div key={p._id} className="rounded-xl border border-slate-200 bg-white p-3.5">
+                            <p className="text-xs font-bold text-slate-950">{p.title}</p>
+                            <p className="mt-0.5 text-[11px] text-slate-500">{p.clientName || "Internal"} · {p.progress || 0}%</p>
+                            {nextStage && (
+                              <button
+                                type="button"
+                                onClick={() => advanceProjectStage(p, nextStage)}
+                                className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-500"
+                              >
+                                Move to {nextStage} <ArrowRight size={11} />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        {stageProjects.length === 0 && (
+                          <p className="rounded-lg border border-dashed border-slate-200 py-5 text-center text-[11px] text-slate-400">Empty</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -509,6 +735,15 @@ function ItErp() {
                       >
                         + Quote
                       </button>
+                      <a
+                        href={makeWaLink(c.phone, `Hi ${c.contactName || c.companyName}, greetings from Digital In App Pvt. Ltd.! Following up on your project.`)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"
+                        title="WhatsApp Follow-up"
+                      >
+                        <FaWhatsapp size={11} /> WA
+                      </a>
                       <button type="button" onClick={() => { setForm(c); setModal({ type: "client" }); }} className="rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Edit</button>
                       <button type="button" onClick={() => removeResource("clients", c._id, "client")} className="ml-auto text-rose-600"><Trash2 size={14} /></button>
                     </div>
@@ -594,12 +829,14 @@ function ItErp() {
           {/* 4. SPRINT TASK BOARD (KANBAN) */}
           {tab === "tasks" && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold">Sprint Task Board ({tasks.length})</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold">
+                  Department Sprint Board ({deptFilter === "All" ? tasks.length : tasks.filter((t) => (t.department || "Development") === deptFilter).length})
+                </h2>
                 <button
                   type="button"
                   onClick={() => {
-                    setForm({ title: "", projectTitle: "", assignee: "", priority: "Medium", status: "Backlog", dueDate: "", estHours: 4 });
+                    setForm({ title: "", projectTitle: "", department: deptFilter === "All" ? "Development" : deptFilter, taskType: "Feature", assignee: "", assigneeEmail: "", priority: "Medium", status: "Backlog", dueDate: "", estHours: 4 });
                     setModal({ type: "task" });
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
@@ -607,9 +844,27 @@ function ItErp() {
                   <Plus size={14} /> Add Task
                 </button>
               </div>
+              <div className="flex flex-wrap gap-1.5">
+                {["All", ...CORE_DEPARTMENTS].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDeptFilter(d)}
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                      deptFilter === d ? "bg-indigo-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 {["Backlog", "In Progress", "Review", "Done"].map((col) => {
-                  const colTasks = tasks.filter((t) => (t.status || "Backlog") === col);
+                  const colTasks = tasks.filter(
+                    (t) =>
+                      (t.status || "Backlog") === col &&
+                      (deptFilter === "All" || (t.department || "Development") === deptFilter)
+                  );
                   return (
                     <div key={col} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
                       <div className="mb-3 flex items-center justify-between px-1">
@@ -620,7 +875,10 @@ function ItErp() {
                         {colTasks.map((t) => (
                           <div key={t._id} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
                             <div className="flex items-start justify-between gap-2">
-                              <Badge label={t.priority} />
+                              <div className="flex flex-wrap gap-1">
+                                <Badge label={t.priority} />
+                                {t.department && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-semibold text-slate-600">{t.department}</span>}
+                              </div>
                               <button type="button" onClick={() => removeResource("tasks", t._id, "task")} className="text-slate-300 hover:text-rose-600"><Trash2 size={13} /></button>
                             </div>
                             <p className="mt-2 text-xs font-bold text-slate-950">{t.title}</p>
@@ -641,6 +899,91 @@ function ItErp() {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {/* MARKETING & SEO CAMPAIGNS */}
+          {tab === "marketing" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-lg font-bold">Digital Marketing &amp; SEO / AI SEO ({campaigns.length})</h2>
+                  <p className="text-xs text-slate-500">Track Google Ads, Meta Ads, Social Media, On-Page, Local GBP &amp; AI SEO / GEO keywords.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({ department: "SEO Department", title: "", clientName: "", channel: "AI SEO / GEO", targetKeyword: "", rankingPos: 0, budget: 0, spent: 0, leadsGenerated: 0, owner: "", status: "Active" });
+                    setModal({ type: "campaign" });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                >
+                  <Plus size={14} /> Add Campaign / SEO Task
+                </button>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {campaigns.map((c) => (
+                  <div key={c._id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-indigo-700">{c.channel}</span>
+                      <Badge label={c.status} />
+                    </div>
+                    <h3 className="mt-2 font-display text-base font-bold text-slate-950">{c.title}</h3>
+                    <p className="text-xs text-slate-500">{c.department} {c.clientName ? `· ${c.clientName}` : ""}</p>
+                    <div className="mt-3 space-y-1 text-xs text-slate-600">
+                      {c.targetKeyword && <p>Keyword: <strong>{c.targetKeyword}</strong> {c.rankingPos ? `(Rank #${c.rankingPos})` : ""}</p>}
+                      <p>Budget: {formatInr(c.budget)} · Spent: {formatInr(c.spent)} · Leads: <strong>{c.leadsGenerated || 0}</strong></p>
+                    </div>
+                    <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+                      <button type="button" onClick={() => { setForm(c); setModal({ type: "campaign" }); }} className="text-xs font-semibold text-indigo-600">Edit</button>
+                      <button type="button" onClick={() => removeResource("campaigns", c._id, "campaign")} className="ml-auto text-rose-600"><Trash2 size={14} /></button>
+                    </div>
+                  </div>
+                ))}
+                {campaigns.length === 0 && (
+                  <p className="col-span-full rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+                    No SEO or Marketing campaigns added yet.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* AI EMPLOYEE PERFORMANCE */}
+          {tab === "ai" && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-lg font-bold">AI Employee Performance &amp; KPI Analysis</h2>
+                <p className="text-xs text-slate-500">Live score (0–100) calculated from Attendance (45%), Task Velocity (45%), and Reliability (10%).</p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {aiPerf.map((row) => (
+                  <div key={row.employeeId} className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-base font-bold text-slate-950">{row.name}</h3>
+                        <p className="text-xs text-slate-500">{row.department} · {row.erpRole}</p>
+                      </div>
+                      <span className={`rounded-xl px-2.5 py-1 font-display text-lg font-extrabold ${row.score >= 85 ? "bg-emerald-50 text-emerald-700" : row.score >= 70 ? "bg-indigo-50 text-indigo-700" : "bg-amber-50 text-amber-800"}`}>
+                        {row.score}
+                      </span>
+                    </div>
+                    <p className="mt-2 inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 font-mono-tech text-[10px] font-bold text-slate-700">
+                      {row.grade}
+                    </p>
+                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg bg-slate-50 p-2">Attendance: <strong>{row.attendancePct}%</strong></div>
+                      <div className="rounded-lg bg-slate-50 p-2">Tasks: <strong>{row.doneTasks}/{row.totalTasks}</strong></div>
+                    </div>
+                    <p className="mt-3 text-xs leading-5 text-slate-600">💡 {row.insight}</p>
+                  </div>
+                ))}
+                {aiPerf.length === 0 && (
+                  <p className="col-span-full rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+                    Add active employees in HR &amp; Payroll to generate live AI KPI insights.
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -706,6 +1049,14 @@ function ItErp() {
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => { setForm({ ...emp, newPassword: "" }); setModal({ type: "staffAccess" }); }}
+                              className="mr-2 inline-flex items-center gap-1 rounded bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700"
+                              title="Manage RBAC ERP Login"
+                            >
+                              <KeyRound size={11} /> {emp.portalEnabled ? "Access" : "Grant Login"}
+                            </button>
                             <button type="button" onClick={() => { setForm(emp); setModal({ type: "employee" }); }} className="mr-2 font-semibold text-indigo-600">Edit</button>
                             <button type="button" onClick={() => removeResource("employees", emp._id, "employee")} className="text-rose-600"><Trash2 size={13} className="inline" /></button>
                           </td>
@@ -717,6 +1068,34 @@ function ItErp() {
                     )}
                   </tbody>
                 </table>
+              </div>
+
+              {/* LEAVE APPROVALS */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6">
+                <h3 className="font-display text-base font-bold text-slate-950">Leave Requests ({leaves.length})</h3>
+                <div className="mt-3 space-y-2">
+                  {leaves.length === 0 ? (
+                    <p className="text-xs text-slate-500">No leave requests yet. Staff can apply via /erp-login.</p>
+                  ) : (
+                    leaves.map((l) => (
+                      <div key={l._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3 text-xs">
+                        <div>
+                          <p className="font-bold text-slate-900">{l.employeeName} · {l.type} ({l.days}d)</p>
+                          <p className="text-slate-500">{l.fromDate} → {l.toDate} · {l.reason}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge label={l.status} />
+                          {l.status === "Pending" && (
+                            <>
+                              <button type="button" onClick={() => reviewLeave(l._id, "Approved")} className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white">Approve</button>
+                              <button type="button" onClick={() => reviewLeave(l._id, "Rejected")} className="rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white">Reject</button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
 
               {/* PAYROLL */}
@@ -1017,7 +1396,9 @@ function ItErp() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><label className={labelCls}>Task Title *</label><input className={inputCls} value={form.title || ""} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
             <div><label className={labelCls}>Project</label><input className={inputCls} value={form.projectTitle || ""} onChange={(e) => setForm({ ...form, projectTitle: e.target.value })} /></div>
+            <div><label className={labelCls}>Department</label><select className={inputCls} value={form.department || "Development"} onChange={(e) => setForm({ ...form, department: e.target.value })}>{CORE_DEPARTMENTS.map((x) => <option key={x}>{x}</option>)}</select></div>
             <div><label className={labelCls}>Assignee</label><input className={inputCls} value={form.assignee || ""} onChange={(e) => setForm({ ...form, assignee: e.target.value })} /></div>
+            <div><label className={labelCls}>Assignee Email (for Staff Portal)</label><input type="email" className={inputCls} value={form.assigneeEmail || ""} onChange={(e) => setForm({ ...form, assigneeEmail: e.target.value })} /></div>
             <div><label className={labelCls}>Priority</label><select className={inputCls} value={form.priority || "Medium"} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["Low", "Medium", "High", "Urgent"].map((x) => <option key={x}>{x}</option>)}</select></div>
             <div><label className={labelCls}>Due Date</label><input type="date" className={inputCls} value={form.dueDate || ""} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div>
           </div>
@@ -1030,7 +1411,8 @@ function ItErp() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className={labelCls}>Full Name *</label><input className={inputCls} value={form.name || ""} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             <div><label className={labelCls}>Role / Title</label><input className={inputCls} value={form.role || ""} onChange={(e) => setForm({ ...form, role: e.target.value })} /></div>
-            <div><label className={labelCls}>Department</label><select className={inputCls} value={form.department || "Engineering"} onChange={(e) => setForm({ ...form, department: e.target.value })}>{["Engineering", "Design", "QA", "Sales", "HR", "Operations", "Management"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>Department</label><select className={inputCls} value={form.department || "Development"} onChange={(e) => setForm({ ...form, department: e.target.value })}>{CORE_DEPARTMENTS.map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div><label className={labelCls}>ERP Role (RBAC)</label><select className={inputCls} value={form.erpRole || "Employee"} onChange={(e) => setForm({ ...form, erpRole: e.target.value })}>{ERP_ROLES.map((x) => <option key={x}>{x}</option>)}</select></div>
             <div><label className={labelCls}>Monthly Salary (₹)</label><input type="number" className={inputCls} value={form.salaryMonthly ?? 0} onChange={(e) => setForm({ ...form, salaryMonthly: Number(e.target.value) })} /></div>
             <div><label className={labelCls}>Email</label><input className={inputCls} value={form.email || ""} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
             <div><label className={labelCls}>Phone</label><input className={inputCls} value={form.phone || ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
@@ -1245,6 +1627,57 @@ function ItErp() {
           </div>
           <button type="button" onClick={() => { printQuotation(form); setModal(null); }} className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">
             <Printer size={14} /> Open Printable Quotation PDF
+          </button>
+        </Modal>
+      )}
+
+      {modal?.type === "staffAccess" && (
+        <Modal title={`RBAC Portal Access — ${form.name}`} onClose={() => setModal(null)}>
+          <div className="space-y-3">
+            <p className="text-xs text-slate-500">
+              Staff sign in at <strong>digitalinapp.in/erp-login</strong> with email <strong>{form.email || "(add email first)"}</strong>.
+            </p>
+            <div>
+              <label className={labelCls}>ERP Role (Permissions)</label>
+              <select className={inputCls} value={form.erpRole || "Employee"} onChange={(e) => setForm({ ...form, erpRole: e.target.value })}>
+                {ERP_ROLES.map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Set / Reset Password (min 6 chars)</label>
+              <input type="password" className={inputCls} placeholder="Leave blank to keep existing password" value={form.newPassword || ""} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} />
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <input type="checkbox" checked={Boolean(form.portalEnabled)} onChange={(e) => setForm({ ...form, portalEnabled: e.target.checked })} />
+              Enable Portal Login
+            </label>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <input type="checkbox" checked={Boolean(form.isDeptHead)} onChange={(e) => setForm({ ...form, isDeptHead: e.target.checked })} />
+              Department Head (can see department tasks)
+            </label>
+          </div>
+          <button type="button" onClick={saveStaffAccess} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">
+            Save Access
+          </button>
+        </Modal>
+      )}
+
+      {modal?.type === "campaign" && (
+        <Modal title={form._id ? "Edit Campaign / SEO Task" : "Add Marketing / SEO Campaign"} onClose={() => setModal(null)}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className={labelCls}>Department</label><select className={inputCls} value={form.department || "SEO Department"} onChange={(e) => setForm({ ...form, department: e.target.value })}><option>SEO Department</option><option>Digital Marketing</option></select></div>
+            <div><label className={labelCls}>Channel</label><select className={inputCls} value={form.channel || "AI SEO / GEO"} onChange={(e) => setForm({ ...form, channel: e.target.value })}>{["Google Ads", "Meta Ads", "Social Media", "On-Page SEO", "Off-Page SEO", "Technical SEO", "Local SEO / GBP", "AI SEO / GEO", "Content Calendar"].map((x) => <option key={x}>{x}</option>)}</select></div>
+            <div className="sm:col-span-2"><label className={labelCls}>Title *</label><input className={inputCls} value={form.title || ""} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+            <div><label className={labelCls}>Client</label><input className={inputCls} value={form.clientName || ""} onChange={(e) => setForm({ ...form, clientName: e.target.value })} /></div>
+            <div><label className={labelCls}>Target Keyword</label><input className={inputCls} value={form.targetKeyword || ""} onChange={(e) => setForm({ ...form, targetKeyword: e.target.value })} /></div>
+            <div><label className={labelCls}>Budget (₹)</label><input type="number" className={inputCls} value={form.budget ?? 0} onChange={(e) => setForm({ ...form, budget: Number(e.target.value) })} /></div>
+            <div><label className={labelCls}>Spent (₹)</label><input type="number" className={inputCls} value={form.spent ?? 0} onChange={(e) => setForm({ ...form, spent: Number(e.target.value) })} /></div>
+            <div><label className={labelCls}>Leads Generated</label><input type="number" className={inputCls} value={form.leadsGenerated ?? 0} onChange={(e) => setForm({ ...form, leadsGenerated: Number(e.target.value) })} /></div>
+            <div><label className={labelCls}>Rank Position (#)</label><input type="number" className={inputCls} value={form.rankingPos ?? 0} onChange={(e) => setForm({ ...form, rankingPos: Number(e.target.value) })} /></div>
+            <div><label className={labelCls}>Status</label><select className={inputCls} value={form.status || "Active"} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Planned", "Active", "Paused", "Completed"].map((x) => <option key={x}>{x}</option>)}</select></div>
+          </div>
+          <button type="button" onClick={() => submitResource("campaigns", form, "Campaign saved!")} className="mt-5 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600">
+            Save Campaign
           </button>
         </Modal>
       )}
