@@ -93,7 +93,8 @@ const Testimonials = memo(() => {
             >
               <video
                 controls
-                preload="metadata"
+                preload="none"
+                playsInline
                 className="aspect-video w-full bg-slate-950 object-cover"
               >
                 <source src={item.video} type="video/mp4" />

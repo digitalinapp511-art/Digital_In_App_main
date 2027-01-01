@@ -3,20 +3,21 @@ import { FaWhatsapp } from "react-icons/fa";
 import { Phone, Calendar } from "lucide-react";
 import { useSiteConfig } from "../context/SiteConfigContext";
 import FestivalSaleBanner from "../components/home/FestivalSaleBanner";
+import Hero from "../components/home/Hero";
+import FlagshipProducts from "../components/home/FlagshipProducts";
 
-const Hero = lazy(() => import("../components/home/Hero"));
-const FlagshipProducts = lazy(() => import("../components/home/FlagshipProducts"));
 const Services = lazy(() => import("../components/home/Services"));
 const ProcessStrip = lazy(() => import("../components/home/ProcessStrip"));
 const About = lazy(() => import("../components/home/About"));
 const Testimonials = lazy(() => import("../components/home/Testimonials"));
 const OurTeam = lazy(() => import("../components/home/OurTeam"));
+const HomeSeoContent = lazy(() => import("../components/home/HomeSeoContent"));
 const HomeFaq = lazy(() => import("../components/home/HomeFaq"));
 const Contact = lazy(() => import("../components/home/Contact"));
 const AIChatbot = lazy(() => import("../components/home/AIChatbot"));
 
-const SectionLoader = ({ children }) => (
-  <Suspense fallback={<div className="min-h-[180px]" />}>
+const SectionLoader = ({ children, minH = "min-h-[420px]" }) => (
+  <Suspense fallback={<div className={minH} aria-hidden="true" />}>
     {children}
   </Suspense>
 );
@@ -28,61 +29,59 @@ function Home() {
   return (
     <main className="overflow-x-hidden bg-[#FAFAFA] text-slate-900">
       <FestivalSaleBanner />
-      <SectionLoader>
-        <Hero />
-      </SectionLoader>
+      <Hero />
 
-      {vis.flagshipProducts !== false && (
-        <SectionLoader>
-          <FlagshipProducts />
-        </SectionLoader>
-      )}
+      {vis.flagshipProducts !== false && <FlagshipProducts />}
 
       {vis.services !== false && (
-        <SectionLoader>
+        <SectionLoader minH="min-h-[640px]">
           <Services />
         </SectionLoader>
       )}
 
       {vis.process !== false && (
-        <SectionLoader>
+        <SectionLoader minH="min-h-[340px]">
           <ProcessStrip />
         </SectionLoader>
       )}
 
       {vis.about !== false && (
-        <SectionLoader>
+        <SectionLoader minH="min-h-[560px]">
           <About />
         </SectionLoader>
       )}
 
       {vis.testimonials !== false && (
-        <SectionLoader>
+        <SectionLoader minH="min-h-[680px]">
           <Testimonials />
         </SectionLoader>
       )}
 
       {vis.team !== false && (
-        <SectionLoader>
+        <SectionLoader minH="min-h-[480px]">
           <OurTeam />
         </SectionLoader>
       )}
 
+      <SectionLoader minH="min-h-[720px]">
+        <HomeSeoContent />
+      </SectionLoader>
+
       {vis.faq !== false && (
-        <SectionLoader>
+        <SectionLoader minH="min-h-[760px]">
           <HomeFaq />
         </SectionLoader>
       )}
 
       {vis.contact !== false && (
-        <SectionLoader>
+        <SectionLoader minH="min-h-[620px]">
           <Contact />
         </SectionLoader>
       )}
 
-      <SectionLoader>
+      <Suspense fallback={null}>
         <AIChatbot />
-      </SectionLoader>
+      </Suspense>
 
       {/* CLEAN MOBILE QUICK ACTION BAR */}
       <div className="fixed bottom-3 left-1/2 z-40 flex w-[92%] max-w-sm -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur md:hidden">

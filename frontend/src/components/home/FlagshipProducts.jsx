@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, CheckCircle2, Package } from "lucide-react";
 import dinexLogo from "../../assets/products/dinex_pos_logo.png";
 import divinePhones from "../../assets/products/divine_bhakti_phones.png";
@@ -37,9 +36,9 @@ const THEME_STYLES = {
 };
 
 const PRODUCT_IMAGES = {
-  "dinex-pos": dinexLogo,
-  "divine-bhakti": divinePhones,
-  "diva-ai": divaLogo,
+  "dinex-pos": { src: dinexLogo, width: 96, height: 96 },
+  "divine-bhakti": { src: divinePhones, width: 140, height: 112 },
+  "diva-ai": { src: divaLogo, width: 96, height: 96 },
 };
 
 const DIVA_FALLBACK = {
@@ -96,13 +95,9 @@ function FlagshipProducts() {
             const style = THEME_STYLES[product.theme] || (idx % 2 === 0 ? THEME_STYLES.emerald : THEME_STYLES.amber);
             const image = PRODUCT_IMAGES[product.id];
             return (
-              <motion.div
+              <div
                 key={product.id || product.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: "some" }}
-                transition={{ duration: 0.45, delay: idx * 0.08 }}
-                className={`group relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0D0D11] p-7 text-white transition duration-300 md:p-8 ${style.accentBorder}`}
+                className={`card-micro group relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0D0D11] p-7 text-white md:p-8 ${style.accentBorder}`}
               >
                 <div
                   className={`pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-full blur-[90px] ${style.glow}`}
@@ -128,8 +123,12 @@ function FlagshipProducts() {
                       {image ? (
                         <div className={`shrink-0 ${style.imageBox}`}>
                           <img
-                            src={image}
+                            src={image.src}
                             alt={product.title}
+                            width={image.width}
+                            height={image.height}
+                            loading="lazy"
+                            decoding="async"
                             className={style.imageClass}
                           />
                         </div>
@@ -174,7 +173,7 @@ function FlagshipProducts() {
                     </Link>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>
