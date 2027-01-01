@@ -114,6 +114,65 @@ function TrustCenter() {
           })}
         </div>
 
+        {/* ENTERPRISE PROJECT GUARANTEES (DIRECT ANSWERS FOR BUYERS & DUE DILIGENCE) */}
+        <div className="mt-12 rounded-2xl border border-slate-200 bg-white p-7 sm:p-8">
+          <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-600">
+            Client Protection &amp; Delivery Standards
+          </p>
+          <h2 className="mt-2 font-display text-2xl font-extrabold text-slate-950">
+            Enterprise Project Guarantees
+          </h2>
+          <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
+            Clear answers to every due-diligence question before you sign a contract — whether it is a business website or a full SaaS app with In-App Purchases.
+          </p>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {[
+              [
+                "100% Source Code Ownership",
+                "Full Git repository, custom codebase, database schema & store accounts are transferred to your name on final handover.",
+              ],
+              [
+                "Milestone Billing (40 / 30 / 30)",
+                "40% kickoff, 30% on working staging demo, and 30% on launch — with compliant GST tax invoices (05AAZFD3563E1Z8).",
+              ],
+              [
+                "In-App Purchases & Payments",
+                "Production experience with Apple/Google Play IAP (consumable, non-consumable, auto-renewing/prepaid subs, restore & receipt verification), Razorpay, PayU & Stripe.",
+              ],
+              [
+                "30–90 Days Free Warranty",
+                "Complimentary post-launch bug-fix warranty on every custom build, plus optional monthly AMC & SLA monitoring.",
+              ],
+              [
+                "Proven Complex Systems",
+                "Not just brochures: we operate Divine Bhakti AI (60+ screens), DineX POS (multi-outlet offline sync), and a 10-dept ERP + 13-mode DIVA AI platform.",
+              ],
+              [
+                "Direct Leadership Access",
+                "Transparent weekly sprint demos and direct escalation path to senior engineers & founders (digitalinapp511@gmail.com | +91 74190 64919).",
+              ],
+            ].map(([title, desc]) => (
+              <div key={title} className="rounded-xl border border-slate-100 bg-slate-50 p-5">
+                <h3 className="font-display text-sm font-bold text-slate-950">{title}</h3>
+                <p className="mt-1.5 text-xs leading-5 text-slate-600">{desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-3 text-xs font-bold">
+            <Link to="/case-studies" className="rounded-lg bg-slate-950 px-4 py-2 text-white hover:bg-indigo-600">
+              View Case Studies →
+            </Link>
+            <Link to="/dinex-demo" className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-slate-800 hover:bg-slate-100">
+              Try Live DineX POS Demo
+            </Link>
+            <Link to="/status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-emerald-800 hover:bg-emerald-100">
+              ● Live System Status
+            </Link>
+          </div>
+        </div>
+
         <div className="mt-12 flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#09090B] p-8 text-white md:flex-row md:items-center">
           <div>
             <h2 className="font-display text-2xl font-bold">

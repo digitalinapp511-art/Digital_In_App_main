@@ -230,6 +230,22 @@ export const defaultSiteConfig = {
       a: "DineX POS offers three transparent monthly plans: Starter at ₹999/month (1 branch, up to 5 staff), Pro SaaS at ₹2,499/month (up to 5 branches, Bluetooth printing, offline sync, inventory & loyalty), and Enterprise at ₹4,999/month (up to 50 branches, audit logs, API/webhooks & custom branding).",
     },
     {
+      q: "Can Digital In App build complex apps with In-App Purchases (IAP), payment gateways, and scalable backends?",
+      a: "Yes. We engineer production apps with authentication, RBAC admin panels, scalable Node.js/MongoDB/Firebase backends, Razorpay/PayU/Stripe checkouts, and full Apple App Store & Google Play In-App Purchases (consumable, non-consumable, auto-renewing & prepaid subscriptions with Restore Purchases and server-side receipt verification). Live proof includes Divine Bhakti AI (60+ screens, 13+ AI tools, PayU/Razorpay) and DineX POS (multi-branch offline-sync SaaS).",
+    },
+    {
+      q: "Who owns the source code, database, and app store accounts after delivery?",
+      a: "Clients receive 100% ownership of the custom source code, private Git repository, database, and Google Play / Apple App Store deployments upon final milestone completion — with zero hidden vendor lock-in.",
+    },
+    {
+      q: "What are Digital In App's payment terms, post-launch warranty, and support SLA?",
+      a: "We work on transparent milestone-based GST invoicing (GSTIN: 05AAZFD3563E1Z8): typically 40% kickoff, 30% staging demo approval, and 30% final launch handover. Every custom build includes 30–90 days of complimentary bug-fix warranty plus optional monthly AMC support (9:00 AM – 9:00 PM IST).",
+    },
+    {
+      q: "How can I verify Digital In App's live work before hiring?",
+      a: "Explore our live interactive DineX POS sandbox (/dinex-demo), 13-mode DIVA AI Studio (/ai), detailed product Case Studies (/case-studies), real-time System Status (/status), and compliance credentials in our Trust Center (/trust-center) — or book a live engineering call directly with our team.",
+    },
+    {
       q: "Do you provide post-launch support and maintenance?",
       a: "Yes. We provide 9:00 AM – 9:00 PM IST direct support along with optional 24/7 monitoring, bug fixes, security updates, and continuous feature improvements after deployment.",
     },
