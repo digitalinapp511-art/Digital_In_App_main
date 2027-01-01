@@ -282,6 +282,12 @@ export default function LiveVoiceCallModal({ open, onClose, voiceLang = "en-IN",
                 </div>
 
                 <audio ref={rtc.remoteAudioRef} autoPlay playsInline className="hidden" />
+                <video
+                  ref={rtc.remoteVideoRef}
+                  autoPlay
+                  playsInline
+                  className={rtc.hasRemoteVideo ? "max-h-48 w-full rounded-xl border border-white/15 bg-black object-contain" : "hidden"}
+                />
 
                 <div className="rounded-xl border border-white/10 bg-black/50 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -305,15 +311,28 @@ export default function LiveVoiceCallModal({ open, onClose, voiceLang = "en-IN",
                     </span>
                     <div className="flex items-center gap-1.5">
                       {(rtc.rtcState === "connected" || rtc.rtcState === "connecting") && (
-                        <button
-                          type="button"
-                          onClick={rtc.toggleMute}
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
-                            rtc.micMuted ? "bg-amber-600 text-white" : "bg-white/10 text-white hover:bg-white/20"
-                          }`}
-                        >
-                          {rtc.micMuted ? "Unmute" : "Mute"}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={rtc.toggleMute}
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                              rtc.micMuted ? "bg-amber-600 text-white" : "bg-white/10 text-white hover:bg-white/20"
+                            }`}
+                          >
+                            {rtc.micMuted ? "Unmute" : "Mute"}
+                          </button>
+                          {rtc.rtcState === "connected" && (
+                            <button
+                              type="button"
+                              onClick={rtc.toggleScreenShare}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                                rtc.screenSharing ? "bg-rose-600 text-white" : "bg-indigo-600 text-white hover:bg-indigo-500"
+                              }`}
+                            >
+                              {rtc.screenSharing ? "Stop Share" : "Share Screen"}
+                            </button>
+                          )}
+                        </>
                       )}
                       {rtc.rtcState === "failed" && (
                         <button

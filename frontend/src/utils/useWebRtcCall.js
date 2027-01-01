@@ -12,11 +12,17 @@ export default function useWebRtcCall() {
   const [rtcState, setRtcState] = useState("idle"); // idle | connecting | connected | failed
   const [rtcError, setRtcError] = useState("");
   const [micMuted, setMicMuted] = useState(false);
+  const [screenSharing, setScreenSharing] = useState(false);
+  const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
   const [seconds, setSeconds] = useState(0);
 
   const pcRef = useRef(null);
   const localStreamRef = useRef(null);
+  const screenStreamRef = useRef(null);
+  const screenSenderRef = useRef(null);
   const remoteAudioRef = useRef(null);
+  const remoteVideoRef = useRef(null);
+  const signalMetaRef = useRef(null);
   const pollRef = useRef(null);
   const timerRef = useRef(null);
   const seenCandidatesRef = useRef(new Set());
@@ -50,14 +56,30 @@ export default function useWebRtcCall() {
       });
       localStreamRef.current = null;
     }
+    if (screenStreamRef.current) {
+      screenStreamRef.current.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {
+          // Ignore stop error
+        }
+      });
+      screenStreamRef.current = null;
+    }
+    screenSenderRef.current = null;
     if (remoteAudioRef.current) {
       remoteAudioRef.current.srcObject = null;
+    }
+    if (remoteVideoRef.current) {
+      remoteVideoRef.current.srcObject = null;
     }
     seenCandidatesRef.current = new Set();
     pendingIceRef.current = [];
     remoteDescSetRef.current = false;
     setRtcState("idle");
     setMicMuted(false);
+    setScreenSharing(false);
+    setHasRemoteVideo(false);
     setSeconds(0);
   }, []);
 
@@ -72,9 +94,64 @@ export default function useWebRtcCall() {
     });
   }, []);
 
+  const toggleScreenShare = useCallback(async () => {
+    const pc = pcRef.current;
+    const meta = signalMetaRef.current;
+    if (!pc || !meta) return;
+
+    if (screenSharing && screenStreamRef.current) {
+      screenStreamRef.current.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = null;
+      if (screenSenderRef.current) {
+        try {
+          pc.removeTrack(screenSenderRef.current);
+        } catch {
+          // Ignore remove error
+        }
+        screenSenderRef.current = null;
+      }
+      setScreenSharing(false);
+      return;
+    }
+
+    try {
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        setRtcError("Screen sharing is supported on desktop Chrome/Edge/Firefox.");
+        return;
+      }
+      const disp = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const videoTrack = disp.getVideoTracks()[0];
+      screenStreamRef.current = disp;
+      screenSenderRef.current = pc.addTrack(videoTrack, disp);
+      setScreenSharing(true);
+
+      // Clean renegotiation offer so the opposite peer displays the shared screen immediately
+      if (meta.role === "caller") {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await axios.post(
+          `${API}/live-calls/${meta.callId}/signal`,
+          { type: "offer", data: { type: offer.type, sdp: offer.sdp }, token: meta.callerToken },
+        ).catch(() => {});
+      }
+
+      videoTrack.onended = () => {
+        if (screenSenderRef.current && pcRef.current) {
+          try { pcRef.current.removeTrack(screenSenderRef.current); } catch { /* noop */ }
+          screenSenderRef.current = null;
+        }
+        screenStreamRef.current = null;
+        setScreenSharing(false);
+      };
+    } catch {
+      setScreenSharing(false);
+    }
+  }, [screenSharing]);
+
   const startCall = useCallback(
     async ({ callId, role, callerToken = "", bearerToken = "" }) => {
       stopCall();
+      signalMetaRef.current = { callId, role, callerToken, bearerToken };
       setRtcError("");
       setRtcState("connecting");
 
@@ -110,7 +187,14 @@ export default function useWebRtcCall() {
 
         pc.ontrack = (event) => {
           const [remoteStream] = event.streams || [];
-          if (remoteStream && remoteAudioRef.current) {
+          if (!remoteStream) return;
+          if (event.track.kind === "video") {
+            setHasRemoteVideo(true);
+            if (remoteVideoRef.current) {
+              remoteVideoRef.current.srcObject = remoteStream;
+              remoteVideoRef.current.play().catch(() => {});
+            }
+          } else if (remoteAudioRef.current) {
             remoteAudioRef.current.srcObject = remoteStream;
             remoteAudioRef.current.play().catch(() => {});
           }
@@ -182,18 +266,24 @@ export default function useWebRtcCall() {
               stopCall();
               return;
             }
-            if (role === "expert" && offer && !remoteDescSetRef.current) {
-              await pc.setRemoteDescription(new RTCSessionDescription(offer));
-              remoteDescSetRef.current = true;
-              const ans = await pc.createAnswer();
-              await pc.setLocalDescription(ans);
-              await sendSignal("answer", { type: ans.type, sdp: ans.sdp });
-              await flushIce();
+            if (role === "expert" && offer && pc.signalingState !== "have-local-offer") {
+              const curSdp = pc.remoteDescription?.sdp || "";
+              if (!remoteDescSetRef.current || curSdp !== offer.sdp) {
+                await pc.setRemoteDescription(new RTCSessionDescription(offer));
+                remoteDescSetRef.current = true;
+                const ans = await pc.createAnswer();
+                await pc.setLocalDescription(ans);
+                await sendSignal("answer", { type: ans.type, sdp: ans.sdp });
+                await flushIce();
+              }
             }
-            if (role === "caller" && answer && !remoteDescSetRef.current) {
-              await pc.setRemoteDescription(new RTCSessionDescription(answer));
-              remoteDescSetRef.current = true;
-              await flushIce();
+            if (role === "caller" && answer) {
+              const curAns = pc.remoteDescription?.sdp || "";
+              if (!remoteDescSetRef.current || (pc.signalingState === "have-local-offer" && curAns !== answer.sdp)) {
+                await pc.setRemoteDescription(new RTCSessionDescription(answer));
+                remoteDescSetRef.current = true;
+                await flushIce();
+              }
             }
             await addIceList(candidates || []);
           } catch {
@@ -225,10 +315,14 @@ export default function useWebRtcCall() {
     rtcState,
     rtcError,
     micMuted,
+    screenSharing,
+    hasRemoteVideo,
     durationLabel,
     remoteAudioRef,
+    remoteVideoRef,
     startCall,
     stopCall,
     toggleMute,
+    toggleScreenShare,
   };
 }

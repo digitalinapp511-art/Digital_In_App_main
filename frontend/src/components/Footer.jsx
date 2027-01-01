@@ -56,6 +56,7 @@ function Footer() {
     ["Support Desk", "/support"],
     ["Client Portal", "/portal"],
     ["Cost Estimator", "/calculator"],
+    ["Case Studies", "/case-studies"],
     ["Free SEO & GST Tools", "/tools"],
     ["AI Studio", "/ai"],
     ["Careers", "/careers"],
