@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from "react";
 import { FaWhatsapp } from "react-icons/fa";
 import { Phone, Calendar } from "lucide-react";
 import { useSiteConfig } from "../context/SiteConfigContext";
+import FestivalSaleBanner from "../components/home/FestivalSaleBanner";
 
 const Hero = lazy(() => import("../components/home/Hero"));
 const FlagshipProducts = lazy(() => import("../components/home/FlagshipProducts"));
@@ -26,6 +27,7 @@ function Home() {
 
   return (
     <main className="overflow-x-hidden bg-[#FAFAFA] text-slate-900">
+      <FestivalSaleBanner />
       <SectionLoader>
         <Hero />
       </SectionLoader>

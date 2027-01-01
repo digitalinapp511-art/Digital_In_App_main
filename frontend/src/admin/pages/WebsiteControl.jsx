@@ -15,13 +15,91 @@ import {
   Save,
   Search,
   Sparkles,
+  Tag,
   Trash2,
   Upload,
 } from "lucide-react";
 import { useSiteConfig } from "../../context/SiteConfigContext";
+import FestivalSaleBanner from "../../components/home/FestivalSaleBanner";
+
+const FESTIVAL_PRESETS = [
+  {
+    id: "new-year",
+    name: "New Year Sale",
+    badge: "New Year Special",
+    title: "Kickstart 2027 — Save Big on Websites, Flutter Apps & DineX POS!",
+    discountText: "UP TO 25% OFF",
+    couponCode: "NEWYEAR2027",
+    theme: "indigo",
+  },
+  {
+    id: "republic-day",
+    name: "Republic Day",
+    badge: "Republic Day Offer",
+    title: "Celebrate Digital India — Flat Discount on Custom Websites & ERP!",
+    discountText: "26% OFF",
+    couponCode: "INDIA26",
+    theme: "emerald",
+  },
+  {
+    id: "holi",
+    name: "Holi Offer",
+    badge: "Holi Special Sale",
+    title: "Colorful Growth Deals on Websites, Apps & SEO Retainers!",
+    discountText: "UP TO 30% OFF",
+    couponCode: "HOLI30",
+    theme: "crimson",
+  },
+  {
+    id: "independence-day",
+    name: "Independence Day",
+    badge: "Azadi Tech Sale",
+    title: "Launch Your Business Online with Special Freedom Day Pricing!",
+    discountText: "15%–25% OFF",
+    couponCode: "AZADI25",
+    theme: "emerald",
+  },
+  {
+    id: "diwali",
+    name: "Diwali Dhamaka",
+    badge: "Diwali Mega Sale",
+    title: "Festival of Growth — Biggest Discounts of the Year on SaaS, Apps & Websites!",
+    discountText: "UP TO 35% OFF",
+    couponCode: "DIWALI35",
+    theme: "gold",
+  },
+  {
+    id: "christmas",
+    name: "Christmas Sale",
+    badge: "Christmas & Winter Offer",
+    title: "Wrap Up the Year Strong — Special Offer on DineX POS & Web Builds!",
+    discountText: "20% OFF",
+    couponCode: "XMAS20",
+    theme: "crimson",
+  },
+  {
+    id: "monsoon",
+    name: "Monsoon Offer",
+    badge: "Monsoon Deal",
+    title: "Upgrade Your Website, SEO & Cafe POS This Monsoon at Reduced Rates!",
+    discountText: "FLAT 20% OFF",
+    couponCode: "MONSOON20",
+    theme: "indigo",
+  },
+  {
+    id: "flash",
+    name: "48h Flash Sale",
+    badge: "Limited Flash Sale",
+    title: "Book Any Website, App or DineX POS Plan Before Timer Ends!",
+    discountText: "EXTRA ₹5,000 OFF",
+    couponCode: "FLASH5K",
+    theme: "crimson",
+  },
+];
 
 const TABS = [
   { id: "brand", label: "Brand & Sections", icon: LayoutGrid },
+  { id: "festival", label: "Festival Sale", icon: Tag },
   { id: "hero", label: "Hero & Stats", icon: Sparkles },
   { id: "products", label: "Products", icon: Package },
   { id: "services", label: "Services", icon: Globe },
@@ -229,6 +307,160 @@ function WebsiteControl() {
           );
         })}
       </div>
+
+      {/* TAB: FESTIVAL SALE & DISCOUNTS */}
+      {tab === "festival" && (() => {
+        const sale = draft.festivalSale || {
+          enabled: false,
+          badge: "Festival Special",
+          title: "Save Big on Websites, Flutter Apps & DineX POS!",
+          discountText: "UP TO 25% OFF",
+          couponCode: "FESTIVAL25",
+          endDate: "",
+          ctaLabel: "Claim Offer",
+          ctaLink: "/calculator",
+          theme: "gold",
+        };
+        const updateSale = (patch) =>
+          setDraft((prev) => ({
+            ...prev,
+            festivalSale: { ...sale, ...patch },
+          }));
+
+        return (
+          <div className="space-y-6">
+            {/* LIVE PREVIEW */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-base font-bold text-slate-950">
+                    Live Top-of-Homepage Preview
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    This exact banner appears right at the top of <strong>digitalinapp.in</strong> when switched ON.
+                  </p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-900">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(sale.enabled)}
+                    onChange={(e) => updateSale({ enabled: e.target.checked })}
+                    className="h-4 w-4 accent-indigo-600"
+                  />
+                  {sale.enabled ? "LIVE ON WEBSITE" : "OFF (HIDDEN)"}
+                </label>
+              </div>
+              <FestivalSaleBanner previewSale={sale} />
+            </div>
+
+            {/* 1-CLICK FESTIVAL PRESETS */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <h3 className="font-display text-sm font-bold text-slate-950">
+                1-Click Festival Presets
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Click any festival to auto-fill title, discount, coupon code &amp; theme — then edit as needed and hit <strong>Save Changes</strong>.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {FESTIVAL_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() =>
+                      updateSale({
+                        preset: p.id,
+                        badge: p.badge,
+                        title: p.title,
+                        discountText: p.discountText,
+                        couponCode: p.couponCode,
+                        theme: p.theme,
+                        enabled: true,
+                      })
+                    }
+                    className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                      sale.preset === p.id
+                        ? "border-indigo-500 bg-indigo-600 text-white"
+                        : "border-slate-200 bg-slate-50 text-slate-800 hover:border-indigo-300 hover:bg-indigo-50"
+                    }`}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* CUSTOM CONTROLS */}
+            <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 md:grid-cols-2">
+              <InputField
+                label="Festival Badge"
+                value={sale.badge}
+                onChange={(v) => updateSale({ badge: v })}
+                placeholder="e.g., Diwali Mega Sale"
+              />
+              <InputField
+                label="Discount Pill Text"
+                value={sale.discountText}
+                onChange={(v) => updateSale({ discountText: v })}
+                placeholder="e.g., UP TO 30% OFF"
+              />
+              <div className="md:col-span-2">
+                <InputField
+                  label="Offer Headline"
+                  value={sale.title}
+                  onChange={(v) => updateSale({ title: v })}
+                  placeholder="Save Big on Websites, Flutter Apps & DineX POS!"
+                />
+              </div>
+              <InputField
+                label="Coupon / Promo Code (click-to-copy)"
+                value={sale.couponCode}
+                onChange={(v) => updateSale({ couponCode: v.toUpperCase() })}
+                placeholder="e.g., DIWALI30"
+              />
+              <InputField
+                label="Offer End Date (Auto Countdown & Auto-Hide)"
+                type="date"
+                value={sale.endDate}
+                onChange={(v) => updateSale({ endDate: v })}
+              />
+              <InputField
+                label="CTA Button Label"
+                value={sale.ctaLabel}
+                onChange={(v) => updateSale({ ctaLabel: v })}
+                placeholder="Claim Offer"
+              />
+              <InputField
+                label="CTA Button Link"
+                value={sale.ctaLink}
+                onChange={(v) => updateSale({ ctaLink: v })}
+                placeholder="/calculator or /contact or /dinex-pos"
+              />
+              <div className="md:col-span-2">
+                <label className="mb-2 block text-xs font-semibold text-slate-700">Banner Theme Color</label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    ["indigo", "Obsidian Indigo", "bg-indigo-700"],
+                    ["gold", "Diwali Festive Gold", "bg-amber-600"],
+                    ["crimson", "Flash / Holi Crimson", "bg-rose-700"],
+                    ["emerald", "Independence Emerald", "bg-emerald-700"],
+                  ].map(([id, label, swatch]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => updateSale({ theme: id })}
+                      className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                        sale.theme === id ? "border-slate-950 bg-slate-950 text-white" : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      <span className={`h-3.5 w-3.5 rounded-full ${swatch}`} /> {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* TAB: BRAND & SECTION TOGGLES */}
       {tab === "brand" && (

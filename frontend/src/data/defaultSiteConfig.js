@@ -6,6 +6,18 @@ export const defaultSiteConfig = {
     announcementText: "Launch your restaurant POS with DineX — Plans starting at ₹999/month.",
     announcementLink: "/dinex-pos",
   },
+  festivalSale: {
+    enabled: false,
+    preset: "new-year",
+    badge: "New Year Special",
+    title: "Kickstart 2027 — Flat discount on Websites, Flutter Apps & DineX POS!",
+    discountText: "UP TO 25% OFF",
+    couponCode: "NEWYEAR2027",
+    endDate: "",
+    ctaLabel: "Claim Offer",
+    ctaLink: "/calculator",
+    theme: "indigo",
+  },
   contact: {
     phonePrimary: "+91 74190 64919",
     phonePrimaryHref: "tel:+917419064919",
