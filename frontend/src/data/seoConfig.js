@@ -461,6 +461,78 @@ export const ROUTE_SEO = {
       ]),
     ],
   },
+  "/dinex-demo": {
+    title: "Live DineX POS Interactive Demo — Try Restaurant Billing & KOT Free | Digital In App",
+    description:
+      "Test DineX POS right in your browser without signup — pick tables, add items, fire live KOTs, and print a 58mm thermal GST receipt demo.",
+    keywords:
+      "DineX POS demo, free restaurant POS trial India, live KOT demo, cafe billing software demo",
+    canonicalPath: "/dinex-demo",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "DineX POS", path: "/dinex-pos" },
+        { name: "Live Demo", path: "/dinex-demo" },
+      ]),
+    ],
+  },
+  "/dinex-vs-petpooja": {
+    title: "DineX POS vs Traditional Cloud POS — 2027 Comparison | Digital In App",
+    description:
+      "Compare DineX POS vs traditional restaurant billing software on pricing (₹999/mo), offline sync for hill stations, Bluetooth printing, and direct support.",
+    keywords:
+      "DineX POS vs Petpooja, best restaurant POS alternative India, offline cafe billing software comparison",
+    canonicalPath: "/dinex-vs-petpooja",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "DineX POS", path: "/dinex-pos" },
+        { name: "Comparison", path: "/dinex-vs-petpooja" },
+      ]),
+    ],
+  },
+  "/custom-erp-vs-saas": {
+    title: "Custom ERP vs Per-Seat SaaS — ROI & Cost Comparison | Digital In App",
+    description:
+      "Should your business rent per-user SaaS subscriptions or own a custom ERP? Compare 3-year costs, data ownership, and AI automation ROI.",
+    keywords:
+      "custom ERP vs SaaS India, ERP software ROI, per-seat SaaS alternative, custom company ERP Noida Dehradun",
+    canonicalPath: "/custom-erp-vs-saas",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "ERP", path: "/erp-panel" },
+        { name: "Custom ERP vs SaaS", path: "/custom-erp-vs-saas" },
+      ]),
+    ],
+  },
+  "/status": {
+    title: "System Status & Live Uptime | Digital In App",
+    description:
+      "Real-time operational status and latency checks for digitalinapp.in, Backend API, DIVA-1 Pro AI, Live Call Desk, DineX POS & Client Portal.",
+    keywords: "Digital In App status, API uptime, DIVA AI status",
+    canonicalPath: "/status",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Status", path: "/status" },
+      ]),
+    ],
+  },
+  "/partners": {
+    title: "Partner & Reseller Program — Earn up to 20% | Digital In App",
+    description:
+      "Partner with Digital In App to resell DineX POS, websites, Flutter apps & custom ERPs across Noida NCR & Uttarakhand. Includes AI ROI calculator.",
+    keywords:
+      "IT reseller program India, DineX POS dealer, software affiliate program Uttarakhand Noida",
+    canonicalPath: "/partners",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Partners", path: "/partners" },
+      ]),
+    ],
+  },
   "/case-studies": {
     title: "Case Studies — DineX POS, Divine Bhakti AI & Enterprise ERP | Digital In App",
     description:

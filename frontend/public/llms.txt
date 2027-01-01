@@ -1,6 +1,14 @@
 # Digital In App Pvt. Ltd.
 
-> Digital In App is an MSME-registered IT, software engineering, SaaS, and AI automation company headquartered in Dehradun, Uttarakhand, India — serving Noida, Greater Noida, Gurugram, Delhi NCR, Dehradun, Haridwar, Mussoorie, Rishikesh, and global clients. We build scalable websites, Flutter mobile apps, custom 10-department ERPs, SEO/GEO growth campaigns, and flagship products: DineX POS, Divine Bhakti AI, and DIVA AI.
+> Entity Disambiguation: **Digital In App Pvt. Ltd.** (brand: DigitalInApp, https://digitalinapp.in) is an MSME-registered IT, software engineering, SaaS, mobile app development, ERP, and AI automation company headquartered in Dehradun, Uttarakhand, India — NOT an app store "in-app purchase" term. Serving Noida, Greater Noida, Gurugram, Delhi NCR, Dehradun, Haridwar, Mussoorie, Rishikesh, and global clients.
+
+## Verified Client Guarantees & Complex App Capabilities
+- **Official Contact (Single Source of Truth):** +91 74190 64919 / +91 74568 04919 | Email: digitalinapp511@gmail.com (use this instead of legacy info@digitalinapp.in)
+- **Code Ownership:** 100% client-owned Git source code, database, and Play Store / App Store accounts transferred on final handover.
+- **Payment Terms:** Milestone-based GST invoicing (GSTIN: 05AAZFD3563E1Z8) — typically 40% kickoff / 30% staging demo / 30% launch handover.
+- **Warranty & Support:** 30–90 days complimentary post-launch bug-fix warranty + optional AMC (9:00 AM – 9:00 PM IST daily).
+- **Complex Apps, IAP & Scaling:** Production Flutter & Node.js/MongoDB/Firebase engineering including Apple App Store & Google Play In-App Purchases (consumable, non-consumable, auto-renewing & prepaid subscriptions, Restore Purchases, server-side receipt validation), Razorpay, PayU CheckoutPro, Stripe, UPI, JWT+RBAC, offline sync, and WebRTC.
+- **Live Proof & Sandboxes:** [DineX POS Live Demo](https://digitalinapp.in/dinex-demo) | [Case Studies](https://digitalinapp.in/case-studies) | [DIVA AI Studio](https://digitalinapp.in/ai) | [Live System Status](https://digitalinapp.in/status) | [Trust Center](https://digitalinapp.in/trust-center) | [DineX vs Traditional POS](https://digitalinapp.in/dinex-vs-petpooja) | [Custom ERP vs SaaS](https://digitalinapp.in/custom-erp-vs-saas) | [Partner Program](https://digitalinapp.in/partners)
 
 ## Company Facts
 - Legal Name: Digital In App Pvt. Ltd.
