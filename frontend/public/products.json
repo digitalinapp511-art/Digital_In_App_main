@@ -1,0 +1,94 @@
+{
+  "organization": {
+    "name": "Digital In App Pvt. Ltd.",
+    "url": "https://digitalinapp.in",
+    "email": "digitalinapp511@gmail.com",
+    "phone": "+91-7419064919",
+    "gstin": "05AAZFD3563E1Z8",
+    "headquarters": "Patel Nagar, Dehradun, Uttarakhand 248001, India",
+    "serviceAreas": [
+      "Dehradun",
+      "Haridwar",
+      "Mussoorie",
+      "Rishikesh",
+      "Noida",
+      "Delhi NCR",
+      "India",
+      "Global"
+    ],
+    "factSheet": "https://digitalinapp.in/company-facts",
+    "codeOwnership": "100% client-owned source code, Git repository, DB & store accounts",
+    "warranty": "30-90 days complimentary post-launch bug-fix warranty"
+  },
+  "updatedAt": "2027-01-01",
+  "currency": "INR",
+  "products": [
+    {
+      "id": "dinex-pos",
+      "name": "DineX POS",
+      "category": "Restaurant POS & Billing SaaS",
+      "url": "https://digitalinapp.in/dinex-pos",
+      "demoUrl": "https://digitalinapp.in/dinex-demo",
+      "pricingMonthly": {
+        "starter": 999,
+        "pro": 2499,
+        "enterprise": 4999
+      },
+      "features": [
+        "Built-in inventory & recipe stock alerts",
+        "Offline-first auto-sync",
+        "Live KOT kitchen display",
+        "58/80mm Bluetooth thermal printing",
+        "Razorpay, Paytm, PayU & UPI QR",
+        "Dine-in & delivery workflows",
+        "GST billing & reports"
+      ]
+    },
+    {
+      "id": "divine-bhakti",
+      "name": "Divine Bhakti AI",
+      "category": "AI Devotional Flutter Super-App",
+      "url": "https://digitalinapp.in/divine-bhakti",
+      "pricing": "Freemium (PayU & Razorpay subscriptions)",
+      "features": [
+        "60+ Flutter screens",
+        "13+ AI tools",
+        "AI Gita Guru",
+        "AI Pandit Ji",
+        "Voice Naam Jaap",
+        "Daily Panchang & Live Darshan"
+      ]
+    },
+    {
+      "id": "diva-ai",
+      "name": "DIVA AI Studio",
+      "category": "Digital Intelligent Virtual Assistant",
+      "url": "https://digitalinapp.in/diva-ai",
+      "studioUrl": "https://digitalinapp.in/ai",
+      "pricing": "Free to try online",
+      "features": [
+        "13 specialized AI modes",
+        "Live HTML webpage builder",
+        "Deep web research with citations",
+        "Vision screenshot analysis",
+        "Voice dictation & audio transcription",
+        "Native WebRTC live expert escalation"
+      ]
+    }
+  ],
+  "servicesStartingPricesInr": {
+    "businessWebsite": 18000,
+    "ecommerceOrWebApp": 45000,
+    "flutterMobileAppMvp": 65000,
+    "customErpOrSaas": 95000,
+    "seoAndAiGeoMonthly": 15000,
+    "corporateRedesign": 12000
+  },
+  "comparisons": [
+    "https://digitalinapp.in/flutter-vs-react-native",
+    "https://digitalinapp.in/best-restaurant-pos-india",
+    "https://digitalinapp.in/dinex-vs-petpooja",
+    "https://digitalinapp.in/custom-erp-vs-saas"
+  ],
+  "freeTools": "https://digitalinapp.in/tools"
+}

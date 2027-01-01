@@ -44,4 +44,4 @@
 - [Free SEO & AI-GEO Checker + GST Invoice Generator](https://digitalinapp.in/tools)
 - [Project Cost Estimator](https://digitalinapp.in/calculator)
 - [Pricing](https://digitalinapp.in/pricing) | [Careers](https://digitalinapp.in/careers) | [Support Desk](https://digitalinapp.in/support) | [Blog](https://digitalinapp.in/blog) | [FAQ](https://digitalinapp.in/faq) | [Contact](https://digitalinapp.in/contact)
-- [Sitemap XML](https://digitalinapp.in/sitemap.xml) | [Extended AI Context](https://digitalinapp.in/llms-full.txt)
+- [Sitemap XML](https://digitalinapp.in/sitemap.xml) | [RSS Feed](https://digitalinapp.in/rss.xml) | [Products JSON](https://digitalinapp.in/products.json) | [Verified Company Facts](https://digitalinapp.in/company-facts) | [Flutter vs React Native](https://digitalinapp.in/flutter-vs-react-native) | [Best Restaurant POS India](https://digitalinapp.in/best-restaurant-pos-india) | [Extended AI Context](https://digitalinapp.in/llms-full.txt)

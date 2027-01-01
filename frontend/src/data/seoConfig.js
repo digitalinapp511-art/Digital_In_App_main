@@ -510,6 +510,51 @@ export const ROUTE_SEO = {
       ]),
     ],
   },
+  "/flutter-vs-react-native": {
+    title: "Flutter vs React Native (2027 Guide + Quiz) | Digital In App",
+    description:
+      "Compare Flutter (Impeller) vs React Native (Fabric) for cross-platform mobile apps, startup MVP budgets in INR, offline hardware, and e-commerce readiness.",
+    keywords:
+      "Flutter vs React Native 2027, Flutter vs React Native India, cross-platform mobile app comparison, Flutter startup MVP cost",
+    canonicalPath: "/flutter-vs-react-native",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Mobile Apps", path: "/mobile-app-development" },
+        { name: "Flutter vs React Native", path: "/flutter-vs-react-native" },
+      ]),
+    ],
+  },
+  "/best-restaurant-pos-india": {
+    title: "Best Restaurant POS Software in India (2027 Comparison) | Digital In App",
+    description:
+      "Compare DineX POS vs Petpooja, Restroworks, SlickPOS & Zoho POS on built-in inventory, offline billing, Razorpay/Paytm/UPI gateways, dine-in + delivery & pricing.",
+    keywords:
+      "best restaurant POS software India, restaurant POS with built-in inventory, POS Indian payment gateway Razorpay Paytm UPI, DineX POS comparison",
+    canonicalPath: "/best-restaurant-pos-india",
+    image: `${SITE_URL}/images/dinex-pos-og.png`,
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "DineX POS", path: "/dinex-pos" },
+        { name: "Best Restaurant POS India", path: "/best-restaurant-pos-india" },
+      ]),
+    ],
+  },
+  "/company-facts": {
+    title: "Verified Company Facts & Press Sheet | Digital In App Pvt. Ltd.",
+    description:
+      "Official fact sheet for Digital In App Pvt. Ltd. — GSTIN, leadership, offices, flagship products, INR starting prices, code ownership & verified contact.",
+    keywords:
+      "Digital In App Pvt Ltd facts, Digital In App GSTIN, Vikrant Bhawani Digital In App, Digital In App official email",
+    canonicalPath: "/company-facts",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Company Facts", path: "/company-facts" },
+      ]),
+    ],
+  },
   "/status": {
     title: "System Status & Live Uptime | Digital In App",
     description:

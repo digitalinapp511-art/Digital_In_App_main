@@ -57,8 +57,8 @@ ErrorDocument 404 /404.html
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 
-  # Always revalidate HTML, sitemap, robots, llms & service worker
-  <FilesMatch "^(index\.html|404\.html|sw\.js|robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|manifest\.webmanifest)$">
+  # Always revalidate HTML, sitemap, robots, llms, RSS, products.json & service worker
+  <FilesMatch "^(index\.html|404\.html|sw\.js|robots\.txt|sitemap\.xml|rss\.xml|products\.json|llms\.txt|llms-full\.txt|manifest\.webmanifest)$">
     Header set Cache-Control "public, max-age=300, must-revalidate"
   </FilesMatch>
 </IfModule>
