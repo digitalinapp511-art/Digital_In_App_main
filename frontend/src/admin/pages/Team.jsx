@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import axios from 'axios'
 import { Avatar, Badge, ProgressBar, PageHeader } from "../components/AdminUI";
 import API from "../../api/api";
+import { getAuthHeaders } from "../auth";
 import IdCard from "../components/EmployeeIdCard"
 function Team() {
 
@@ -13,11 +14,10 @@ function Team() {
     try {
       const res = await axios.get(`${API}/team/${id}`)
       setOneMember(res.data.oneTeamMember)
-    } catch (error) {
-      console.log(error)
+    } catch {
+      // Non-fatal preview error
     }
   }
-  console.log(oneMember)
   const getTeamMember = async () => {
     try {
       const res = await axios.get(`${API}/team`)
@@ -202,10 +202,9 @@ function Team() {
 
       const res = await axios.post(
         `${API}/add-member`,
-        data
+        data,
+        { headers: getAuthHeaders() }
       );
-
-      console.log(res);
 
       if (res.data.success) {
         setAlertMsg(res.data.message);
@@ -217,8 +216,6 @@ function Team() {
         resetForm();
       }
     } catch (error) {
-      console.log(error);
-
       setAlertMsg(
         error.response?.data?.message ||
         "Something went wrong while adding team member"
@@ -272,25 +269,26 @@ function Team() {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this team member?"
     );
-    console.log(id)
     if (!confirmDelete) return;
     try {
-      const res = await axios.delete(`${API}/delete/${id}`)
+      const res = await axios.delete(`${API}/delete/${id}`, {
+        headers: getAuthHeaders(),
+      });
       if (res.data.success) {
-        setAlertMsg(res.data.message)
-        setAlertColor('green')
-        setShowAlertPopup(true)
+        setAlertMsg(res.data.message);
+        setAlertColor("green");
+        setShowAlertPopup(true);
       }
 
       await getTeamMember();
       resetForm();
 
     } catch (error) {
-      console.log(error.message)
-      console.log(error.response?.data?.message)
-      setAlertMsg(error.response?.data?.message ||
-        "Something went wrong while adding team member")
-      setAlertColor('red')
+      setAlertMsg(
+        error.response?.data?.message ||
+          "Something went wrong while deleting team member"
+      );
+      setAlertColor("red");
     }
 
   };

@@ -1,56 +1,99 @@
-import { Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios";
+import { ExternalLink, RefreshCw, Trash2 } from "lucide-react";
 import { Badge, PageHeader } from "../components/AdminUI";
-import { getBlogs, STORAGE_KEY } from "./Blogs";
 import API from "../../api/api";
-function BlogList() {
-  const [blogs, setBlogs] = useState(getBlogs);
+import { getAuthHeaders } from "../auth";
 
-  const deleteBlog = (id) => {
-    if (!window.confirm("Delete this demo blog?")) return;
-    const next = blogs.filter((blog) => blog._id !== id);
-    setBlogs(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+function BlogList() {
+  const [blogs, setBlogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadBlogs = async () => {
+    if (!API) return setLoading(false);
+    setLoading(true);
+    setError("");
+    try {
+      const res = await axios.get(`${API}/blogs`);
+      const list = res.data?.blogs || res.data?.data || (Array.isArray(res.data) ? res.data : []);
+      setBlogs(list);
+    } catch {
+      setError("Could not load live blogs from MongoDB.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadBlogs();
+  }, []);
+
+  const deleteBlog = async (id) => {
+    if (!window.confirm("Delete this blog permanently from MongoDB?")) return;
+    try {
+      await axios.delete(`${API}/blog/delete/${id}`, { headers: getAuthHeaders() });
+      setBlogs((prev) => prev.filter((b) => b._id !== id));
+    } catch (err) {
+      alert(err?.response?.data?.message || "Failed to delete blog.");
+    }
   };
 
   return (
     <div>
-      <PageHeader title="Blog List" subtitle="View all demo blog posts in one place." />
-      <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+      <PageHeader
+        title="Live Blog List (MongoDB)"
+        subtitle="Manage every live and AI-published blog article appearing on digitalinapp.in/blog."
+        button="Refresh"
+        onButtonClick={loadBlogs}
+      />
+      {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{error}</div>}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px]">
+          <table className="w-full min-w-[820px]">
             <thead className="border-b bg-slate-50">
               <tr>
                 {["#", "Blog", "Category", "Author", "Status", "Created", "Action"].map((heading) => (
-                  <th key={heading} className="px-5 py-4 text-left text-xs font-black uppercase tracking-wider text-slate-500">{heading}</th>
+                  <th key={heading} className="px-5 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">{heading}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y">
               {blogs.map((blog, index) => (
                 <tr key={blog._id} className="hover:bg-slate-50">
-                  <td className="px-5 py-4 text-sm text-slate-500">{index + 1}</td>
-                  <td className="px-5 py-4">
+                  <td className="px-5 py-3.5 text-xs text-slate-500">{index + 1}</td>
+                  <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
-                      {blog.coverImage ? <img src={blog.coverImage} alt="" className="h-12 w-16 rounded-xl object-cover" /> : <div className="h-12 w-16 rounded-xl bg-purple-100" />}
+                      {blog.coverImage ? (
+                        <img src={blog.coverImage} alt="" className="h-11 w-16 rounded-lg object-cover" />
+                      ) : (
+                        <div className="flex h-11 w-16 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-indigo-300">SEO</div>
+                      )}
                       <div>
-                        <p className="max-w-[330px] truncate font-black text-slate-900">{blog.title}</p>
-                        <p className="text-xs text-slate-400">{blog.slug}</p>
+                        <p className="max-w-[300px] truncate text-sm font-bold text-slate-900">{blog.title}</p>
+                        <a href={`/blog/${blog.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-indigo-600 hover:underline">
+                          /blog/{blog.slug} <ExternalLink size={10} />
+                        </a>
                       </div>
                     </div>
                   </td>
-                  <td className="px-5 py-4"><span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-black text-blue-700">{blog.category}</span></td>
-                  <td className="px-5 py-4 text-sm text-slate-600">{blog.author}</td>
-                  <td className="px-5 py-4"><Badge label={blog.status} /></td>
-                  <td className="px-5 py-4 text-sm text-slate-600">{new Date(blog.createdAt).toLocaleDateString("en-IN")}</td>
-                  <td className="px-5 py-4"><button onClick={() => deleteBlog(blog._id)} className="flex items-center gap-2 rounded-full bg-red-50 px-4 py-2 text-xs font-black text-red-600"><Trash2 size={14} /> Delete</button></td>
+                  <td className="px-5 py-3.5"><span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">{blog.category}</span></td>
+                  <td className="px-5 py-3.5 text-xs text-slate-600">{blog.author || "Editorial"}</td>
+                  <td className="px-5 py-3.5"><Badge label={blog.status || "published"} /></td>
+                  <td className="px-5 py-3.5 text-xs text-slate-500">{blog.createdAt ? new Date(blog.createdAt).toLocaleDateString("en-IN") : "—"}</td>
+                  <td className="px-5 py-3.5">
+                    <button type="button" onClick={() => deleteBlog(blog._id)} className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100">
+                      <Trash2 size={13} /> Delete
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
-      {blogs.length === 0 && <div className="mt-5 rounded-2xl bg-white p-10 text-center text-sm font-bold text-slate-500">No demo blogs found.</div>}
+      {loading && <div className="mt-4 rounded-2xl bg-white p-8 text-center text-sm text-slate-500"><RefreshCw size={16} className="mx-auto mb-2 animate-spin" /> Loading blogs...</div>}
+      {!loading && blogs.length === 0 && <div className="mt-4 rounded-2xl bg-white p-8 text-center text-sm font-semibold text-slate-500">No live blogs yet. Use New Blog → AI Blog Auto-Drafter to publish one!</div>}
     </div>
   );
 }
