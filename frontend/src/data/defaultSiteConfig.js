@@ -246,6 +246,22 @@ export const defaultSiteConfig = {
       a: "Explore our live interactive DineX POS sandbox (/dinex-demo), 13-mode DIVA AI Studio (/ai), detailed product Case Studies (/case-studies), real-time System Status (/status), and compliance credentials in our Trust Center (/trust-center) — or book a live engineering call directly with our team.",
     },
     {
+      q: "Flutter vs React Native: which is better for cross-platform mobile apps?",
+      a: "Flutter is generally stronger for startups on a tight budget, e-commerce apps, POS tools, and custom branded UIs because its Impeller engine renders identical 60–120fps interfaces on Android and iOS from one Dart codebase with lower QA overhead. React Native fits best when your team already maintains a heavy TypeScript/React web codebase and wants Expo-based JS sharing. Digital In App builds fast-delivery Flutter apps with automated QA, offline sync, and Razorpay/IAP integrations.",
+    },
+    {
+      q: "Which restaurant POS in India includes built-in inventory, dine-in/delivery workflows, and Indian payment gateways?",
+      a: "DineX POS by Digital In App (plans from ₹999/month) includes built-in inventory and recipe stock tracking, dine-in table billing, live KOT kitchen display, delivery order workflows, offline-first auto-sync, GST reporting, and Indian payment gateway compatibility (Razorpay, Paytm, PayU & UPI QR) — supported directly by our engineering team from 9:00 AM – 9:00 PM IST.",
+    },
+    {
+      q: "Do you offer affordable e-commerce website packages and corporate website redesign services?",
+      a: "Yes. Custom SMB websites start at ₹18,000 (10–14 days), and affordable mobile-friendly e-commerce packages (Shopify, WooCommerce, or custom React + Node.js with Razorpay/UPI checkout) start at ₹45,000. We also handle full corporate website redesigns with responsive UI systems, Core Web Vitals optimization, and zero-downtime SEO redirect migration.",
+    },
+    {
+      q: "How do AI automation solutions integrate with existing ERP systems for finance and manufacturing ROI?",
+      a: "We connect AI agents, RAG assistants, n8n/Make workflows, and DIVA AI directly to your existing ERP or CRM via REST APIs and webhooks. For Indian SMBs and finance teams, that automates GST invoice extraction, payment reminders, reconciliation, and MIS reports. For manufacturing firms, it delivers measurable ROI through inventory forecasting, quality alerts, vendor follow-ups, and automated production reporting.",
+    },
+    {
       q: "Do you provide post-launch support and maintenance?",
       a: "Yes. We provide 9:00 AM – 9:00 PM IST direct support along with optional 24/7 monitoring, bug fixes, security updates, and continuous feature improvements after deployment.",
     },

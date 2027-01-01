@@ -140,6 +140,9 @@ function Navbar() {
           <img
             src={logoImg}
             alt="Digital In App"
+            width={40}
+            height={40}
+            decoding="async"
             className="h-10 w-10 rounded-xl object-contain"
           />
           <div className="leading-none">
@@ -289,7 +292,15 @@ function Navbar() {
                   >
                     <div className="flex items-center justify-between">
                       {item.image ? (
-                        <img src={item.image} alt={item.title} className="h-9 w-9 rounded-lg object-cover ring-1 ring-indigo-400/40" />
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          width={36}
+                          height={36}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-9 w-9 rounded-lg object-cover ring-1 ring-indigo-400/40"
+                        />
                       ) : (
                         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300 transition group-hover:bg-indigo-500 group-hover:text-white">
                           <Icon size={18} />

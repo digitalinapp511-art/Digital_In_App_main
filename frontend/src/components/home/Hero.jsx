@@ -1,6 +1,5 @@
 import React, { memo } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -29,11 +28,7 @@ const Hero = () => {
       <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 md:pb-24 md:pt-24 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-[1.12fr_0.88fr] lg:gap-16">
           {/* LEFT COPY */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55 }}
-          >
+          <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 backdrop-blur">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               <span className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.14em] text-slate-300">
@@ -82,15 +77,10 @@ const Hero = () => {
                 React · Node.js · Flutter · Cloud
               </span>
             </div>
-          </motion.div>
+          </div>
 
           {/* RIGHT ARCHITECTURAL PRODUCT PANEL */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.1 }}
-            className="relative"
-          >
+          <div className="relative">
             <div className="card-micro rounded-2xl border border-white/10 bg-[#0D0D12]/80 p-6 backdrop-blur-xl">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div>
@@ -191,7 +181,7 @@ const Hero = () => {
                 )}
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* BOTTOM UNIFIED METRIC STRIP */}

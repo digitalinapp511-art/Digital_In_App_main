@@ -7,14 +7,21 @@ export default function ThreeHeroCanvas() {
     const el = containerRef.current;
     if (!el) return undefined;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return undefined;
+    // Skip heavy 3D WebGL on mobile viewports or Save-Data to keep LCP/TBT fast
+    if (window.innerWidth < 768) return undefined;
+    if (navigator.connection?.saveData) return undefined;
 
     let disposed = false;
     let rafId = 0;
+    let idleId = 0;
+    let timerId = 0;
     let renderer;
     let onResize;
     let onMove;
 
-    import("three")
+    const loadThree = () => {
+      if (disposed || !containerRef.current) return;
+      import("three")
       .then((THREE) => {
         if (disposed || !containerRef.current) return;
 
@@ -153,10 +160,22 @@ export default function ThreeHeroCanvas() {
       .catch(() => {
         // Gracefully skip WebGL if unavailable
       });
+    };
+
+    // Defer WebGL initialization until after initial paint to protect LCP & TBT
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(loadThree, { timeout: 1500 });
+    } else {
+      timerId = window.setTimeout(loadThree, 700);
+    }
 
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      if (idleId && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId) window.clearTimeout(timerId);
       if (onMove) window.removeEventListener("pointermove", onMove);
       if (onResize) window.removeEventListener("resize", onResize);
       if (el._cleanupThree) el._cleanupThree();

@@ -9,60 +9,77 @@ export default function ScrollFx() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return undefined;
     let ctx;
     let disposed = false;
+    let idleId = 0;
+    let timerId = 0;
+    let refreshTimerId = 0;
 
-    Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
-      .then(([{ gsap }, { ScrollTrigger }]) => {
-        if (disposed) return;
-        gsap.registerPlugin(ScrollTrigger);
+    const initScrollFx = () => {
+      if (disposed) return;
+      Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
+        .then(([{ gsap }, { ScrollTrigger }]) => {
+          if (disposed) return;
+          gsap.registerPlugin(ScrollTrigger);
 
-        ctx = gsap.context(() => {
-          // 1. Top reading/scroll progress bar
-          if (barRef.current) {
-            gsap.to(barRef.current, {
-              scaleX: 1,
-              ease: "none",
-              scrollTrigger: {
-                trigger: document.documentElement,
-                start: "top top",
-                end: "bottom bottom",
-                scrub: 0.15,
-              },
-            });
-          }
-
-          // 2. Smooth 8pt upward reveal for marked sections & cards
-          const sections = gsap.utils.toArray("main > section");
-          sections.slice(1).forEach((sec) => {
-            gsap.fromTo(
-              sec,
-              { y: 24, opacity: 0.01 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.72,
-                ease: "power3.out",
-                clearProps: "transform",
+          ctx = gsap.context(() => {
+            // 1. Top reading/scroll progress bar
+            if (barRef.current) {
+              gsap.to(barRef.current, {
+                scaleX: 1,
+                ease: "none",
                 scrollTrigger: {
-                  trigger: sec,
-                  start: "top 86%",
-                  once: true,
+                  trigger: document.documentElement,
+                  start: "top top",
+                  end: "bottom bottom",
+                  scrub: 0.15,
                 },
-              }
-            );
-          });
-        });
+              });
+            }
 
-        // Refresh after lazy sections mount on homepage
-        setTimeout(() => {
-          if (!disposed) ScrollTrigger.refresh();
-        }, 700);
-      })
-      .catch(() => {
-        // Non-fatal progressive enhancement
-      });
+            // 2. Subtle non-blocking reveal for below-the-fold sections (keeps content visible & avoids CLS)
+            const sections = gsap.utils.toArray("main > section");
+            sections.slice(1).forEach((sec) => {
+              gsap.fromTo(
+                sec,
+                { y: 14, opacity: 0.96 },
+                {
+                  y: 0,
+                  opacity: 1,
+                  duration: 0.55,
+                  ease: "power2.out",
+                  clearProps: "transform",
+                  scrollTrigger: {
+                    trigger: sec,
+                    start: "top 92%",
+                    once: true,
+                  },
+                }
+              );
+            });
+          });
+
+          // Refresh after lazy sections mount on homepage
+          refreshTimerId = window.setTimeout(() => {
+            if (!disposed) ScrollTrigger.refresh();
+          }, 900);
+        })
+        .catch(() => {
+          // Non-fatal progressive enhancement
+        });
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(initScrollFx, { timeout: 1800 });
+    } else {
+      timerId = window.setTimeout(initScrollFx, 800);
+    }
 
     return () => {
       disposed = true;
+      if (idleId && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId) window.clearTimeout(timerId);
+      if (refreshTimerId) window.clearTimeout(refreshTimerId);
       if (ctx) ctx.revert();
     };
   }, [pathname]);
