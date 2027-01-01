@@ -37,6 +37,18 @@ function setCanonical(href) {
     document.head.appendChild(el);
   }
   el.setAttribute("href", href);
+
+  // Keep hreflang alternates aligned with canonical URL
+  ["en-IN", "x-default"].forEach((lang) => {
+    let alt = document.head.querySelector(`link[rel="alternate"][hreflang="${lang}"]`);
+    if (!alt) {
+      alt = document.createElement("link");
+      alt.setAttribute("rel", "alternate");
+      alt.setAttribute("hreflang", lang);
+      document.head.appendChild(alt);
+    }
+    alt.setAttribute("href", href);
+  });
 }
 
 import { useSiteConfig } from "../context/SiteConfigContext";
@@ -75,6 +87,9 @@ function SeoManager() {
     setMetaTag('meta[property="og:type"]', "property", "og:type", seo.type || "website");
     setMetaTag('meta[property="og:site_name"]', "property", "og:site_name", SITE_NAME);
     setMetaTag('meta[property="og:image"]', "property", "og:image", seo.image);
+    setMetaTag('meta[property="og:image:width"]', "property", "og:image:width", "1200");
+    setMetaTag('meta[property="og:image:height"]', "property", "og:image:height", "630");
+    setMetaTag('meta[property="og:image:alt"]', "property", "og:image:alt", resolvedTitle);
     setMetaTag('meta[property="og:locale"]', "property", "og:locale", "en_IN");
 
     // Twitter Card
@@ -83,8 +98,8 @@ function SeoManager() {
     setMetaTag('meta[name="twitter:description"]', "name", "twitter:description", resolvedDesc);
     setMetaTag('meta[name="twitter:image"]', "name", "twitter:image", seo.image);
 
-    // Dynamic JSON-LD schemas (replaces prior dynamic blocks cleanly)
-    document.head.querySelectorAll('script[data-seo-schema="dynamic"]').forEach((n) => n.remove());
+    // Replace both static baseline and prior dynamic JSON-LD blocks to avoid duplicate entities
+    document.head.querySelectorAll('script[data-seo-schema]').forEach((n) => n.remove());
     if (Array.isArray(seo.schemas)) {
       seo.schemas.forEach((schema) => {
         const effectiveSchema =

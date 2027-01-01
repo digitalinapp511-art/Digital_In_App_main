@@ -56,6 +56,10 @@ const OurTeam = memo(() => {
                   <img
                     src={member.image}
                     alt={member.name}
+                    width={200}
+                    height={256}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]"
                   />
                 </div>

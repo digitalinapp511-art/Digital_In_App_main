@@ -215,6 +215,9 @@ function DineXPos() {
               <img
                 src={dinexLogo}
                 alt="DineX POS"
+                width={56}
+                height={56}
+                decoding="async"
                 className="h-14 w-14 rounded-xl object-contain"
               />
               <div>

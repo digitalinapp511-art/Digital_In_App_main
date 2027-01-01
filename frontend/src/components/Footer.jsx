@@ -77,6 +77,10 @@ function Footer() {
                 <img
                   src={logoImg}
                   alt="Digital In App"
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
                   className="h-10 w-10 rounded-xl bg-white p-0.5 object-contain"
                 />
                 <span className="font-display text-lg font-extrabold tracking-tight text-white">
