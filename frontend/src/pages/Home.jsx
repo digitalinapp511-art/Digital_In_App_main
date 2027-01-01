@@ -4,6 +4,7 @@ import { Phone, Calendar } from "lucide-react";
 import { useSiteConfig } from "../context/SiteConfigContext";
 import FestivalSaleBanner from "../components/home/FestivalSaleBanner";
 import Hero from "../components/home/Hero";
+import ClientLogosStrip from "../components/home/ClientLogosStrip";
 import FlagshipProducts from "../components/home/FlagshipProducts";
 
 const Services = lazy(() => import("../components/home/Services"));
@@ -30,6 +31,7 @@ function Home() {
     <main className="overflow-x-hidden bg-[#FAFAFA] text-slate-900">
       <FestivalSaleBanner />
       <Hero />
+      <ClientLogosStrip />
 
       {vis.flagshipProducts !== false && <FlagshipProducts />}
 

@@ -7,6 +7,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import SeoManager from "./components/SeoManager";
 import ScrollFx from "./components/ScrollFx";
 import InstallAppPrompt from "./components/InstallAppPrompt";
+import LeadMagnetModal from "./components/LeadMagnetModal";
 import { SiteConfigProvider } from "./context/SiteConfigContext";
 
 // Keep Home eager for fastest LCP; lazy-load all secondary routes to shrink initial bundle
@@ -41,6 +42,7 @@ const ComparePage = lazy(() => import("./pages/ComparePage"));
 const FlutterVsReactNative = lazy(() => import("./pages/FlutterVsReactNative"));
 const BestRestaurantPos = lazy(() => import("./pages/BestRestaurantPos"));
 const CompanyFacts = lazy(() => import("./pages/CompanyFacts"));
+const AdLandingPage = lazy(() => import("./pages/AdLandingPage"));
 const StatusPage = lazy(() => import("./pages/StatusPage"));
 const PartnersPage = lazy(() => import("./pages/PartnersPage"));
 const Careers = lazy(() => import("./pages/Careers"));
@@ -152,6 +154,7 @@ function WebsiteLayout() {
         </Routes>
       </Suspense>
       <Footer />
+      <LeadMagnetModal />
     </>
   );
 }
@@ -167,6 +170,10 @@ function App() {
         <Routes>
           <Route path="/ai" element={<AiStudio />} />
           <Route path="/preview/:slug" element={<SharedPreview />} />
+          <Route path="/lp/dinex-pos" element={<AdLandingPage slug="dinex-pos" />} />
+          <Route path="/lp/website-dehradun" element={<AdLandingPage slug="website-dehradun" />} />
+          <Route path="/lp/flutter-app" element={<AdLandingPage slug="flutter-app" />} />
+          <Route path="/lp/noida-it" element={<AdLandingPage slug="noida-it" />} />
           <Route path="/erp-login" element={<TeamErpPortal />} />
           <Route path="/admin-login" element={<AdminLogin />} />
           <Route
