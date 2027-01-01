@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import {
   CheckCircle2,
+  CreditCard,
   FileSpreadsheet,
   Globe,
   Plus,
@@ -10,6 +11,7 @@ import {
   Search,
   Sparkles,
   Trash2,
+  UtensilsCrossed,
   XCircle,
 } from "lucide-react";
 import API from "../api/api";
@@ -301,6 +303,185 @@ function SeoCheckerTool() {
   );
 }
 
+function FoodCostTool() {
+  const [dish, setDish] = useState("Paneer Butter Masala");
+  const [ingredientCost, setIngredientCost] = useState(72);
+  const [wastagePct, setWastagePct] = useState(8);
+  const [packaging, setPackaging] = useState(14);
+  const [menuPrice, setMenuPrice] = useState(260);
+  const [commissionPct, setCommissionPct] = useState(22);
+
+  const effectiveFood = ingredientCost * (1 + wastagePct / 100) + packaging;
+  const foodCostPct = menuPrice > 0 ? (effectiveFood / menuPrice) * 100 : 0;
+  const dineInProfit = menuPrice - effectiveFood;
+  const deliveryNet = menuPrice * (1 - commissionPct / 100) - effectiveFood;
+  const idealPrice = effectiveFood > 0 ? effectiveFood / 0.3 : 0;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-6 md:grid-cols-2">
+        <div className="space-y-3">
+          <h3 className="font-display text-base font-bold text-slate-950">Dish Cost Inputs</h3>
+          <label className="block text-xs font-semibold text-slate-600">
+            Dish Name
+            <input value={dish} onChange={(e) => setDish(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-xs font-semibold text-slate-600">
+              Ingredient Cost (₹)
+              <input type="number" min="0" value={ingredientCost} onChange={(e) => setIngredientCost(Number(e.target.value))} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+            </label>
+            <label className="block text-xs font-semibold text-slate-600">
+              Wastage (%)
+              <input type="number" min="0" max="50" value={wastagePct} onChange={(e) => setWastagePct(Number(e.target.value))} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-xs font-semibold text-slate-600">
+              Packaging Cost (₹)
+              <input type="number" min="0" value={packaging} onChange={(e) => setPackaging(Number(e.target.value))} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+            </label>
+            <label className="block text-xs font-semibold text-slate-600">
+              Menu Price (₹)
+              <input type="number" min="1" value={menuPrice} onChange={(e) => setMenuPrice(Number(e.target.value))} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+            </label>
+          </div>
+          <label className="block text-xs font-semibold text-slate-600">
+            Delivery Aggregator Commission (%)
+            <input type="number" min="0" max="45" value={commissionPct} onChange={(e) => setCommissionPct(Number(e.target.value))} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+          </label>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl bg-[#09090B] p-6 text-white">
+          <div>
+            <p className="font-mono-tech text-[10px] uppercase tracking-wider text-emerald-400">
+              Live Profitability · {dish || "Dish"}
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5">
+                <p className="text-[11px] text-slate-400">Food Cost %</p>
+                <p className={`mt-1 font-display text-2xl font-extrabold ${foodCostPct <= 32 ? "text-emerald-400" : foodCostPct <= 40 ? "text-amber-300" : "text-rose-400"}`}>
+                  {foodCostPct.toFixed(1)}%
+                </p>
+                <p className="text-[10px] text-slate-500">Target: 28–32%</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5">
+                <p className="text-[11px] text-slate-400">True Dish Cost</p>
+                <p className="mt-1 font-display text-2xl font-extrabold">{inr(effectiveFood)}</p>
+                <p className="text-[10px] text-slate-500">Incl. wastage &amp; pack</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5">
+                <p className="text-[11px] text-slate-400">Dine-In Profit</p>
+                <p className="mt-1 font-display text-xl font-bold text-emerald-300">{inr(dineInProfit)}</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5">
+                <p className="text-[11px] text-slate-400">Delivery Net Profit</p>
+                <p className={`mt-1 font-display text-xl font-bold ${deliveryNet >= 0 ? "text-cyan-300" : "text-rose-400"}`}>{inr(deliveryNet)}</p>
+              </div>
+            </div>
+            <p className="mt-4 text-xs text-slate-300">
+              Suggested Dine-In Price (at 30% food cost): <strong className="text-white">{inr(Math.ceil(idealPrice))}</strong>
+            </p>
+          </div>
+          <Link to="/dinex-demo" className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400">
+            Track Recipe Inventory Auto in DineX POS →
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PaymentFeeTool() {
+  const [orderAmt, setOrderAmt] = useState(2500);
+  const [monthlyOrders, setMonthlyOrders] = useState(200);
+  const [mode, setMode] = useState("domestic");
+
+  const providers =
+    mode === "domestic"
+      ? [
+          { name: "Direct UPI / BHIM QR", pct: 0, note: "0% MDR on standard UPI" },
+          { name: "Razorpay / PayU (Standard)", pct: 2.0, note: "2% + 18% GST on fee" },
+          { name: "Paytm PG (Cards/Netbanking)", pct: 1.99, note: "~1.99% + 18% GST on fee" },
+          { name: "Stripe India (Domestic Card)", pct: 2.0, note: "2% + 18% GST on fee" },
+        ]
+      : [
+          { name: "Razorpay International", pct: 3.0, note: "3% + 18% GST on fee" },
+          { name: "PayU International", pct: 3.0, note: "3% + 18% GST on fee" },
+          { name: "Stripe International Card", pct: 3.0, note: "3% (+1% FX if applicable)" },
+          { name: "PayPal Business India", pct: 4.4, note: "~4.4% + FX spread" },
+        ];
+
+  const volume = orderAmt * monthlyOrders;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:grid-cols-3">
+        <label className="block text-xs font-semibold text-slate-600">
+          Avg Order Value (₹)
+          <input type="number" min="1" value={orderAmt} onChange={(e) => setOrderAmt(Number(e.target.value))} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+        </label>
+        <label className="block text-xs font-semibold text-slate-600">
+          Monthly Orders
+          <input type="number" min="1" value={monthlyOrders} onChange={(e) => setMonthlyOrders(Number(e.target.value))} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm" />
+        </label>
+        <label className="block text-xs font-semibold text-slate-600">
+          Payment Type
+          <select value={mode} onChange={(e) => setMode(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold">
+            <option value="domestic">Domestic (India)</option>
+            <option value="international">International Cards</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] text-left text-sm">
+            <thead className="bg-slate-950 text-xs uppercase tracking-wider text-slate-300">
+              <tr>
+                <th className="px-5 py-3.5">Gateway</th>
+                <th className="px-5 py-3.5">Fee %</th>
+                <th className="px-5 py-3.5">Per-Order Fee (incl. GST)</th>
+                <th className="px-5 py-3.5">Net Settlement / Order</th>
+                <th className="px-5 py-3.5">Annual Fee ({inr(volume * 12).replace(".00", "")} vol)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {providers.map((p) => {
+                const feePerOrder = orderAmt * (p.pct / 100) * (p.pct > 0 ? 1.18 : 1);
+                const netOrder = orderAmt - feePerOrder;
+                const annualFee = volume * 12 * (p.pct / 100) * (p.pct > 0 ? 1.18 : 1);
+                return (
+                  <tr key={p.name} className="hover:bg-slate-50">
+                    <td className="px-5 py-3.5">
+                      <p className="font-bold text-slate-950">{p.name}</p>
+                      <p className="text-[11px] text-slate-500">{p.note}</p>
+                    </td>
+                    <td className="px-5 py-3.5 font-mono-tech font-semibold">{p.pct.toFixed(2)}%</td>
+                    <td className="px-5 py-3.5 text-rose-700">{inr(feePerOrder)}</td>
+                    <td className="px-5 py-3.5 font-bold text-emerald-700">{inr(netOrder)}</td>
+                    <td className="px-5 py-3.5 font-semibold text-slate-800">{inr(annualFee)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t border-slate-100 bg-slate-50 px-5 py-3 text-xs text-slate-500">
+          Indicative standard Indian gateway rates (18% GST applied on MDR). Actual merchant rates depend on volume &amp; contract.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-4 text-sm text-indigo-950">
+        <span><strong>Need Razorpay, PayU, UPI or Apple/Google IAP integrated?</strong> We build secure checkout &amp; receipt verification end-to-end.</span>
+        <Link to="/contact" className="rounded-lg bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-600">
+          Talk to Engineers →
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export default function FreeTools() {
   const [tab, setTab] = useState("seo");
 
@@ -312,35 +493,39 @@ export default function FreeTools() {
             <Sparkles size={12} /> 100% Free Business Tools
           </span>
           <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">
-            Free GST Invoice &amp; SEO Audit Tools
+            Free SEO, GST, Food Cost &amp; Payment Tools
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
-            Instant browser-based tools by Digital In App — audit any website&apos;s Google + AI SEO score or print GST-ready tax invoices free.
+            Instant zero-signup calculators by Digital In App — audit Technical &amp; AI SEO, generate GST invoices, compute restaurant dish margins, and compare Indian payment gateway fees.
           </p>
         </div>
 
-        <div className="mt-8 flex justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setTab("seo")}
-            className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
-              tab === "seo" ? "bg-slate-950 text-white shadow" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            <Search size={15} /> Free SEO &amp; AI-GEO Checker
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("gst")}
-            className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
-              tab === "gst" ? "bg-slate-950 text-white shadow" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            <FileSpreadsheet size={15} /> Free GST Invoice Generator
-          </button>
+        <div className="mt-8 flex flex-wrap justify-center gap-2">
+          {[
+            ["seo", Search, "SEO & AI-GEO Checker"],
+            ["gst", FileSpreadsheet, "GST Invoice Generator"],
+            ["food", UtensilsCrossed, "Food Cost Calculator"],
+            ["pg", CreditCard, "Payment Gateway Fees"],
+          ].map(([key, Icon, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                tab === key ? "bg-slate-950 text-white shadow" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <Icon size={15} /> {label}
+            </button>
+          ))}
         </div>
 
-        <div className="mt-8">{tab === "seo" ? <SeoCheckerTool /> : <GstInvoiceTool />}</div>
+        <div className="mt-8">
+          {tab === "seo" && <SeoCheckerTool />}
+          {tab === "gst" && <GstInvoiceTool />}
+          {tab === "food" && <FoodCostTool />}
+          {tab === "pg" && <PaymentFeeTool />}
+        </div>
       </div>
     </main>
   );

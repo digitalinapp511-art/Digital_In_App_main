@@ -1,7 +1,9 @@
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { Star } from "lucide-react";
 import video2 from "../../assets/Video2.mp4";
 import video1 from "../../assets/Video1.mp4";
+import video1Poster from "../../assets/Video1-poster.jpg";
+import video2Poster from "../../assets/Video2-poster.jpg";
 import { useSiteConfig } from "../../context/SiteConfigContext";
 
 const reviews = [
@@ -28,19 +30,48 @@ const reviews = [
 const videoReviews = [
   {
     video: video1,
+    poster: video1Poster,
     name: "Digvijay Singh",
     role: "Founder, Tattoo Galaxy",
+    desc: "Client video testimonial from Digvijay Singh, Founder of Tattoo Galaxy, reviewing Digital In App's web & digital engineering delivery.",
   },
   {
     video: video2,
+    poster: video2Poster,
     name: "Enock",
     role: "Founder, NIGOOT",
+    desc: "Client video testimonial from Enock, Founder of NIGOOT, sharing feedback on working with Digital In App Pvt. Ltd.",
   },
 ];
 
 const Testimonials = memo(() => {
   const { config } = useSiteConfig();
   const list = config.testimonials || reviews;
+
+  useEffect(() => {
+    const id = "dia-video-schema";
+    document.getElementById(id)?.remove();
+    const s = document.createElement("script");
+    s.id = id;
+    s.type = "application/ld+json";
+    s.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": videoReviews.map((v) => ({
+        "@type": "VideoObject",
+        name: `${v.name} (${v.role}) — Digital In App Client Review`,
+        description: v.desc,
+        thumbnailUrl: `https://digitalinapp.in/images/og-default.png`,
+        uploadDate: "2026-06-01T00:00:00+05:30",
+        publisher: {
+          "@type": "Organization",
+          name: "Digital In App Pvt. Ltd.",
+          logo: { "@type": "ImageObject", url: "https://digitalinapp.in/logo.png" },
+        },
+      })),
+    });
+    document.head.appendChild(s);
+    return () => document.getElementById(id)?.remove();
+  }, []);
   return (
     <section className="border-t border-slate-200/80 bg-white py-20 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -95,6 +126,8 @@ const Testimonials = memo(() => {
                 controls
                 preload="none"
                 playsInline
+                poster={item.poster}
+                aria-label={`${item.name} — ${item.role} video review`}
                 className="aspect-video w-full bg-slate-950 object-cover"
               >
                 <source src={item.video} type="video/mp4" />

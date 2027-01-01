@@ -38,6 +38,9 @@ const FreeTools = lazy(() => import("./pages/FreeTools"));
 const CaseStudies = lazy(() => import("./pages/CaseStudies"));
 const DineXDemo = lazy(() => import("./pages/DineXDemo"));
 const ComparePage = lazy(() => import("./pages/ComparePage"));
+const FlutterVsReactNative = lazy(() => import("./pages/FlutterVsReactNative"));
+const BestRestaurantPos = lazy(() => import("./pages/BestRestaurantPos"));
+const CompanyFacts = lazy(() => import("./pages/CompanyFacts"));
 const StatusPage = lazy(() => import("./pages/StatusPage"));
 const PartnersPage = lazy(() => import("./pages/PartnersPage"));
 const Careers = lazy(() => import("./pages/Careers"));
@@ -97,6 +100,9 @@ function WebsiteLayout() {
           <Route path="/dinex-demo" element={<DineXDemo />} />
           <Route path="/dinex-vs-petpooja" element={<ComparePage slug="dinex-vs-petpooja" />} />
           <Route path="/custom-erp-vs-saas" element={<ComparePage slug="custom-erp-vs-saas" />} />
+          <Route path="/flutter-vs-react-native" element={<FlutterVsReactNative />} />
+          <Route path="/best-restaurant-pos-india" element={<BestRestaurantPos />} />
+          <Route path="/company-facts" element={<CompanyFacts />} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="/partners" element={<PartnersPage />} />
           <Route path="/tools" element={<FreeTools />} />
