@@ -317,6 +317,12 @@ export default function LiveCalls({ authToken = "" }) {
                 </div>
               </div>
 
+              <video
+                ref={rtc.remoteVideoRef}
+                autoPlay
+                playsInline
+                className={rtc.hasRemoteVideo ? "max-h-72 w-full border-b border-slate-200 bg-black object-contain" : "hidden"}
+              />
               {rtc.rtcError && (
                 <div className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-xs text-amber-800">
                   {rtc.rtcError}

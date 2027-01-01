@@ -461,6 +461,20 @@ export const ROUTE_SEO = {
       ]),
     ],
   },
+  "/case-studies": {
+    title: "Case Studies — DineX POS, Divine Bhakti AI & Enterprise ERP | Digital In App",
+    description:
+      "Explore real software products shipped by Digital In App — offline-first DineX Restaurant POS, 60+ screen Divine Bhakti AI app & 10-dept ERP + DIVA AI OS.",
+    keywords:
+      "IT company case studies India, restaurant POS case study, Flutter app portfolio Dehradun, enterprise ERP case study Noida",
+    canonicalPath: "/case-studies",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Case Studies", path: "/case-studies" },
+      ]),
+    ],
+  },
   "/tools": {
     title: "Free SEO & AI-GEO Checker + GST Invoice Generator | Digital In App",
     description:

@@ -11,9 +11,20 @@ import {
   Send,
   ShoppingCart,
   Smartphone,
+  Tag,
   UtensilsCrossed,
 } from "lucide-react";
 import API from "../api/api";
+import { useSiteConfig } from "../context/SiteConfigContext";
+
+function parseSaleDiscount(discountText = "") {
+  const txt = String(discountText || "").toUpperCase();
+  const pct = /(\d{1,2})\s*%/.exec(txt);
+  if (pct) return { type: "percent", value: Math.min(Number(pct[1]), 60) };
+  const flat = /(?:₹|RS\.?|INR)\s*([\d,]+)/.exec(txt);
+  if (flat) return { type: "flat", value: Number(flat[1].replace(/,/g, "")) || 0 };
+  return null;
+}
 
 const PROJECT_TYPES = [
   { id: "web", label: "Business Website / Web App", icon: Globe, base: 18000, weeks: 2 },
@@ -42,10 +53,17 @@ const ADDONS = [
 const formatInr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 function CostCalculator() {
+  const { config } = useSiteConfig();
+  const activeSale = config?.festivalSale?.enabled ? config.festivalSale : null;
+  const activeCoupon = String(activeSale?.couponCode || "").trim().toUpperCase();
+
   const [typeId, setTypeId] = useState("web");
   const [scaleId, setScaleId] = useState("growth");
   const [addons, setAddons] = useState(["admin", "seo"]);
   const [fastTrack, setFastTrack] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState("");
+  const [couponMsg, setCouponMsg] = useState("");
 
   const [lead, setLead] = useState({ name: "", email: "", phone: "", company: "" });
   const [busy, setBusy] = useState(false);
@@ -54,6 +72,19 @@ function CostCalculator() {
 
   const toggleAddon = (id) =>
     setAddons((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const applyCoupon = (codeOverride = "") => {
+    const code = String(codeOverride || couponInput).trim().toUpperCase();
+    if (!code) return;
+    if (activeSale && activeCoupon && code === activeCoupon) {
+      setAppliedCoupon(code);
+      setCouponInput(code);
+      setCouponMsg(`🎉 ${activeSale.badge || "Festival"} coupon applied (${activeSale.discountText || "Discount"})!`);
+    } else {
+      setAppliedCoupon("");
+      setCouponMsg("Invalid or expired coupon code.");
+    }
+  };
 
   const estimate = useMemo(() => {
     const type = PROJECT_TYPES.find((t) => t.id === typeId) || PROJECT_TYPES[0];
@@ -64,12 +95,33 @@ function CostCalculator() {
     );
     const raw = type.base * scale.mult + addonTotal;
     const adjusted = fastTrack ? raw * 1.25 : raw;
-    const min = Math.round(adjusted / 1000) * 1000;
-    const max = Math.round((adjusted * 1.22) / 1000) * 1000;
+    const origMin = Math.round(adjusted / 1000) * 1000;
+    const origMax = Math.round((adjusted * 1.22) / 1000) * 1000;
+
+    let min = origMin;
+    let max = origMax;
+    let discountLabel = "";
+    let savings = 0;
+
+    if (appliedCoupon && activeSale && appliedCoupon === activeCoupon) {
+      const parsed = parseSaleDiscount(activeSale.discountText);
+      if (parsed?.type === "percent" && parsed.value > 0) {
+        savings = Math.round((origMin * parsed.value) / 100);
+        min = Math.max(1000, origMin - savings);
+        max = Math.max(min, origMax - Math.round((origMax * parsed.value) / 100));
+        discountLabel = `${parsed.value}% OFF`;
+      } else if (parsed?.type === "flat" && parsed.value > 0) {
+        savings = Math.min(origMin - 1000, parsed.value);
+        min = Math.max(1000, origMin - savings);
+        max = Math.max(min, origMax - savings);
+        discountLabel = `${formatInr(savings)} OFF`;
+      }
+    }
+
     const baseWeeks = Math.max(1, Math.round(type.weeks * (scale.id === "enterprise" ? 1.6 : scale.id === "growth" ? 1.25 : 1)));
     const weeks = fastTrack ? Math.max(1, Math.ceil(baseWeeks * 0.7)) : baseWeeks;
-    return { type, scale, min, max, weeks };
-  }, [typeId, scaleId, addons, fastTrack]);
+    return { type, scale, min, max, origMin, origMax, savings, discountLabel, weeks };
+  }, [typeId, scaleId, addons, fastTrack, appliedCoupon, activeSale, activeCoupon]);
 
   const sendProposalRequest = async (e) => {
     e.preventDefault();
@@ -84,9 +136,9 @@ function CostCalculator() {
         phone: lead.phone.trim(),
         company: lead.company.trim(),
         service: estimate.type.label,
-        budget: `${formatInr(estimate.min)} – ${formatInr(estimate.max)}`,
+        budget: `${formatInr(estimate.min)} – ${formatInr(estimate.max)}${appliedCoupon ? ` (Coupon ${appliedCoupon}: ${estimate.discountLabel})` : ""}`,
         source: "Cost Calculator (/calculator)",
-        details: `Estimator Scope:\nType: ${estimate.type.label}\nScale: ${estimate.scale.label}\nTimeline: ${fastTrack ? "Fast-Track" : "Standard"} (~${estimate.weeks} weeks)\nAdd-ons: ${addonNames.join(", ") || "None"}`,
+        details: `Estimator Scope:\nType: ${estimate.type.label}\nScale: ${estimate.scale.label}\nTimeline: ${fastTrack ? "Fast-Track" : "Standard"} (~${estimate.weeks} weeks)\nAdd-ons: ${addonNames.join(", ") || "None"}${appliedCoupon ? `\nApplied Festival Coupon: ${appliedCoupon} (${estimate.discountLabel}, Est. Savings: ${formatInr(estimate.savings)})` : ""}`,
       });
       setDone(true);
     } catch (err) {
@@ -201,12 +253,56 @@ function CostCalculator() {
             <p className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-indigo-400">
               Estimated Investment
             </p>
-            <p className="mt-2 font-display text-3xl font-extrabold">
+            {estimate.savings > 0 && (
+              <p className="mt-1 text-xs text-slate-400 line-through">
+                {formatInr(estimate.origMin)} – {formatInr(estimate.origMax)}
+              </p>
+            )}
+            <p className="mt-1 font-display text-3xl font-extrabold">
               {formatInr(estimate.min)} – {formatInr(estimate.max)}
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            {estimate.savings > 0 && (
+              <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                <Tag size={11} /> Saving ~{formatInr(estimate.savings)} ({estimate.discountLabel})
+              </span>
+            )}
+            <p className="mt-2 text-xs text-slate-400">
               Estimated Timeline: <strong className="text-white">~{estimate.weeks} week{estimate.weeks > 1 ? "s" : ""}</strong> (excl. GST)
             </p>
+
+            {/* FESTIVAL COUPON CODE BOX */}
+            <div className="mt-4 border-t border-white/10 pt-4">
+              {activeCoupon && !appliedCoupon && (
+                <button
+                  type="button"
+                  onClick={() => applyCoupon(activeCoupon)}
+                  className="mb-2 flex w-full items-center justify-between rounded-lg border border-dashed border-amber-400/50 bg-amber-500/10 px-3 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/20"
+                >
+                  <span><Tag size={11} className="mr-1 inline" />{activeSale.badge}: {activeCoupon}</span>
+                  <span className="underline">Apply</span>
+                </button>
+              )}
+              <div className="flex gap-1.5">
+                <input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="Promo code"
+                  className="h-9 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 font-mono-tech text-xs uppercase text-white outline-none focus:border-indigo-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => applyCoupon()}
+                  className="h-9 rounded-lg bg-white/15 px-3 text-xs font-bold text-white hover:bg-indigo-600"
+                >
+                  Apply
+                </button>
+              </div>
+              {couponMsg && (
+                <p className={`mt-1.5 text-[11px] ${appliedCoupon ? "text-emerald-300" : "text-rose-300"}`}>
+                  {couponMsg}
+                </p>
+              )}
+            </div>
 
             {done ? (
               <div className="mt-6 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-5 text-center">
