@@ -5,6 +5,7 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
 import SeoManager from "./components/SeoManager";
+import ScrollFx from "./components/ScrollFx";
 import InstallAppPrompt from "./components/InstallAppPrompt";
 import { SiteConfigProvider } from "./context/SiteConfigContext";
 
@@ -65,6 +66,7 @@ const PageFallback = () => (
 function WebsiteLayout() {
   return (
     <>
+      <ScrollFx />
       <Navbar />
       <Suspense fallback={<PageFallback />}>
         <Routes>

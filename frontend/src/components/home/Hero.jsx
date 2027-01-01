@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useSiteConfig } from "../../context/SiteConfigContext";
+import ThreeHeroCanvas from "./ThreeHeroCanvas";
 
 const Hero = () => {
   const { config } = useSiteConfig();
@@ -17,14 +18,16 @@ const Hero = () => {
   const metrics = hero?.stats || [];
   return (
     <section className="relative overflow-hidden bg-[#09090B] text-white">
-      {/* Subtle Architectural Grid & Glow */}
-      <div className="pointer-events-none absolute inset-0 bg-tech-grid-dark opacity-70" />
-      <div className="pointer-events-none absolute left-1/4 top-[-140px] h-[480px] w-[620px] rounded-full bg-indigo-600/20 blur-[140px]" />
-      <div className="pointer-events-none absolute bottom-[-160px] right-[-80px] h-[420px] w-[480px] rounded-full bg-violet-600/15 blur-[130px]" />
+      {/* Interactive Three.js 3D WebGL Neural Hero Canvas */}
+      <ThreeHeroCanvas />
+      {/* Subtle Architectural Grid & 10% Accent Glow */}
+      <div className="pointer-events-none absolute inset-0 bg-tech-grid-dark opacity-50" />
+      <div className="pointer-events-none absolute left-1/4 top-[-144px] h-[480px] w-[624px] rounded-full bg-indigo-600/20 blur-[140px]" />
+      <div className="pointer-events-none absolute bottom-[-160px] right-[-80px] h-[424px] w-[480px] rounded-full bg-cyan-500/12 blur-[130px]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
 
-      <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-20 sm:px-6 md:pb-24 md:pt-28 lg:px-8">
-        <div className="grid items-center gap-14 lg:grid-cols-[1.12fr_0.88fr]">
+      <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 md:pb-24 md:pt-24 lg:px-8">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.12fr_0.88fr] lg:gap-16">
           {/* LEFT COPY */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -38,24 +41,24 @@ const Hero = () => {
               </span>
             </div>
 
-            <h1 className="mt-7 font-display text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] text-white sm:text-5xl lg:text-[62px]">
+            <h1 className="type-display mt-8 text-white">
               {hero.headlineStart}{" "}
-              <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-sky-300 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-cyan-300 bg-clip-text text-transparent">
                 {hero.headlineHighlight}
               </span>{" "}
               {hero.headlineEnd}
             </h1>
 
-            <p className="mt-6 max-w-xl text-[16px] leading-7 text-slate-400 sm:text-[17px]">
+            <p className="type-lead mt-6 max-w-xl text-slate-400">
               {hero.subtitle}
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center gap-3.5">
+            <div className="mt-8 flex flex-wrap items-center gap-4">
               <a
                 href={contact.calendarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-indigo-100"
+                className="btn-micro inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-950 hover:bg-indigo-100"
               >
                 {hero.primaryCtaLabel}
                 <ArrowRight size={16} />
@@ -63,7 +66,7 @@ const Hero = () => {
 
               <a
                 href="#products"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.08]"
+                className="btn-micro inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-semibold text-white hover:border-white/30 hover:bg-white/[0.08]"
               >
                 {hero.secondaryCtaLabel}
               </a>
@@ -88,7 +91,7 @@ const Hero = () => {
             transition={{ duration: 0.65, delay: 0.1 }}
             className="relative"
           >
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-6">
+            <div className="card-micro rounded-2xl border border-white/10 bg-[#0D0D12]/80 p-6 backdrop-blur-xl">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div>
                   <p className="font-mono-tech text-[10px] font-medium uppercase tracking-[0.18em] text-indigo-300">
