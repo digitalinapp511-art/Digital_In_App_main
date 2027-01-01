@@ -36,6 +36,10 @@ const DivaAi = lazy(() => import("./pages/DivaAi"));
 const SharedPreview = lazy(() => import("./pages/SharedPreview"));
 const FreeTools = lazy(() => import("./pages/FreeTools"));
 const CaseStudies = lazy(() => import("./pages/CaseStudies"));
+const DineXDemo = lazy(() => import("./pages/DineXDemo"));
+const ComparePage = lazy(() => import("./pages/ComparePage"));
+const StatusPage = lazy(() => import("./pages/StatusPage"));
+const PartnersPage = lazy(() => import("./pages/PartnersPage"));
 const Careers = lazy(() => import("./pages/Careers"));
 const CostCalculator = lazy(() => import("./pages/CostCalculator"));
 const LocalSeoPage = lazy(() => import("./pages/LocalSeoPage"));
@@ -90,6 +94,11 @@ function WebsiteLayout() {
           <Route path="/careers" element={<Careers />} />
           <Route path="/calculator" element={<CostCalculator />} />
           <Route path="/case-studies" element={<CaseStudies />} />
+          <Route path="/dinex-demo" element={<DineXDemo />} />
+          <Route path="/dinex-vs-petpooja" element={<ComparePage slug="dinex-vs-petpooja" />} />
+          <Route path="/custom-erp-vs-saas" element={<ComparePage slug="custom-erp-vs-saas" />} />
+          <Route path="/status" element={<StatusPage />} />
+          <Route path="/partners" element={<PartnersPage />} />
           <Route path="/tools" element={<FreeTools />} />
           <Route path="/website-development-dehradun" element={<LocalSeoPage slug="website-development-dehradun" />} />
           <Route path="/flutter-app-development-india" element={<LocalSeoPage slug="flutter-app-development-india" />} />
