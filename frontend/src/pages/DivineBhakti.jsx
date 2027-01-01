@@ -238,6 +238,9 @@ function DivineBhakti() {
               <img
                 src={phonesImg}
                 alt="Divine Bhakti App Screens Preview"
+                width={226}
+                height={182}
+                decoding="async"
                 className="mx-auto max-h-[380px] w-auto object-contain drop-shadow-[0_25px_40px_rgba(246,194,78,0.28)]"
               />
               <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -387,6 +390,10 @@ function DivineBhakti() {
                 <img
                   src={item.img}
                   alt={item.label}
+                  width={400}
+                  height={224}
+                  loading="lazy"
+                  decoding="async"
                   className="h-56 w-full object-cover transition duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1a0b26]/90 via-[#1a0b26]/20 to-transparent" />

@@ -77,6 +77,9 @@ function DivaAi() {
               <img
                 src={divaLogo}
                 alt="DIVA AI — Digital Intelligent Virtual Assistant by Digital In App"
+                width={320}
+                height={320}
+                decoding="async"
                 className="relative h-72 w-72 rounded-3xl object-cover shadow-2xl ring-2 ring-indigo-400/40 sm:h-80 sm:w-80"
               />
             </div>

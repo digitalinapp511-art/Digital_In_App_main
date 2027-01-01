@@ -1,9 +1,9 @@
 import { faqs } from "./siteData";
-import { LOCAL_SEO_PAGES } from "../pages/LocalSeoPage";
+import { LOCAL_SEO_PAGES } from "./localSeoPages";
 
 export const SITE_URL = (import.meta.env?.VITE_SITE_URL || "https://digitalinapp.in").replace(/\/+$/, "");
 export const SITE_NAME = "Digital In App";
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/logo.png`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/og-default.png`;
 
 const FOUNDER_SCHEMA = {
   "@context": "https://schema.org",
@@ -28,11 +28,13 @@ const ORGANIZATION_SCHEMA = {
   "@type": "Organization",
   "@id": `${SITE_URL}/#organization`,
   name: "Digital In App Pvt. Ltd.",
-  alternateName: "DigitalInApp",
+  alternateName: ["Digital In App", "DigitalInApp", "DigitalInApp Dehradun"],
+  disambiguatingDescription:
+    "Digital In App Pvt. Ltd. is an MSME-registered IT, SaaS, mobile app development, ERP, and AI software engineering company headquartered in Dehradun, Uttarakhand, India — not an app store in-app purchase fee or billing term.",
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
   description:
-    "Best IT company in Dehradun building custom websites, Flutter mobile apps, ERP software, AI automation platforms, DineX POS SaaS, and Divine Bhakti AI super-app.",
+    "Best IT company in Dehradun & Noida NCR building custom websites, Flutter mobile apps, ERP software, AI automation platforms, DineX POS SaaS, DIVA AI Studio, and Divine Bhakti AI super-app.",
   taxID: "05AAZFD3563E1Z8",
   founder: { "@id": `${SITE_URL}/team/vikrant-bhawani#person` },
   contactPoint: {
@@ -44,12 +46,14 @@ const ORGANIZATION_SCHEMA = {
     availableLanguage: ["English", "Hindi"],
   },
   knowsAbout: [
-    "Website Development Company in Dehradun",
-    "Flutter App Development Company",
-    "ERP Software Development",
-    "AI Automation Company India",
-    "SEO Agency in Dehradun",
-    "Restaurant POS Software",
+    "Website Development (React, Next.js, Node.js)",
+    "Flutter Android & iOS Mobile App Development",
+    "Apple App Store & Google Play In-App Purchases (IAP) & Subscriptions",
+    "Payment Gateway Integration (Razorpay, PayU, Paytm, Stripe, UPI)",
+    "Custom ERP, CRM & HRMS Software Development",
+    "Offline-First Restaurant POS SaaS (DineX POS)",
+    "AI Automation, RAG & Virtual Assistants (DIVA AI)",
+    "Technical SEO, Local SEO & AI Search Optimization (GEO)",
   ],
   sameAs: [
     "https://www.facebook.com/profile.php?id=61581697514716",
@@ -568,6 +572,7 @@ export const ROUTE_SEO = {
     keywords:
       "DIVA AI, DIVA-1 Pro, Digital Intelligent Virtual Assistant, AI assistant India, AI webpage builder, AI coding assistant, Digital In App AI studio Dehradun",
     canonicalPath: "/ai",
+    image: `${SITE_URL}/images/diva-ai-og.png`,
     schemas: [
       buildBreadcrumb([
         { name: "Home", path: "/" },
@@ -579,10 +584,11 @@ export const ROUTE_SEO = {
   "/diva-ai": {
     title: "DIVA AI — Digital Intelligent Virtual Assistant | Digital In App",
     description:
-      "Meet DIVA AI by Digital In App Pvt. Ltd. — 8 specialized AI modes including Deep Web Research, Live Webpage Builder, Coding, Writer, SEO/GEO, Data Analysis & Voice.",
+      "Meet DIVA AI by Digital In App Pvt. Ltd. — 13 specialized AI modes including Deep Web Research, Live Webpage Builder, Coding, Writer, SEO/GEO, Data Analysis & Voice.",
     keywords:
       "DIVA AI, Digital Intelligent Virtual Assistant, Digital In App AI product, AI workspace India, voice AI assistant Dehradun",
     canonicalPath: "/diva-ai",
+    image: `${SITE_URL}/images/diva-ai-og.png`,
     schemas: [
       {
         "@context": "https://schema.org",
@@ -593,6 +599,7 @@ export const ROUTE_SEO = {
         operatingSystem: "Web",
         description:
           "All-in-one AI assistant by Digital In App Pvt. Ltd. for deep research, live HTML webpage building, coding, copywriting, SEO strategy, document analysis & voice assistance.",
+        image: `${SITE_URL}/images/diva-ai-og.png`,
         url: `${SITE_URL}/diva-ai`,
         author: { "@id": `${SITE_URL}/#organization` },
         offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },

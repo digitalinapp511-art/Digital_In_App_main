@@ -59,7 +59,7 @@ export default function AIChatbot() {
         {open ? (
           <X size={22} className="text-white" />
         ) : (
-          <img src={divaLogo} alt="DIVA AI" className="h-full w-full object-cover" />
+          <img src={divaLogo} alt="DIVA AI" width={56} height={56} loading="lazy" decoding="async" className="h-full w-full object-cover" />
         )}
       </button>
 
@@ -67,7 +67,7 @@ export default function AIChatbot() {
         <div className="fixed bottom-36 right-5 z-50 flex max-h-[calc(100dvh-10rem)] w-[340px] flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#09090B] text-white shadow-2xl sm:w-[370px]">
           <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3.5">
             <div className="flex items-center gap-2.5">
-              <img src={divaLogo} alt="DIVA AI" className="h-9 w-9 rounded-xl object-cover ring-1 ring-indigo-400/40" />
+              <img src={divaLogo} alt="DIVA AI" width={36} height={36} loading="lazy" decoding="async" className="h-9 w-9 rounded-xl object-cover ring-1 ring-indigo-400/40" />
               <div>
                 <h2 className="font-display text-sm font-bold">DIVA AI</h2>
                 <p className="text-[10px] text-emerald-400">● Virtual Assistant</p>

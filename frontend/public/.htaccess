@@ -1,0 +1,68 @@
+# Digital In App — Hostinger Apache / LiteSpeed Rules
+Options -MultiViews -Indexes
+DirectoryIndex index.html
+DirectorySlash Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # 1. Force canonical non-www HTTPS (eliminates http:// and www. duplicate domains)
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\.digitalinapp\.in$ [NC]
+  RewriteRule ^ https://digitalinapp.in%{REQUEST_URI} [L,R=301]
+
+  # 2. Strip trailing slash on non-root paths to keep canonical URLs clean
+  RewriteCond %{REQUEST_URI} !^/$
+  RewriteCond %{REQUEST_URI} ^(.+)/$
+  RewriteRule ^ %1 [L,R=301]
+
+  # 3. Server-level 301 redirects for legacy / typo URLs
+  RewriteRule ^faqs(/.*)?$ /faq [L,R=301,NC]
+  RewriteRule ^get-quote/?$ /contact [L,R=301,NC]
+  RewriteRule ^service/website-deveploment/?$ /website-development [L,R=301,NC]
+  RewriteRule ^service/app-deveploment/?$ /mobile-app-development [L,R=301,NC]
+  RewriteRule ^team/ankit-kumar/?$ /team [L,R=301,NC]
+  RewriteRule ^blogs(/.*)?$ /blog [L,R=301,NC]
+  RewriteRule ^disclaimer/?$ /terms [L,R=301,NC]
+  RewriteRule ^restaurant-pos/?$ /dinex-pos [L,R=301,NC]
+  RewriteRule ^ServicesPage/?$ /services [L,R=301]
+
+  # 4. Serve existing files directly
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # 5. Serve prerendered route HTML without adding a trailing slash redirect
+  RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
+  RewriteRule ^(.*)$ $1/index.html [L]
+
+  # 6. Known dynamic SPA routes -> /index.html (200 OK)
+  RewriteRule ^(blog|preview|admin|admin-login|erp-login|portal|track)(/.*)?$ /index.html [L]
+
+  # 7. Unknown paths -> real HTTP 404 (prevents Soft 404s) while serving React NotFound UI
+  RewriteRule ^ - [R=404,L]
+</IfModule>
+
+ErrorDocument 404 /404.html
+
+# Security & SEO Headers
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+
+  # Immutable cache for hashed Vite JS/CSS/media bundles
+  <FilesMatch "\.(js|css|mjs|woff2?|png|jpg|jpeg|webp|svg|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Always revalidate HTML, sitemap, robots, llms & service worker
+  <FilesMatch "^(index\.html|404\.html|sw\.js|robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt|manifest\.webmanifest)$">
+    Header set Cache-Control "public, max-age=300, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
+# Ensure proper MIME types
+AddType application/manifest+json .webmanifest
+AddType text/plain .txt

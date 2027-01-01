@@ -37,15 +37,78 @@ const BlogDetails = () => {
         const fetched = response.data.blog;
         setBlog(fetched);
         if (fetched?.title) {
-          document.title = `${fetched.title} | Digital In App Blog`;
-          const descText = (fetched.excerpt || fetched.summary || fetched.description || fetched.title)
+          const pageTitle = `${fetched.title} | Digital In App Blog`;
+          const descText = (
+            fetched.shortDescription ||
+            fetched.excerpt ||
+            fetched.summary ||
+            fetched.description ||
+            fetched.title
+          )
             .toString()
             .replace(/<[^>]+>/g, "")
+            .trim()
             .slice(0, 160);
-          let descEl = document.head.querySelector('meta[name="description"]');
-          if (descEl) descEl.setAttribute("content", descText);
-          let ogTitle = document.head.querySelector('meta[property="og:title"]');
-          if (ogTitle) ogTitle.setAttribute("content", `${fetched.title} | Digital In App Blog`);
+          const canonical = `https://digitalinapp.in/blog/${fetched.slug || slug}`;
+          const ogImg = fetched.coverImage || "https://digitalinapp.in/images/og-default.png";
+          const pubDate = fetched.publishDate || fetched.createdAt || undefined;
+
+          const setMeta = (selector, attr, key, val) => {
+            let el = document.head.querySelector(selector);
+            if (!el) {
+              el = document.createElement("meta");
+              el.setAttribute(attr, key);
+              document.head.appendChild(el);
+            }
+            el.setAttribute("content", val);
+          };
+
+          document.title = pageTitle;
+          setMeta('meta[name="description"]', "name", "description", descText);
+          setMeta('meta[property="og:type"]', "property", "og:type", "article");
+          setMeta('meta[property="og:title"]', "property", "og:title", pageTitle);
+          setMeta('meta[property="og:description"]', "property", "og:description", descText);
+          setMeta('meta[property="og:url"]', "property", "og:url", canonical);
+          setMeta('meta[property="og:image"]', "property", "og:image", ogImg);
+          setMeta('meta[name="twitter:title"]', "name", "twitter:title", pageTitle);
+          setMeta('meta[name="twitter:description"]', "name", "twitter:description", descText);
+          setMeta('meta[name="twitter:image"]', "name", "twitter:image", ogImg);
+
+          let canonEl = document.head.querySelector('link[rel="canonical"]');
+          if (!canonEl) {
+            canonEl = document.createElement("link");
+            canonEl.setAttribute("rel", "canonical");
+            document.head.appendChild(canonEl);
+          }
+          canonEl.setAttribute("href", canonical);
+
+          // Inject BlogPosting structured data
+          document.head.querySelectorAll('script[data-seo-schema="blog"]').forEach((n) => n.remove());
+          const script = document.createElement("script");
+          script.type = "application/ld+json";
+          script.setAttribute("data-seo-schema", "blog");
+          script.textContent = JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: fetched.title,
+            description: descText,
+            image: ogImg,
+            url: canonical,
+            mainEntityOfPage: canonical,
+            ...(pubDate ? { datePublished: new Date(pubDate).toISOString() } : {}),
+            ...(fetched.updatedAt ? { dateModified: new Date(fetched.updatedAt).toISOString() } : {}),
+            author: {
+              "@type": "Person",
+              name: fetched.author || "Vikrant Bhawani",
+            },
+            publisher: {
+              "@type": "Organization",
+              "@id": "https://digitalinapp.in/#organization",
+              name: "Digital In App Pvt. Ltd.",
+              logo: { "@type": "ImageObject", url: "https://digitalinapp.in/logo.png" },
+            },
+          });
+          document.head.appendChild(script);
         }
       } else {
         setBlog(null);
