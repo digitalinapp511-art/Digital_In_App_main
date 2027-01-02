@@ -2,6 +2,7 @@ import { useState,useEffect } from "react";
 import { BarChart3, Bell, BriefcaseBusiness, CheckCircle2, FileText, Lock, Settings, ShieldCheck, Users, Search, Menu, X, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import axios from 'axios'
 import API from "../../api/api";
+import { getAuthHeaders } from "../auth";
 import { Avatar, Badge, ProgressBar, PageHeader, EmptyState } from "../components/AdminUI";
 import { clients, projects } from "../data/demoData";
 
@@ -15,7 +16,8 @@ function Clients() {
 
 
       const res = await axios.get(
-        `${API}/clients`
+        `${API}/clients`,
+        { headers: getAuthHeaders() }
       );
 
       console.log("Projects:", res.data);

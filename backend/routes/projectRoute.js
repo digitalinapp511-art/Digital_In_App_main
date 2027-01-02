@@ -4,7 +4,7 @@ const { addProject, getProject,deleteProject,updateProject } = require('../contr
 const { requireAdmin } = require('../middleware/authMiddleware')
 
 router.post('/add-project', requireAdmin, addProject)
-router.get('/projects', getProject)
+router.get('/projects', requireAdmin, getProject)
 router.delete('/project/delete/:id', requireAdmin, deleteProject)
 router.put('/project/update/:id', requireAdmin, updateProject)
 
