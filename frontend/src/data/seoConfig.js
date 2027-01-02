@@ -948,6 +948,16 @@ export function getSeoForPath(pathname = "/") {
     };
   }
 
+  if (normalized.startsWith("/lp/")) {
+    return {
+      ...DEFAULT_SEO,
+      title: "Special Offer & Free Demo | Digital In App",
+      robots: "noindex, follow",
+      canonicalPath: normalized,
+      schemas: [],
+    };
+  }
+
   if (ROUTE_SEO[normalized]) {
     return {
       ...DEFAULT_SEO,

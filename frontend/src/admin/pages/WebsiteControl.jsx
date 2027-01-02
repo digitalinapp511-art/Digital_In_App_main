@@ -1119,6 +1119,34 @@ function WebsiteControl() {
               value={draft.seo.keywords}
               onChange={(v) => updateSection("seo", "keywords", v)}
             />
+            <div className="mt-4 space-y-3 border-t border-slate-200 pt-4">
+              <h3 className="font-display text-sm font-bold text-slate-950">
+                Marketing Pixels &amp; Lead Capture
+              </h3>
+              <InputField
+                label="GA4 Measurement ID (e.g. G-XXXXXXXXXX)"
+                value={draft.seo.ga4MeasurementId || ""}
+                onChange={(v) => updateSection("seo", "ga4MeasurementId", v.trim())}
+              />
+              <InputField
+                label="Google Ads ID (e.g. AW-XXXXXXXXX)"
+                value={draft.seo.googleAdsId || ""}
+                onChange={(v) => updateSection("seo", "googleAdsId", v.trim())}
+              />
+              <InputField
+                label="Meta Pixel ID (numeric)"
+                value={draft.seo.metaPixelId || ""}
+                onChange={(v) => updateSection("seo", "metaPixelId", v.replace(/\D/g, ""))}
+              />
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={draft.seo.leadMagnetEnabled !== false}
+                  onChange={(e) => updateSection("seo", "leadMagnetEnabled", e.target.checked)}
+                />
+                Enable Exit-Intent / Scroll Lead Magnet Popup
+              </label>
+            </div>
           </div>
 
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">

@@ -43,6 +43,10 @@ export const defaultSiteConfig = {
       "Digital In App is a top website development, Flutter app development, ERP software, AI automation, and SEO agency in Dehradun, India — creators of DineX POS and Divine Bhakti AI.",
     keywords:
       "Best IT Company in Dehradun, Website Development Company in Dehradun, Flutter App Development Company, ERP Software Development, AI Automation Company India, SEO Agency in Dehradun, DineX POS, Divine Bhakti App",
+    ga4MeasurementId: "",
+    googleAdsId: "",
+    metaPixelId: "",
+    leadMagnetEnabled: true,
   },
   hero: {
     badge: "Digital In App · Dehradun, India",

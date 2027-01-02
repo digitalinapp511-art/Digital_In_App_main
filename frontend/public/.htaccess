@@ -37,7 +37,7 @@ DirectorySlash Off
   RewriteRule ^(.*)$ $1/index.html [L]
 
   # 6. Known dynamic SPA routes -> /index.html (200 OK)
-  RewriteRule ^(blog|preview|admin|admin-login|erp-login|portal|track)(/.*)?$ /index.html [L]
+  RewriteRule ^(blog|preview|lp|admin|admin-login|erp-login|portal|track)(/.*)?$ /index.html [L]
 
   # 7. Unknown paths -> real HTTP 404 (prevents Soft 404s) while serving React NotFound UI
   RewriteRule ^ - [R=404,L]

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { getSeoForPath, SITE_NAME, SITE_URL } from "../data/seoConfig";
 import API from "../api/api";
+import { captureAttribution, fireMarketingEvent } from "../utils/attribution";
 
 function trackEvent(event, path, meta = "") {
   if (!API || !path || path.startsWith("/admin")) return;
@@ -122,9 +123,57 @@ function SeoManager() {
     }
   }, [pathname, config]);
 
-  // First-party cookie-free page view tracking
+  // Capture referral / UTM attribution & load admin-configured GA4 / Google Ads / Meta Pixel
   useEffect(() => {
+    captureAttribution();
+    const gaId = (config.seo?.ga4MeasurementId || "").trim();
+    const awId = (config.seo?.googleAdsId || "").trim();
+    const primaryTag = /^G-[A-Z0-9-]+$/i.test(gaId)
+      ? gaId
+      : /^AW-[A-Z0-9-]+$/i.test(awId)
+      ? awId
+      : "";
+
+    if (primaryTag && !document.getElementById("dia-gtag-src")) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function gtag() { window.dataLayer.push(arguments); };
+      window.gtag("js", new Date());
+      const sc = document.createElement("script");
+      sc.id = "dia-gtag-src";
+      sc.async = true;
+      sc.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryTag)}`;
+      document.head.appendChild(sc);
+      if (/^G-[A-Z0-9-]+$/i.test(gaId)) window.gtag("config", gaId, { send_page_view: false });
+      if (/^AW-[A-Z0-9-]+$/i.test(awId)) window.gtag("config", awId);
+    }
+
+    const pxId = (config.seo?.metaPixelId || "").trim();
+    if (/^\d{8,20}$/.test(pxId) && !document.getElementById("dia-fbq-src")) {
+      if (!window.fbq) {
+        const fbq = function fbqFn() {
+          if (fbq.callMethod) fbq.callMethod.apply(fbq, arguments);
+          else fbq.queue.push(arguments);
+        };
+        fbq.queue = [];
+        fbq.loaded = true;
+        fbq.version = "2.0";
+        window.fbq = fbq;
+        window._fbq = fbq;
+      }
+      const fbSc = document.createElement("script");
+      fbSc.id = "dia-fbq-src";
+      fbSc.async = true;
+      fbSc.src = "https://connect.facebook.net/en_US/fbevents.js";
+      document.head.appendChild(fbSc);
+      window.fbq("init", pxId);
+    }
+  }, [config.seo?.ga4MeasurementId, config.seo?.googleAdsId, config.seo?.metaPixelId]);
+
+  // First-party cookie-free page view tracking + marketing pixels
+  useEffect(() => {
+    captureAttribution();
     trackEvent("page_view", pathname);
+    fireMarketingEvent("page_view", { page_path: pathname });
   }, [pathname]);
 
   // First-party conversion click tracking (WhatsApp, Book a Call, Phone)
@@ -133,9 +182,16 @@ function SeoManager() {
       const link = e.target?.closest?.("a[href]");
       if (!link) return;
       const href = link.getAttribute("href") || "";
-      if (href.includes("wa.me")) trackEvent("whatsapp_click", pathname, href);
-      else if (href.includes("calendar.app.google")) trackEvent("book_call_click", pathname);
-      else if (href.startsWith("tel:")) trackEvent("phone_click", pathname);
+      if (href.includes("wa.me")) {
+        trackEvent("whatsapp_click", pathname, href);
+        fireMarketingEvent("whatsapp_click", { page_path: pathname });
+      } else if (href.includes("calendar.app.google")) {
+        trackEvent("book_call_click", pathname);
+        fireMarketingEvent("book_call_click", { page_path: pathname });
+      } else if (href.startsWith("tel:")) {
+        trackEvent("phone_click", pathname);
+        fireMarketingEvent("phone_click", { page_path: pathname });
+      }
     };
     document.addEventListener("click", onClick, { passive: true });
     return () => document.removeEventListener("click", onClick);
