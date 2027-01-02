@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from 'axios'
 import API from "../../api/api";
+import { getAuthHeaders } from "../auth";
 
 function Dashboard() {
   const [completedProjects, setCompletedProjects] = useState([])
@@ -14,7 +15,7 @@ function Dashboard() {
 
   const getalldata = async () => {
     try {
-      const res = await axios.get(`${API}/dashboard`)
+      const res = await axios.get(`${API}/dashboard`, { headers: getAuthHeaders() })
       setTotalTeam(res.data.totalTeam)
       setTotalClient(res.data.totalClient)
       setTotalProjects(res.data.totalProject)

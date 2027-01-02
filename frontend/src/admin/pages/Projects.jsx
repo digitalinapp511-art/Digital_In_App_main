@@ -44,7 +44,8 @@ function Projects() {
 
 
       const res = await axios.get(
-       `${API}/projects`
+       `${API}/projects`,
+       { headers: getAuthHeaders() }
       );
 
       console.log("Projects:", res.data);
