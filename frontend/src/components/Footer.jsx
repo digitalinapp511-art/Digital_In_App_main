@@ -62,6 +62,7 @@ function Footer() {
     ["Best POS India 2027", "/best-restaurant-pos-india"],
     ["Flutter vs React Native", "/flutter-vs-react-native"],
     ["Company Facts", "/company-facts"],
+    ["Brochure (PDF)", "/brochure"],
     ["Partner Program", "/partners"],
     ["System Status", "/status"],
     ["AI Studio", "/ai"],

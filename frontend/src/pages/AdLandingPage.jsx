@@ -76,6 +76,23 @@ const LANDINGS = {
     serviceName: "Noida NCR IT / ERP / AI (Ad Lead)",
     waMsg: "Hi Digital In App, I need a software/ERP/AI consultation for our Noida NCR business.",
   },
+  "dinex-pos-hindi": {
+    badge: "DineX Restaurant POS · Sirf ₹999/mahine se",
+    accent: "text-emerald-400",
+    btn: "bg-emerald-500 hover:bg-emerald-400 text-slate-950",
+    headline: "Wi-Fi Band Ho Tab Bhi Billing Chalti Rahe — Live KOT + Inventory Ke Saath.",
+    sub: "Dehradun, Haridwar, Mussoorie, Rishikesh aur Noida ke cafes, restaurants aur dhabas ke liye fast GST billing app. Bluetooth 58/80mm printer aur Razorpay/Paytm/UPI sab ready.",
+    priceTag: "Starter ₹999/mo · Pro ₹2,499/mo · Koi Hidden Charge Nahi",
+    points: [
+      "Internet jaane par bhi bill & KOT print band nahi hota (auto-sync)",
+      "Built-in inventory & wastage tracking — food cost leakage roko",
+      "Dine-in tables, takeaway aur delivery orders ek hi screen par",
+      "Subah 9 se raat 9 baje tak direct WhatsApp & phone support",
+    ],
+    ctaDemo: { label: "Bina Login Live Demo Dekho", to: "/dinex-demo" },
+    serviceName: "DineX POS Hindi Ad Lead",
+    waMsg: "Namaste! Mujhe apne restaurant/cafe ke liye DineX POS ka free demo chahiye.",
+  },
 };
 
 export default function AdLandingPage({ slug }) {

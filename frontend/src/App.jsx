@@ -42,6 +42,7 @@ const ComparePage = lazy(() => import("./pages/ComparePage"));
 const FlutterVsReactNative = lazy(() => import("./pages/FlutterVsReactNative"));
 const BestRestaurantPos = lazy(() => import("./pages/BestRestaurantPos"));
 const CompanyFacts = lazy(() => import("./pages/CompanyFacts"));
+const BrochurePage = lazy(() => import("./pages/BrochurePage"));
 const AdLandingPage = lazy(() => import("./pages/AdLandingPage"));
 const StatusPage = lazy(() => import("./pages/StatusPage"));
 const PartnersPage = lazy(() => import("./pages/PartnersPage"));
@@ -105,6 +106,7 @@ function WebsiteLayout() {
           <Route path="/flutter-vs-react-native" element={<FlutterVsReactNative />} />
           <Route path="/best-restaurant-pos-india" element={<BestRestaurantPos />} />
           <Route path="/company-facts" element={<CompanyFacts />} />
+          <Route path="/brochure" element={<BrochurePage />} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="/partners" element={<PartnersPage />} />
           <Route path="/tools" element={<FreeTools />} />
@@ -171,6 +173,7 @@ function App() {
           <Route path="/ai" element={<AiStudio />} />
           <Route path="/preview/:slug" element={<SharedPreview />} />
           <Route path="/lp/dinex-pos" element={<AdLandingPage slug="dinex-pos" />} />
+          <Route path="/lp/dinex-pos-hindi" element={<AdLandingPage slug="dinex-pos-hindi" />} />
           <Route path="/lp/website-dehradun" element={<AdLandingPage slug="website-dehradun" />} />
           <Route path="/lp/flutter-app" element={<AdLandingPage slug="flutter-app" />} />
           <Route path="/lp/noida-it" element={<AdLandingPage slug="noida-it" />} />

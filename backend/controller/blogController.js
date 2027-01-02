@@ -1,5 +1,6 @@
 const express = require("express")
 const blogModel = require('../model_and_schema/blogModel');
+const { pingIndexNow } = require("../utils/indexNow");
 
 
 
@@ -104,6 +105,16 @@ const createBlog = async (req, res) => {
         });
 
         console.log("BLOG CREATED:", addblog);
+
+        // Notify Bing & ChatGPT Search instantly when a blog is published
+        if ((addblog.status || "").toLowerCase() === "published" && addblog.slug) {
+            pingIndexNow([
+                `https://digitalinapp.in/blog/${addblog.slug}`,
+                "https://digitalinapp.in/blog",
+                "https://digitalinapp.in/sitemap.xml",
+                "https://digitalinapp.in/rss.xml",
+            ]).catch(() => {});
+        }
 
         return res.status(201).json({
             success: true,

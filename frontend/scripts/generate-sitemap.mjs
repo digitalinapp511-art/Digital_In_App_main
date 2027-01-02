@@ -68,6 +68,7 @@ const ROUTES = [
   { path: "/flutter-vs-react-native", changefreq: "monthly", priority: "0.9", lastmod: ACTIVE_MOD },
   { path: "/best-restaurant-pos-india", changefreq: "monthly", priority: "0.9", lastmod: ACTIVE_MOD },
   { path: "/company-facts", changefreq: "monthly", priority: "0.8", lastmod: ACTIVE_MOD },
+  { path: "/brochure", changefreq: "monthly", priority: "0.75", lastmod: ACTIVE_MOD },
   { path: "/partners", changefreq: "monthly", priority: "0.8", lastmod: ACTIVE_MOD },
   { path: "/status", changefreq: "weekly", priority: "0.6", lastmod: ACTIVE_MOD },
   { path: "/tools", changefreq: "monthly", priority: "0.85", lastmod: ACTIVE_MOD },
