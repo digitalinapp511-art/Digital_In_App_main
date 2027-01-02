@@ -555,6 +555,20 @@ export const ROUTE_SEO = {
       ]),
     ],
   },
+  "/brochure": {
+    title: "Company Profile & Brochure (PDF) | Digital In App Pvt. Ltd.",
+    description:
+      "Download or print Digital In App Pvt. Ltd.'s official A4 company brochure — services, INR starting pricing, DineX POS, Divine Bhakti AI, DIVA AI & guarantees.",
+    keywords:
+      "Digital In App brochure PDF, Digital In App company profile, IT company pitch deck Dehradun",
+    canonicalPath: "/brochure",
+    schemas: [
+      buildBreadcrumb([
+        { name: "Home", path: "/" },
+        { name: "Brochure", path: "/brochure" },
+      ]),
+    ],
+  },
   "/status": {
     title: "System Status & Live Uptime | Digital In App",
     description:
